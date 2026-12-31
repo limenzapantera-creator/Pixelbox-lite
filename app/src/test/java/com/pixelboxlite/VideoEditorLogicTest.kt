@@ -31,6 +31,15 @@ class VideoEditorLogicTest {
     }
 
     @Test
+    fun maskKeyframesInterpolateEvenWhenShapesHaveDifferentPointCounts() {
+        val start = MaskKeyframe(0L, listOf(Offset(0f, 0f), Offset(1f, 0f), Offset(1f, 1f), Offset(0f, 1f)))
+        val end = MaskKeyframe(1000L, listOf(Offset(0.2f, 0f), Offset(1.2f, 0f), Offset(0.7f, 1f)))
+        val middle = interpolateMaskKeyframe(500L, listOf(start, end))
+        assertEquals(64, middle.size)
+        assertEquals(0.1f, middle.first().x, 0.0001f)
+    }
+
+    @Test
     fun overlayKeyframesInterpolatePositionOpacityScaleAndRotation() {
         val start = OverlayKeyframe(0L, 0f, 0f, 20f, 0.2f, 0f, 0f, 0.5f, 0.4f, 0f, 0f)
         val end = OverlayKeyframe(1000L, 1f, 1f, 40f, 1f, 1f, 1f, 1f, 1f, 90f, 180f)
