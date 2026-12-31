@@ -414,6 +414,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             player.prepare()
             speed = restored.speed
             player.setPlaybackSpeed(restored.speed)
+            playheadMs = (restored.segmentDurationMs * restored.trimStart).toLong()
+            player.seekTo(playheadMs)
         } else { player.stop(); playheadMs = 0L }
     }
     fun undoTimeline() {
