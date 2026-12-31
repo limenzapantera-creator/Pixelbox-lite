@@ -933,6 +933,21 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 Text("Final: ${formatVideoTime((current.segmentDurationMs * trimEnd).toLong())}", color = Color.LightGray, fontSize = 10.sp)
                 Slider(value = trimEnd, onValueChange = { value -> beginClipEdit(); trimEnd = value.coerceIn(trimStart + .01f, 1f); updateSelectedClip { clip -> clip.copy(trimEnd = trimEnd) }; playheadMs = playheadMs.coerceAtMost((current.segmentDurationMs * trimEnd).toLong()); player.seekTo(playheadMs) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..1f)
             }
+            if (clips.size > 1) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Transición a negro", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                    listOf(250, 500, 750).forEach { duration ->
+                        TextButton(onClick = {
+                            if (selected < clips.lastIndex) {
+                                checkpointTimeline()
+                                clips[selected] = clips[selected].copy(fadeOutMs = duration.toFloat())
+                                clips[selected + 1] = clips[selected + 1].copy(fadeInMs = duration.toFloat())
+                                status = "Fundido a negro de " + duration + " ms aplicado entre clips"
+                            }
+                        }, enabled = selected < clips.lastIndex, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("${duration}ms", color = accent, fontSize = 9.sp) }
+                    }
+                }
+            }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 listOf("Editar", "Máscara", "Audio", "Texto", "Filtros", "Velocidad", "Formato").forEach { name ->
                     FilterChip(selected = tool == name, onClick = { tool = name }, label = { Text(name, fontSize = 11.sp) })
