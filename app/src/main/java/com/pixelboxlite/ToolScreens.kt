@@ -4683,3 +4683,144 @@ internal fun CylinderTool() {
         }
     }
 }
+
+
+@Composable
+internal fun TrapezoidTool() {
+    var a by remember { mutableStateOf("8") }
+    var b by remember { mutableStateOf("5") }
+    var h by remember { mutableStateOf("4") }
+    val values = listOf(a, b, h).map { it.toDoubleOrNull()?.takeIf { n -> n.isFinite() && n >= 0 } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf("Base mayor" to a, "Base menor" to b, "Altura" to h).forEach { (label, value) ->
+            OutlinedTextField(value, { new -> when(label) { "Base mayor" -> a = new; "Base menor" -> b = new; else -> h = new } }, Modifier.fillMaxWidth(), label = { Text(label) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        }
+        if (values.any { it == null }) Text("Medidas no válidas.", color = Color.Gray)
+        else Text("Área: ${formatNumber((values[0]!! + values[1]!!) * values[2]!! / 2)}", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun ParallelogramTool() {
+    var base by remember { mutableStateOf("8") }
+    var height by remember { mutableStateOf("5") }
+    val b = base.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val h = height.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(base, { base = it }, Modifier.fillMaxWidth(), label = { Text("Base") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(height, { height = it }, Modifier.fillMaxWidth(), label = { Text("Altura perpendicular") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (b != null && h != null) "Área: ${formatNumber(b * h)}" else "Medidas no válidas.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun PolygonTool() {
+    var sides by remember { mutableStateOf("6") }
+    var length by remember { mutableStateOf("5") }
+    val n = sides.toIntOrNull()?.takeIf { it in 3..10000 }
+    val s = length.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(sides, { sides = it }, Modifier.fillMaxWidth(), label = { Text("Cantidad de lados (3 a 10000)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(length, { length = it }, Modifier.fillMaxWidth(), label = { Text("Longitud de cada lado") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (n != null && s != null) "Área: ${formatNumber(n * s * s / (4 * tan(PI / n)))}" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun ConeTool() {
+    var radius by remember { mutableStateOf("3") }
+    var height by remember { mutableStateOf("8") }
+    val r = radius.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val h = height.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(radius, { radius = it }, Modifier.fillMaxWidth(), label = { Text("Radio") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(height, { height = it }, Modifier.fillMaxWidth(), label = { Text("Altura") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (r == null || h == null) Text("Medidas no válidas.", color = Color.Gray)
+        else {
+            val slant = sqrt(r * r + h * h)
+            Text("Volumen: ${formatNumber(PI * r * r * h / 3)}", color = Ink)
+            Text("Área total: ${formatNumber(PI * r * (r + slant))}", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun PrismTool() {
+    var length by remember { mutableStateOf("4") }
+    var width by remember { mutableStateOf("3") }
+    var height by remember { mutableStateOf("5") }
+    val values = listOf(length, width, height).map { it.toDoubleOrNull()?.takeIf { n -> n.isFinite() && n >= 0 } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf("Largo" to length, "Ancho" to width, "Alto" to height).forEach { (label, value) ->
+            OutlinedTextField(value, { new -> when(label) { "Largo" -> length = new; "Ancho" -> width = new; else -> height = new } }, Modifier.fillMaxWidth(), label = { Text(label) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        }
+        if (values.any { it == null }) Text("Medidas no válidas.", color = Color.Gray)
+        else {
+            val l = values[0]!!; val w = values[1]!!; val h = values[2]!!
+            Text("Volumen: ${formatNumber(l * w * h)}", color = Ink)
+            Text("Área total: ${formatNumber(2 * (l*w + l*h + w*h))}", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun Distance3dTool() {
+    var input by remember { mutableStateOf("0,0,0; 1,2,2") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Punto A (x,y,z); Punto B (x,y,z)") })
+        if (values.size != 6) Text("Introduce seis coordenadas.", color = Color.Gray)
+        else {
+            val (x1,y1,z1,x2,y2,z2) = values
+            Text("Distancia: ${formatNumber(sqrt((x2-x1).pow(2)+(y2-y1).pow(2)+(z2-z1).pow(2)))}", color = Ink, fontSize = 19.sp)
+        }
+    }
+}
+
+@Composable
+internal fun Midpoint3dTool() {
+    var input by remember { mutableStateOf("0,0,0; 4,6,8") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Punto A (x,y,z); Punto B (x,y,z)") })
+        if (values.size != 6) Text("Introduce seis coordenadas.", color = Color.Gray)
+        else {
+            val (x1,y1,z1,x2,y2,z2) = values
+            Text("Punto medio: (${formatNumber((x1+x2)/2)}, ${formatNumber((y1+y2)/2)}, ${formatNumber((z1+z2)/2)})", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun ChordTool() {
+    var radius by remember { mutableStateOf("5") }
+    var angle by remember { mutableStateOf("60") }
+    val r = radius.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val a = angle.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..180.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(radius, { radius = it }, Modifier.fillMaxWidth(), label = { Text("Radio") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(angle, { angle = it }, Modifier.fillMaxWidth(), label = { Text("Ángulo central (0° a 180°)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (r != null && a != null) "Cuerda: ${formatNumber(2 * r * sin(Math.toRadians(a / 2)))}" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun TriangleAltitudeTool() {
+    var aInput by remember { mutableStateOf("5") }
+    var bInput by remember { mutableStateOf("6") }
+    var cInput by remember { mutableStateOf("7") }
+    val a = aInput.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val b = bInput.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val c = cInput.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(aInput, { aInput = it }, Modifier.fillMaxWidth(), label = { Text("Base A") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(bInput, { bInput = it }, Modifier.fillMaxWidth(), label = { Text("Lado B") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(cInput, { cInput = it }, Modifier.fillMaxWidth(), label = { Text("Lado C") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (a == null || b == null || c == null || a + b <= c || a + c <= b || b + c <= a) Text("No forman un triángulo válido.", color = Color.Gray)
+        else {
+            val semi = (a + b + c) / 2
+            val area = sqrt(semi * (semi-a) * (semi-b) * (semi-c))
+            Text("Altura sobre A: ${formatNumber(2 * area / a)}", color = Ink, fontSize = 19.sp)
+        }
+    }
+}
