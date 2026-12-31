@@ -33,7 +33,7 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 - Entidades HTML, análisis de URL, constructor de parámetros, Unicode y minificación JSON.
 - Minificador JSON, comprobador de contraste WCAG, conversor de tamaño de archivo y relación de aspecto.
 - Generador de paletas, conversores RGB/CMYK y HSL/HEX, mezclador de colores, CSS gradient, box-shadow y border-radius.
-- Comparador y numerador de líneas, y buscador de tipos MIME.
+- Comparador, ordenamiento, limpieza y numeración de líneas, análisis de frecuencia y unicidad de palabras, conversores de casos y detector de palíndromos.
 - Calculadora IPv4/CIDR, conversor CSV a JSON y analizador de URL.
 - Ángulos, Pitágoras, primalidad, divisores, aritmética binaria y calendario.
 - Formateador SQL, HMAC-SHA256, Base32, JSON Path, Markdown, Unicode, analizador de query URL y generadores CSS Flexbox/Grid/Transform/transition/media query.
