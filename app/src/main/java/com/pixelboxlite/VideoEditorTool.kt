@@ -1317,26 +1317,26 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Capas de texto e imagen", color = Color.White, fontSize = 12.sp)
                     OutlinedTextField(value = overlayText, onValueChange = { beginClipEdit(); overlayText = it }, label = { Text("Contenido del texto") }, modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) finishClipEdit() }, singleLine = false, minLines = 1, maxLines = 4)
                     Text("Color del texto", color = Color.LightGray, fontSize = 10.sp)
-                    FilterChip(selected = textBackground, onClick = { textBackground = !textBackground }, label = { Text("Fondo oscuro") })
+                    FilterChip(selected = textBackground, onClick = { checkpointTimeline(); textBackground = !textBackground }, label = { Text("Fondo oscuro") })
                     Text("Tipografía", color = Color.LightGray, fontSize = 10.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("sans-serif" to "Simple", "serif" to "Serif", "monospace" to "Mono", "cursive" to "Manuscrita").forEach { (font, label) ->
-                            FilterChip(selected = textFontFamily == font, onClick = { textFontFamily = font }, label = { Text(label) })
+                            FilterChip(selected = textFontFamily == font, onClick = { checkpointTimeline(); textFontFamily = font }, label = { Text(label) })
                         }
                     }
                     Text("Alineación", color = Color.LightGray, fontSize = 10.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("Izquierda", "Centro", "Derecha").forEach { alignment ->
-                            FilterChip(selected = textAlignment == alignment, onClick = { textAlignment = alignment }, label = { Text(alignment) })
+                            FilterChip(selected = textAlignment == alignment, onClick = { checkpointTimeline(); textAlignment = alignment }, label = { Text(alignment) })
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(selected = textBold, onClick = { textBold = !textBold }, label = { Text("Negrita") })
-                        FilterChip(selected = textItalic, onClick = { textItalic = !textItalic }, label = { Text("Cursiva") })
+                        FilterChip(selected = textBold, onClick = { checkpointTimeline(); textBold = !textBold }, label = { Text("Negrita") })
+                        FilterChip(selected = textItalic, onClick = { checkpointTimeline(); textItalic = !textItalic }, label = { Text("Cursiva") })
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                         listOf(android.graphics.Color.WHITE, android.graphics.Color.BLACK, android.graphics.Color.YELLOW, android.graphics.Color.RED, android.graphics.Color.CYAN).forEach { colorValue ->
-                            Surface(color = Color(colorValue), shape = RoundedCornerShape(50), modifier = Modifier.size(30.dp).clickable { overlayColor = colorValue }, border = if (overlayColor == colorValue) androidx.compose.foundation.BorderStroke(3.dp, accent) else null) {}
+                            Surface(color = Color(colorValue), shape = RoundedCornerShape(50), modifier = Modifier.size(30.dp).clickable { checkpointTimeline(); overlayColor = colorValue }, border = if (overlayColor == colorValue) androidx.compose.foundation.BorderStroke(3.dp, accent) else null) {}
                         }
                     }
                     Text("Tamaño: ${textSize.toInt()}", color = Color.LightGray, fontSize = 10.sp)
@@ -1354,7 +1354,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         Text(if (imageOverlayUri == null) "Sin imagen superpuesta" else "Imagen superpuesta añadida", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
                         Button(onClick = { importOverlayImage.launch(arrayOf("image/*")) }) { Text("Añadir imagen") }
                     }
-                    if (imageOverlayUri != null) OutlinedButton(onClick = { imageOverlayUri = null }) { Text("Quitar imagen") }
+                    if (imageOverlayUri != null) OutlinedButton(onClick = { checkpointTimeline(); imageOverlayUri = null }) { Text("Quitar imagen") }
                     if (imageOverlayUri != null) {
                         Text("Tamaño de imagen: ${(imageOverlayScale * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
                         Slider(value = imageOverlayScale, onValueChange = { beginClipEdit(); imageOverlayScale = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0.1f..1f)
