@@ -1516,8 +1516,8 @@ private class AnimatedMaskMatteOverlay(private val keyframes: List<MaskKeyframe>
             val t = (timeMs - before.timeMs).toFloat() / (after.timeMs - before.timeMs)
             before.points.zip(after.points).map { (a, b) -> Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) }
         } else before.points
-        if (points.size < 2) return
         canvas.drawColor(android.graphics.Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
+        if (points.size < 2) return
         val mattePath = android.graphics.Path().apply {
             fillType = android.graphics.Path.FillType.INVERSE_WINDING
             moveTo(points.first().x * canvas.width, points.first().y * canvas.height)
