@@ -6756,3 +6756,136 @@ internal fun TextShaTool() {
         Text(digest, color = Ink, fontSize = 12.sp); CopyTextButton(digest)
     }
 }
+
+
+@Composable
+internal fun FontStyleTool() {
+    var size by remember { mutableIntStateOf(16) }
+    var weight by remember { mutableIntStateOf(400) }
+    var family by remember { mutableStateOf("sans-serif") }
+    val css = "font-size: ${size}px;\nfont-weight: $weight;\nfont-family: $family;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Tamaño: $size px", color = Ink); Slider(value = size.toFloat(), onValueChange = { size = it.toInt() }, valueRange = 8f..72f)
+        Text("Peso: $weight", color = Ink); Slider(value = weight.toFloat(), onValueChange = { weight = it.toInt() }, valueRange = 100f..900f, steps = 7)
+        listOf("sans-serif", "serif", "monospace", "cursive").forEach { item -> FilterChip(selected = family == item, onClick = { family = item }, label = { Text(item) }) }
+        Text(css, color = Ink, fontSize = 12.sp); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun LineHeightTool() {
+    var value by remember { mutableFloatStateOf(1.5f) }
+    val css = "line-height: ${String.format(Locale.US, "%.2f", value)};"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Interlineado: ${String.format(Locale.US, "%.2f", value)}", color = Ink)
+        Slider(value = value, onValueChange = { value = it }, valueRange = 0.8f..3f)
+        Text(css, color = Ink); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun LetterSpacingTool() {
+    var value by remember { mutableFloatStateOf(0f) }
+    val css = "letter-spacing: ${String.format(Locale.US, "%.1f", value)}px;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Espaciado: ${String.format(Locale.US, "%.1f", value)} px", color = Ink)
+        Slider(value = value, onValueChange = { value = it }, valueRange = -5f..20f)
+        Text(css, color = Ink); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun TextDecorationTool() {
+    var decoration by remember { mutableStateOf("underline") }
+    var style by remember { mutableStateOf("solid") }
+    val css = "text-decoration-line: $decoration;\ntext-decoration-style: $style;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("none", "underline", "overline", "line-through").forEach { item ->
+            FilterChip(selected = decoration == item, onClick = { decoration = item }, label = { Text(item) })
+        }
+        listOf("solid", "double", "dotted", "dashed", "wavy").forEach { item ->
+            FilterChip(selected = style == item, onClick = { style = item }, label = { Text(item) })
+        }
+        Text(css, color = Ink, fontSize = 12.sp); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun BorderRadiusTool() {
+    var tl by remember { mutableIntStateOf(12) }
+    var tr by remember { mutableIntStateOf(12) }
+    var br by remember { mutableIntStateOf(12) }
+    var bl by remember { mutableIntStateOf(12) }
+    val css = "border-radius: ${tl}px ${tr}px ${br}px ${bl}px;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("Superior izquierdo" to tl, "Superior derecho" to tr, "Inferior derecho" to br, "Inferior izquierdo" to bl).forEach { (label, v) ->
+            Text("$label: $v px", color = Ink)
+            Slider(value = v.toFloat(), onValueChange = { n -> when(label) { "Superior izquierdo" -> tl=n.toInt(); "Superior derecho" -> tr=n.toInt(); "Inferior derecho" -> br=n.toInt(); else -> bl=n.toInt() } }, valueRange = 0f..64f)
+        }
+        Text(css, color = Ink, fontSize = 12.sp); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun SpacingCssTool() {
+    var margin by remember { mutableIntStateOf(8) }
+    var padding by remember { mutableIntStateOf(12) }
+    val css = "margin: ${margin}px;\npadding: ${padding}px;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Margin: $margin px", color = Ink); Slider(value = margin.toFloat(), onValueChange = { margin = it.toInt() }, valueRange = 0f..80f)
+        Text("Padding: $padding px", color = Ink); Slider(value = padding.toFloat(), onValueChange = { padding = it.toInt() }, valueRange = 0f..80f)
+        Text(css, color = Ink); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun DimensionsCssTool() {
+    var width by remember { mutableStateOf("100%") }
+    var height by remember { mutableStateOf("auto") }
+    var maxWidth by remember { mutableStateOf("1200px") }
+    val css = "width: $width;\nheight: $height;\nmax-width: $maxWidth;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(width, { width = it }, Modifier.fillMaxWidth(), label = { Text("Width") })
+        OutlinedTextField(height, { height = it }, Modifier.fillMaxWidth(), label = { Text("Height") })
+        OutlinedTextField(maxWidth, { maxWidth = it }, Modifier.fillMaxWidth(), label = { Text("Max-width") })
+        Text(css, color = Ink, fontSize = 12.sp); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun FlexGrowTool() {
+    var grow by remember { mutableIntStateOf(1) }
+    var shrink by remember { mutableIntStateOf(1) }
+    var basis by remember { mutableStateOf("auto") }
+    val css = "flex: $grow $shrink $basis;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Grow: $grow", color = Ink); Slider(value = grow.toFloat(), onValueChange = { grow = it.toInt() }, valueRange = 0f..10f, steps = 9)
+        Text("Shrink: $shrink", color = Ink); Slider(value = shrink.toFloat(), onValueChange = { shrink = it.toInt() }, valueRange = 0f..10f, steps = 9)
+        OutlinedTextField(basis, { basis = it }, Modifier.fillMaxWidth(), label = { Text("Flex-basis") })
+        Text(css, color = Ink); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun GridAreasTool() {
+    var rows by remember { mutableStateOf("header header\nmenu main\nfooter footer") }
+    val areas = remember(rows) {
+        val names = rows.lines().filter { it.isNotBlank() }.map { row -> row.trim().split(Regex("\\s+")).joinToString(" ") { "\"$it\"" } }
+        "grid-template-areas: " + names.joinToString(" ") + ";"
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(rows, { rows = it }, Modifier.fillMaxWidth(), label = { Text("Nombres por celda, una fila por línea") }, minLines = 4)
+        Text(areas, color = Ink, fontSize = 12.sp); CopyTextButton(areas)
+    }
+}
+
+@Composable
+internal fun CursorCssTool() {
+    var cursor by remember { mutableStateOf("pointer") }
+    val options = listOf("auto", "default", "pointer", "wait", "text", "move", "not-allowed", "grab", "crosshair", "zoom-in")
+    val css = "cursor: $cursor;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { item -> FilterChip(selected = cursor == item, onClick = { cursor = item }, label = { Text(item) }) }
+        Text(css, color = Ink); CopyTextButton(css)
+    }
+}
