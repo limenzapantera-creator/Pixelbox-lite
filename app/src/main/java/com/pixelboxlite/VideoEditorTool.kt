@@ -278,6 +278,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                         val overlays = mutableListOf<TextureOverlay>()
                         if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, overlayKeyframes, video.speed))
+                        if (maskEnabled && maskKeyframes.isNotEmpty()) overlays.add(AnimatedMaskOutlineOverlay(maskKeyframes, video.speed))
                         loadedOverlayBitmap?.let { bitmap -> overlays.add(AnimatedBitmapOverlay(bitmap, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, overlayKeyframes, video.speed)) }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
@@ -794,7 +795,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }) { Text("◆ Añadir rombo") }
                         OutlinedButton(onClick = { maskPoints = emptyList() }) { Text("Limpiar") }
                     }
-                    Text("Dibuja la forma sobre la vista previa y pulsa ◆ para guardar su contorno en ese instante. El contorno aún no se incorpora al render exportado.", color = Color.LightGray, fontSize = 10.sp)
+                    Text("Dibuja la forma y guarda rombos. El contorno animado se incorpora al render como capa visual; todavía no recorta el vídeo ni crea transparencia real.", color = Color.LightGray, fontSize = 10.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         maskKeyframes.forEach { key ->
                             AssistChip(
@@ -1033,6 +1034,28 @@ private class AnimatedBitmapOverlay(
             .setBackgroundFrameAnchor((key?.imageX ?: x).coerceIn(-1f, 1f), (key?.imageY ?: y).coerceIn(-1f, 1f))
             .setOverlayFrameAnchor(0f, 0f)
             .build()
+    }
+}
+
+@UnstableApi
+private class AnimatedMaskOutlineOverlay(private val keyframes: List<MaskKeyframe>, private val timeScale: Float) : CanvasOverlay(true) {
+    override fun onDraw(canvas: android.graphics.Canvas, presentationTimeUs: Long) {
+        val timeMs = (presentationTimeUs / 1000f * timeScale).toLong()
+        val ordered = keyframes.sortedBy { it.timeMs }
+        val before = ordered.lastOrNull { it.timeMs <= timeMs } ?: ordered.firstOrNull() ?: return
+        val after = ordered.firstOrNull { it.timeMs >= timeMs } ?: before
+        val points = if (before != after && before.points.size == after.points.size && after.timeMs > before.timeMs) {
+            val t = (timeMs - before.timeMs).toFloat() / (after.timeMs - before.timeMs)
+            before.points.zip(after.points).map { (a, b) -> Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) }
+        } else before.points
+        if (points.size < 2) return
+        val path = android.graphics.Path().apply {
+            moveTo(points.first().x * canvas.width, points.first().y * canvas.height)
+            points.drop(1).forEach { lineTo(it.x * canvas.width, it.y * canvas.height) }
+            close()
+        }
+        canvas.drawPath(path, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(55, 255, 211, 106); style = android.graphics.Paint.Style.FILL })
+        canvas.drawPath(path, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(255, 211, 106); style = android.graphics.Paint.Style.STROKE; strokeWidth = 4f })
     }
 }
 
