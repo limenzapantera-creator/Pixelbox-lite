@@ -163,7 +163,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 val clipArray = org.json.JSONArray()
                 clips.forEach { clip ->
                     clipArray.put(org.json.JSONObject().put("uri", clip.uri.toString()).put("name", clip.name)
-                        .put("sourceDuration", clip.sourceDurationMs).put("start", clip.startMs).put("end", clip.endMs))
+                        .put("sourceDuration", clip.sourceDurationMs).put("start", clip.startMs).put("end", clip.endMs).put("speed", clip.speed))
                 }
                 data.put("clips", clipArray)
                 withContext(Dispatchers.IO) {
@@ -191,7 +191,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     val clipUri = Uri.parse(item.getString("uri"))
                     runCatching { context.contentResolver.takePersistableUriPermission(clipUri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                     restored += VideoClip(clipUri, item.optString("name", "Clip"), source,
-                        item.optLong("start", 0L), item.optLong("end", source))
+                        item.optLong("start", 0L), item.optLong("end", source), item.optDouble("speed", 1.0).toFloat().coerceIn(.25f, 3f))
                 }
                 clips.clear(); clips.addAll(restored)
                 projectName = data.optString("name", "Mi proyecto")
@@ -306,10 +306,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             val builder = EditedMediaItem.Builder(media)
                                 .setRemoveAudio(muteOriginalAudio)
                                 .setEffects(Effects(emptyList(), clipEffects))
-                            if (index == selected && speed != 1f) {
-                                val selectedSpeed = speed
+                            if (timelineClip.speed != 1f) {
+                                val clipSpeed = timelineClip.speed
                                 builder.setSpeed(object : SpeedProvider {
-                                    override fun getSpeed(presentationTimeUs: Long): Float = selectedSpeed
+                                    override fun getSpeed(presentationTimeUs: Long): Float = clipSpeed
                                     override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = androidx.media3.common.C.TIME_UNSET
                                 })
                             }
@@ -428,6 +428,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.width(112.dp).height(55.dp).clickable {
                             selected = index
+                            speed = clip.speed
+                            player.setPlaybackSpeed(speed)
                             player.setMediaItem(clippedMediaItem(clip)); player.prepare()
                             trimStart = 0f; trimEnd = 1f
                             playheadMs = 0L; maskPoints = emptyList(); maskKeyframes = emptyList()
@@ -570,10 +572,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 "Velocidad" -> {
                     Text("Velocidad de reproducción", color = Color.White, fontSize = 12.sp)
                     Text("${String.format(Locale.US, "%.2f", speed)}×", color = Color.LightGray, fontSize = 12.sp)
-                    Slider(value = speed, onValueChange = { speed = it; player.setPlaybackSpeed(it) }, valueRange = .25f..3f)
+                    Slider(value = speed, onValueChange = { speed = it; player.setPlaybackSpeed(it); clips.getOrNull(selected)?.let { clip -> clips[selected] = clip.copy(speed = it) } }, valueRange = .25f..3f)
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf(.25f, .5f, 1f, 1.5f, 2f, 3f).forEach { v ->
-                            FilterChip(selected = speed == v, onClick = { speed = v; player.setPlaybackSpeed(v) }, label = { Text("${v}×") })
+                            FilterChip(selected = speed == v, onClick = { speed = v; player.setPlaybackSpeed(v); clips.getOrNull(selected)?.let { clip -> clips[selected] = clip.copy(speed = v) } }, label = { Text("${v}×") })
                         }
                     }
                     Text("La velocidad del clip seleccionado también se aplica al exportar. El audio original mantiene su tono natural.", color = Color(0xFFFFD18A), fontSize = 10.sp)
