@@ -1052,7 +1052,7 @@ private class AnimatedTextCanvasOverlay(
     private val timeScale: Float
 ) : CanvasOverlay(true) {
     override fun onDraw(canvas: android.graphics.Canvas, presentationTimeUs: Long) {
-        val key = interpolateOverlayKeyframe(presentationTimeUs / 1000L, keyframes)
+        val key = interpolateOverlayKeyframe((presentationTimeUs / 1000f * timeScale).toLong(), keyframes)
         val scale = (key?.textSize ?: sizeSp).coerceIn(12f, 120f)
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             this.color = color
