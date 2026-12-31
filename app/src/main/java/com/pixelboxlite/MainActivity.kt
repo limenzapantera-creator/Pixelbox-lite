@@ -12,6 +12,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
+import android.media.MediaPlayer
 import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -43,6 +44,7 @@ import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -86,7 +88,7 @@ private val catalog = listOf(
     Tool("image", "Editor de imágenes", "Imágenes", "IMG", true),
     Tool("layers", "Editor por capas", "Imágenes", "LY", false),
     Tool("svg", "Herramientas SVG", "Imágenes", "SVG", false),
-    Tool("audio", "Herramientas de audio", "Audio y vídeo", "AU", false),
+    Tool("audio", "Reproductor de audio", "Audio y vídeo", "AU", true),
     Tool("network", "Diagnóstico de red", "Redes", "NET", true),
     Tool("hash", "Hash SHA-256", "Seguridad", "#", true),
     Tool("json", "Formateador JSON", "Desarrollo", "{}", true),
@@ -248,6 +250,7 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "qr" -> QrGeneratorTool()
             "network" -> NetworkDiagnosticTool()
             "image" -> ImageEditorTool()
+            "audio" -> AudioPlayerTool()
             else -> {
                 Text("Este módulo todavía no está implementado.", color = Ink)
                 Spacer(Modifier.height(8.dp))
@@ -1075,5 +1078,67 @@ private fun ImageEditorTool() {
             }
         }
         Text(status, color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+private fun AudioPlayerTool() {
+    val context = LocalContext.current
+    val player = remember { MediaPlayer() }
+    var prepared by remember { mutableStateOf(false) }
+    var playing by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Selecciona un archivo de audio.") }
+    var fileName by remember { mutableStateOf("") }
+    DisposableEffect(player) {
+        onDispose { player.release() }
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                player.reset()
+                prepared = false
+                playing = false
+                fileName = uri.lastPathSegment ?: "Audio seleccionado"
+                player.setDataSource(context, uri)
+                player.setOnPreparedListener {
+                    prepared = true
+                    status = "Audio listo."
+                }
+                player.setOnCompletionListener {
+                    playing = false
+                    status = "Reproducción terminada."
+                }
+                player.setOnErrorListener { _, _, _ ->
+                    prepared = false
+                    playing = false
+                    status = "No se pudo reproducir este formato."
+                    true
+                }
+                status = "Cargando audio..."
+                player.prepareAsync()
+            } catch (e: Exception) {
+                prepared = false
+                playing = false
+                status = "Error: " + (e.message ?: "archivo no compatible")
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(onClick = { picker.launch(arrayOf("audio/*")) }) { Text("Seleccionar audio") }
+        if (fileName.isNotEmpty()) Text(fileName, color = Ink, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                if (prepared) {
+                    if (player.isPlaying) { player.pause(); playing = false }
+                    else { player.start(); playing = true; status = "Reproduciendo." }
+                }
+            }, enabled = prepared) { Text(if (playing) "Pausar" else "Reproducir") }
+            OutlinedButton(onClick = {
+                if (prepared) { player.pause(); player.seekTo(0); playing = false; status = "Audio detenido." }
+            }, enabled = prepared) { Text("Volver al inicio") }
+        }
+        Text(status, color = Color.Gray, fontSize = 12.sp)
+        Text("Reproductor local. No sube ni comparte el archivo.", color = Color.Gray, fontSize = 12.sp)
     }
 }
