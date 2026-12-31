@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.media.MediaMetadataRetriever
 import android.graphics.BitmapFactory
+import android.graphics.Bitmap
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.AbsoluteSizeSpan
@@ -527,7 +528,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Surface(
                         color = if (index == selected) accent else Color(0xFF3A3E46),
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.width((clip.durationMs / 2500f).coerceIn(76f, 210f).dp).height(55.dp).clickable {
+                        modifier = Modifier.width((clip.segmentDurationMs / 2500f).coerceIn(76f, 210f).dp).height(55.dp).clickable {
                             selected = index
                             speed = clip.speed
                             player.setMediaItem(previewMediaItem(clip)); player.prepare(); player.setPlaybackSpeed(clip.speed)
@@ -535,9 +536,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             playheadMs = 0L; maskPoints = emptyList(); maskKeyframes = emptyList()
                         }
                     ) {
-                        Column(Modifier.padding(7.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                            Text(clip.name, color = if (index == selected) bg else Color.White, fontSize = 10.sp, maxLines = 1)
-                            Text(formatVideoTime(clip.segmentDurationMs), color = if (index == selected) bg else Color.LightGray, fontSize = 9.sp)
+                        Box(Modifier.fillMaxSize()) {
+                            VideoClipThumbnail(clip.uri, Modifier.fillMaxSize())
+                            Box(Modifier.fillMaxSize().background(Color(0x66000000)))
+                            Column(Modifier.fillMaxSize().padding(7.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                Text(clip.name, color = Color.White, fontSize = 10.sp, maxLines = 1)
+                                Text(formatVideoTime(clip.segmentDurationMs), color = Color.White, fontSize = 9.sp)
+                            }
                         }
                     }
                 }
@@ -777,6 +782,28 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             Text(status, color = if (status.startsWith("Error")) Color(0xFFFF9A91) else Color.LightGray, fontSize = 10.sp, maxLines = 2)
         }
     }
+}
+
+@Composable
+private fun VideoClipThumbnail(uri: Uri, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, uri) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(context, uri)
+                    val frame = retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    frame?.let { source ->
+                        val scaled = Bitmap.createScaledBitmap(source, 240, 135, true)
+                        if (scaled !== source) source.recycle()
+                        scaled.asImageBitmap()
+                    }
+                } finally { retriever.release() }
+            }.getOrNull()
+        }
+    }
+    if (bitmap != null) Image(bitmap = bitmap!!, contentDescription = "Miniatura del clip", modifier = modifier)
 }
 
 @Composable
