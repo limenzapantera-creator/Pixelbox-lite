@@ -598,29 +598,6 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             }.onFailure { status = "No se pudo recuperar el borrador anterior" }
         }
     }
-    LaunchedEffect(playheadMs, overlayKeyframes) {
-        val ordered = overlayKeyframes.sortedBy { it.timeMs }
-        val before = ordered.lastOrNull { it.timeMs <= playheadMs }
-        val after = ordered.firstOrNull { it.timeMs >= playheadMs }
-        if (before != null && after != null && before != after && after.timeMs > before.timeMs) {
-            val t = (playheadMs - before.timeMs).toFloat() / (after.timeMs - before.timeMs)
-            fun mix(a: Float, b: Float): Float = a + (b - a) * t
-            textPositionX = mix(before.textX, after.textX)
-            textPositionY = mix(before.textY, after.textY)
-            textSize = mix(before.textSize, after.textSize)
-            textAlpha = mix(before.textAlpha, after.textAlpha)
-            imageOverlayX = mix(before.imageX, after.imageX)
-            imageOverlayY = mix(before.imageY, after.imageY)
-            imageOverlayScale = mix(before.imageScale, after.imageScale)
-            imageOverlayAlpha = mix(before.imageAlpha, after.imageAlpha)
-            textRotation = mix(before.textRotation, after.textRotation)
-            imageOverlayRotation = mix(before.imageRotation, after.imageRotation)
-        } else if (before != null) {
-            textPositionX = before.textX; textPositionY = before.textY; textSize = before.textSize; textAlpha = before.textAlpha
-            imageOverlayX = before.imageX; imageOverlayY = before.imageY; imageOverlayScale = before.imageScale; imageOverlayAlpha = before.imageAlpha
-            textRotation = before.textRotation; imageOverlayRotation = before.imageRotation
-        }
-    }
 
     LaunchedEffect(playheadMs, overlayKeyframes) {
         val key = interpolateOverlayKeyframe(playheadMs, overlayKeyframes)
@@ -628,6 +605,16 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             textPositionX = key.textX; textPositionY = key.textY; textSize = key.textSize; textAlpha = key.textAlpha
             imageOverlayX = key.imageX; imageOverlayY = key.imageY; imageOverlayScale = key.imageScale; imageOverlayAlpha = key.imageAlpha; textRotation = key.textRotation; imageOverlayRotation = key.imageRotation
         }
+    }
+
+    LaunchedEffect(playheadMs, maskKeyframes) {
+        val ordered = maskKeyframes.sortedBy { it.timeMs }
+        val before = ordered.lastOrNull { it.timeMs <= playheadMs }
+        val after = ordered.firstOrNull { it.timeMs >= playheadMs }
+        if (before != null && after != null && before != after && before.points.size == after.points.size && after.timeMs > before.timeMs) {
+            val t = (playheadMs - before.timeMs).toFloat() / (after.timeMs - before.timeMs)
+            maskPoints = before.points.zip(after.points).map { (a, b) -> Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) }
+        } else if (before != null) maskPoints = before.points
     }
 
     val current = clips.getOrNull(selected)
