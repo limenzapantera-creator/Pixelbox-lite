@@ -696,7 +696,7 @@ internal fun CopyTextButton(value: String) {
 private fun saveInUserDataFolder(context: Context, filename: String, mimeType: String, writer: (OutputStream) -> Unit): Boolean {
     val folder = context.getSharedPreferences("pixelbox_preferences", 0).getString("data_folder_uri", null) ?: return false
     val root = DocumentFile.fromTreeUri(context, Uri.parse(folder)) ?: return false
-    val file = root.createFile(mimeType, filename) ?: return false
+    val file = root.findFile(filename) ?: root.createFile(mimeType, filename) ?: return false
     val output = context.contentResolver.openOutputStream(file.uri) ?: return false
     output.use(writer)
     return true
