@@ -1,6 +1,9 @@
 package com.pixelboxlite
 
 import android.content.Context
+import android.Manifest
+import android.content.pm.PackageManager
+import android.media.MediaRecorder
 import android.net.Uri
 import android.media.MediaMetadataRetriever
 import android.graphics.BitmapFactory
@@ -107,6 +110,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var exporting by remember { mutableStateOf(false) }
     var exportProgress by remember { mutableIntStateOf(0) }
     var exportCancelled by remember { mutableStateOf(false) }
+    var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var voiceRecordingFile by remember { mutableStateOf<File?>(null) }
+    var isVoiceRecording by remember { mutableStateOf(false) }
     var exportOverlayBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var activeTransformer by remember { mutableStateOf<Transformer?>(null) }
     var trimStart by remember { mutableFloatStateOf(0f) }
@@ -169,6 +175,46 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         trimStart = clip.trimStart; trimEnd = clip.trimEnd
         clipAudioFadeInMs = clip.audioFadeInMs; clipAudioFadeOutMs = clip.audioFadeOutMs
     }
+    fun startVoiceRecording() {
+        if (isVoiceRecording) return
+        val file = File(context.filesDir, "voice_${System.currentTimeMillis()}.m4a")
+        runCatching {
+            val recorder = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            recorder.setAudioEncodingBitRate(128000)
+            recorder.setAudioSamplingRate(44100)
+            recorder.setOutputFile(file.absolutePath)
+            recorder.prepare()
+            recorder.start()
+            voiceRecorder = recorder
+            voiceRecordingFile = file
+            isVoiceRecording = true
+            status = "Grabando voz. Pulsa Detener para terminar."
+        }.onFailure { status = "No se pudo iniciar la grabación: ${it.message}" }
+    }
+    fun stopVoiceRecording() {
+        val recorder = voiceRecorder ?: return
+        runCatching { recorder.stop() }
+        runCatching { recorder.reset(); recorder.release() }
+        voiceRecorder = null
+        isVoiceRecording = false
+        val file = voiceRecordingFile
+        voiceRecordingFile = null
+        if (file != null && file.exists() && file.length() > 1024L) {
+            val duration = runCatching {
+                val retriever = MediaMetadataRetriever()
+                try { retriever.setDataSource(file.absolutePath); retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L } finally { retriever.release() }
+            }.getOrDefault(0L)
+            checkpointTimeline()
+            audioTracks.add(AudioTrackClip(Uri.fromFile(file), "Voz grabada", duration.coerceAtLeast(1L)))
+            status = "Grabación añadida como pista de audio"
+        } else {
+            runCatching { file?.delete() }
+            status = "Grabación vacía descartada"
+        }
+    }
     fun buildPreviewEffects(clip: VideoClip): List<androidx.media3.common.Effect> {
         val effects = mutableListOf<androidx.media3.common.Effect>()
         if (clip.fadeInMs > 0f || clip.fadeOutMs > 0f) {
@@ -226,6 +272,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
 
+    val requestMicrophone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) startVoiceRecording() else status = "Permiso de micrófono denegado" }
     val importVideos = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) checkpointTimeline()
         uris.forEach { uri ->
