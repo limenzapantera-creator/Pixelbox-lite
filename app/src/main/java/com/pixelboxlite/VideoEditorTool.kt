@@ -125,6 +125,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
         if (clips.isNotEmpty()) {
             selected = clips.lastIndex
+            speed = clips[selected].speed
             player.setMediaItem(MediaItem.fromUri(clips[selected].uri))
             player.prepare()
             trimStart = 0f
@@ -230,7 +231,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         if (restored != null) {
             player.setMediaItem(MediaItem.fromUri(restored.uri))
             player.prepare()
-            player.setPlaybackSpeed(speed)
+            speed = restored.speed
+            player.setPlaybackSpeed(restored.speed)
         } else { player.stop(); playheadMs = 0L }
     }
     fun undoTimeline() {
@@ -374,7 +376,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.width((clip.durationMs / 2500f).coerceIn(76f, 210f).dp).height(55.dp).clickable {
                             selected = index
-                            player.setMediaItem(MediaItem.fromUri(clip.uri)); player.prepare(); player.setPlaybackSpeed(speed)
+                            speed = clip.speed
+                            player.setMediaItem(MediaItem.fromUri(clip.uri)); player.prepare(); player.setPlaybackSpeed(clip.speed)
                             trimStart = 0f; trimEnd = 1f
                             playheadMs = 0L; maskPoints = emptyList(); maskKeyframes = emptyList()
                         }
@@ -389,14 +392,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             if (current != null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     OutlinedButton(onClick = {
-                        if (selected > 0) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected - 1, item); selected--; player.setMediaItem(MediaItem.fromUri(item.uri)); player.prepare(); player.setPlaybackSpeed(speed); status = "Clip movido hacia la izquierda" }
+                        if (selected > 0) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected - 1, item); selected--; speed = item.speed; player.setMediaItem(MediaItem.fromUri(item.uri)); player.prepare(); player.setPlaybackSpeed(item.speed); status = "Clip movido hacia la izquierda" }
                     }, enabled = selected > 0, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("← Mover", fontSize = 10.sp) }
                     OutlinedButton(onClick = {
-                        if (selected < clips.lastIndex) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected + 1, item); selected++; player.setMediaItem(MediaItem.fromUri(item.uri)); player.prepare(); player.setPlaybackSpeed(speed); status = "Clip movido hacia la derecha" }
+                        if (selected < clips.lastIndex) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected + 1, item); selected++; speed = item.speed; player.setMediaItem(MediaItem.fromUri(item.uri)); player.prepare(); player.setPlaybackSpeed(item.speed); status = "Clip movido hacia la derecha" }
                     }, enabled = selected < clips.lastIndex, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Mover →", fontSize = 10.sp) }
-                    OutlinedButton(onClick = { checkpointTimeline(); val copy = current.copy(name = current.name.take(18) + " copia"); clips.add(selected + 1, copy); selected++; player.setMediaItem(MediaItem.fromUri(copy.uri)); player.prepare(); player.setPlaybackSpeed(speed); status = "Clip duplicado" }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Duplicar", fontSize = 10.sp) }
+                    OutlinedButton(onClick = { checkpointTimeline(); val copy = current.copy(name = current.name.take(18) + " copia"); clips.add(selected + 1, copy); selected++; speed = copy.speed; player.setMediaItem(MediaItem.fromUri(copy.uri)); player.prepare(); player.setPlaybackSpeed(copy.speed); status = "Clip duplicado" }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Duplicar", fontSize = 10.sp) }
                     OutlinedButton(onClick = {
-                        checkpointTimeline(); clips.removeAt(selected); selected = selected.coerceAtMost(clips.lastIndex).coerceAtLeast(0); val next = clips.getOrNull(selected); if (next != null) { player.setMediaItem(MediaItem.fromUri(next.uri)); player.prepare() } else { player.stop(); playheadMs = 0L }; status = "Clip eliminado"
+                        checkpointTimeline(); clips.removeAt(selected); selected = selected.coerceAtMost(clips.lastIndex).coerceAtLeast(0); val next = clips.getOrNull(selected); if (next != null) { speed = next.speed; player.setMediaItem(MediaItem.fromUri(next.uri)); player.prepare(); player.setPlaybackSpeed(next.speed) } else { player.stop(); playheadMs = 0L }; status = "Clip eliminado"
                     }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Eliminar", fontSize = 10.sp, color = Color(0xFFFFA69D)) }
                 }
             }
