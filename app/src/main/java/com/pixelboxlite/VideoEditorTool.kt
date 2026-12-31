@@ -974,11 +974,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         FilterChip(selected = brightness == 0.12f && contrast == 0.92f && saturation == 0.82f, onClick = { brightness = 0.12f; contrast = 0.92f; saturation = 0.82f; updateSelectedClip { it.copy(brightness = 0.12f, contrast = 0.92f, saturation = 0.82f) } }, label = { Text("Suave") })
                     }
                     Text("Brillo: ${(brightness * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = brightness, onValueChange = { value -> brightness = value; updateSelectedClip { clip -> clip.copy(brightness = value) } }, valueRange = -1f..1f)
+                    Slider(value = brightness, onValueChange = { value -> beginClipEdit(); brightness = value; updateSelectedClip { clip -> clip.copy(brightness = value) } }, onValueChangeFinished = { finishClipEdit() }, valueRange = -1f..1f)
                     Text("Contraste: ${String.format(Locale.US, "%.1f", contrast)}", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = contrast, onValueChange = { value -> contrast = value; updateSelectedClip { clip -> clip.copy(contrast = value) } }, valueRange = 0f..2f)
+                    Slider(value = contrast, onValueChange = { value -> beginClipEdit(); contrast = value; updateSelectedClip { clip -> clip.copy(contrast = value) } }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..2f)
                     Text("Saturación: ${String.format(Locale.US, "%.1f", saturation)}", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = saturation, onValueChange = { value -> saturation = value; updateSelectedClip { clip -> clip.copy(saturation = value) } }, valueRange = 0f..2f)
+                    Slider(value = saturation, onValueChange = { value -> beginClipEdit(); saturation = value; updateSelectedClip { clip -> clip.copy(saturation = value) } }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..2f)
                     Text("Estos ajustes se aplican al render final al exportar.", color = Color(0xFFFFD18A), fontSize = 10.sp)
                 }
                 "Velocidad" -> {
@@ -1025,7 +1025,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 "Editar" -> {
                     Text("Transformación del vídeo", color = Color.White, fontSize = 12.sp)
                     Text("Zoom: " + String.format(Locale.US, "%.2f", zoom) + "×", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = zoom, onValueChange = { value -> zoom = value; updateSelectedClip { clip -> clip.copy(zoom = value) } }, valueRange = 1f..2.5f)
+                    Slider(value = zoom, onValueChange = { value -> beginClipEdit(); zoom = value; updateSelectedClip { clip -> clip.copy(zoom = value) } }, onValueChangeFinished = { finishClipEdit() }, valueRange = 1f..2.5f)
                     Text("Usa el zoom junto con el recorte para encuadrar el contenido.", color = Color.LightGray, fontSize = 10.sp)
                 }
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
