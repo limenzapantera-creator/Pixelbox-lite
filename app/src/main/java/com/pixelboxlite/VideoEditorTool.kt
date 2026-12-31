@@ -1269,8 +1269,8 @@ internal fun buildMaskShape(shape: String, start: Offset, end: Offset): List<Off
 
 internal fun interpolateOverlayKeyframe(timeMs: Long, keyframes: List<OverlayKeyframe>): OverlayKeyframe? {
     val ordered = keyframes.sortedBy { it.timeMs }
-    val before = ordered.lastOrNull { it.timeMs <= timeMs } ?: return null
-    val after = ordered.firstOrNull { it.timeMs >= timeMs } ?: return before
+    val before = ordered.lastOrNull { it.timeMs <= timeMs } ?: ordered.firstOrNull() ?: return null
+    val after = ordered.firstOrNull { it.timeMs >= timeMs } ?: before
     if (before == after || after.timeMs <= before.timeMs) return before
     val t = (timeMs - before.timeMs).toFloat() / (after.timeMs - before.timeMs)
     fun mix(a: Float, b: Float): Float = a + (b - a) * t
