@@ -90,6 +90,7 @@ import java.util.Locale
 
 private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs, val audioGain: Float = 1f, val audioMuted: Boolean = false, val brightness: Float = 0f, val contrast: Float = 1f, val saturation: Float = 1f, val rotation: Int = 0, val cropH: Float = 0f, val cropV: Float = 0f, val zoom: Float = 1f, val fadeInMs: Float = 0f, val fadeOutMs: Float = 0f, val trimStart: Float = 0f, val trimEnd: Float = 1f, val audioFadeInMs: Float = 0f, val audioFadeOutMs: Float = 0f) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
 private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long, val gain: Float = 0.8f, val muted: Boolean = false, val trimStartMs: Long = 0L, val trimEndMs: Long = durationMs)
+private data class EditorSnapshot(val clips: List<VideoClip>, val audioTracks: List<AudioTrackClip>)
 private data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
 private data class OverlayKeyframe(val timeMs: Long, val textX: Float, val textY: Float, val textSize: Float, val textAlpha: Float, val imageX: Float, val imageY: Float, val imageScale: Float, val imageAlpha: Float, val textRotation: Float = 0f, val imageRotation: Float = 0f)
 
@@ -407,19 +408,21 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
 
-    var undoHistory by remember { mutableStateOf<List<List<VideoClip>>>(emptyList()) }
-    var redoHistory by remember { mutableStateOf<List<List<VideoClip>>>(emptyList()) }
+    var undoHistory by remember { mutableStateOf<List<EditorSnapshot>>(emptyList()) }
+    var redoHistory by remember { mutableStateOf<List<EditorSnapshot>>(emptyList()) }
     var clipEditActive by remember { mutableStateOf(false) }
 
     fun checkpointTimeline() {
-        undoHistory = (undoHistory + listOf(clips.toList())).takeLast(40)
+        undoHistory = (undoHistory + EditorSnapshot(clips.toList(), audioTracks.toList())).takeLast(40)
         redoHistory = emptyList()
     }
     fun beginClipEdit() { if (!clipEditActive) { checkpointTimeline(); clipEditActive = true } }
     fun finishClipEdit() { clipEditActive = false }
-    fun restoreTimeline(snapshot: List<VideoClip>) {
+    fun restoreTimeline(snapshot: EditorSnapshot) {
         clips.clear()
-        clips.addAll(snapshot)
+        clips.addAll(snapshot.clips)
+        audioTracks.clear()
+        audioTracks.addAll(snapshot.audioTracks)
         selected = selected.coerceIn(0, (clips.size - 1).coerceAtLeast(0))
         val restored = clips.getOrNull(selected)
         if (restored != null) {
@@ -435,7 +438,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
     fun undoTimeline() {
         if (undoHistory.isNotEmpty()) {
-            redoHistory = redoHistory + listOf(clips.toList())
+            redoHistory = redoHistory + EditorSnapshot(clips.toList(), audioTracks.toList())
             val previous = undoHistory.last()
             undoHistory = undoHistory.dropLast(1)
             restoreTimeline(previous)
@@ -444,7 +447,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
     fun redoTimeline() {
         if (redoHistory.isNotEmpty()) {
-            undoHistory = (undoHistory + listOf(clips.toList())).takeLast(40)
+            undoHistory = (undoHistory + EditorSnapshot(clips.toList(), audioTracks.toList())).takeLast(40)
             val next = redoHistory.last()
             redoHistory = redoHistory.dropLast(1)
             restoreTimeline(next)
