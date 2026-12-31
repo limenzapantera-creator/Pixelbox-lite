@@ -4285,3 +4285,208 @@ internal fun HeronTool() {
         }
     }
 }
+
+
+@Composable
+internal fun ForceTool() {
+    var mass by remember { mutableStateOf("10") }
+    var acceleration by remember { mutableStateOf("9.8") }
+    val m = mass.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val a = acceleration.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(mass, { mass = it }, Modifier.fillMaxWidth(), label = { Text("Masa (kg)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(acceleration, { acceleration = it }, Modifier.fillMaxWidth(), label = { Text("Aceleración (m/s²)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (m != null && a != null) "Fuerza: ${m * a} N" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun WorkTool() {
+    var force by remember { mutableStateOf("50") }
+    var distance by remember { mutableStateOf("4") }
+    var angle by remember { mutableStateOf("0") }
+    val f = force.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val d = distance.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val a = angle.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(force, { force = it }, Modifier.fillMaxWidth(), label = { Text("Fuerza (N)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(distance, { distance = it }, Modifier.fillMaxWidth(), label = { Text("Desplazamiento (m)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(angle, { angle = it }, Modifier.fillMaxWidth(), label = { Text("Ángulo fuerza/desplazamiento (°)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (f != null && d != null && a != null) "Trabajo: ${formatNumber(f * d * cos(Math.toRadians(a)))} J" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun PowerTool() {
+    var work by remember { mutableStateOf("100") }
+    var time by remember { mutableStateOf("5") }
+    val w = work.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val t = time.toDoubleOrNull()?.takeIf { it.isFinite() && it != 0.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(work, { work = it }, Modifier.fillMaxWidth(), label = { Text("Trabajo o energía (J)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(time, { time = it }, Modifier.fillMaxWidth(), label = { Text("Tiempo (s)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (w != null && t != null) "Potencia: ${formatNumber(w / t)} W" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun MomentumTool() {
+    var mass by remember { mutableStateOf("2") }
+    var velocity by remember { mutableStateOf("8") }
+    val m = mass.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val v = velocity.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(mass, { mass = it }, Modifier.fillMaxWidth(), label = { Text("Masa (kg)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(velocity, { velocity = it }, Modifier.fillMaxWidth(), label = { Text("Velocidad (m/s)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (m != null && v != null) "Cantidad de movimiento: ${formatNumber(m * v)} kg·m/s" else "Valores no válidos.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun WaveTool() {
+    var speed by remember { mutableStateOf("343") }
+    var frequency by remember { mutableStateOf("440") }
+    val v = speed.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val f = frequency.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(speed, { speed = it }, Modifier.fillMaxWidth(), label = { Text("Velocidad de onda (m/s)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(frequency, { frequency = it }, Modifier.fillMaxWidth(), label = { Text("Frecuencia (Hz)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (v != null && f != null) "Longitud de onda: ${formatNumber(v / f)} m" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun SpecificHeatTool() {
+    var mass by remember { mutableStateOf("1") }
+    var capacity by remember { mutableStateOf("4186") }
+    var change by remember { mutableStateOf("10") }
+    val m = mass.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val c = capacity.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val delta = change.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(mass, { mass = it }, Modifier.fillMaxWidth(), label = { Text("Masa (kg)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(capacity, { capacity = it }, Modifier.fillMaxWidth(), label = { Text("Calor específico (J/kg·°C)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(change, { change = it }, Modifier.fillMaxWidth(), label = { Text("Cambio de temperatura (°C)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (m != null && c != null && delta != null) "Calor: ${formatNumber(m * c * delta)} J" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun PomodoroTool() {
+    var workMinutes by remember { mutableIntStateOf(25) }
+    var breakMinutes by remember { mutableIntStateOf(5) }
+    var remaining by remember { mutableLongStateOf(1500L) }
+    var running by remember { mutableStateOf(false) }
+    var isBreak by remember { mutableStateOf(false) }
+    var endAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(running) {
+        while (running) {
+            remaining = ((endAt - SystemClock.elapsedRealtime()).coerceAtLeast(0L) + 999L) / 1000L
+            if (remaining == 0L) {
+                isBreak = !isBreak
+                remaining = (if (isBreak) breakMinutes else workMinutes) * 60L
+                endAt = SystemClock.elapsedRealtime() + remaining * 1000L
+            }
+            delay(150)
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(if (isBreak) "Descanso" else "Trabajo", color = Ink, fontWeight = FontWeight.SemiBold)
+        Text("${remaining / 60}:${(remaining % 60).toString().padStart(2, '0')}", color = Ink, fontSize = 34.sp)
+        Text("Trabajo: $workMinutes min", color = Ink)
+        Slider(value = workMinutes.toFloat(), onValueChange = { workMinutes = it.toInt() }, valueRange = 5f..60f, steps = 54, enabled = !running)
+        Text("Descanso: $breakMinutes min", color = Ink)
+        Slider(value = breakMinutes.toFloat(), onValueChange = { breakMinutes = it.toInt() }, valueRange = 1f..20f, steps = 18, enabled = !running)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                if (running) running = false
+                else {
+                    remaining = if (remaining <= 0) (if (isBreak) breakMinutes else workMinutes) * 60L else remaining
+                    endAt = SystemClock.elapsedRealtime() + remaining * 1000L
+                    running = true
+                }
+            }) { Text(if (running) "Pausar" else "Iniciar") }
+            OutlinedButton(onClick = {
+                running = false; isBreak = false; remaining = workMinutes * 60L
+            }) { Text("Reiniciar") }
+        }
+    }
+}
+
+@Composable
+internal fun UnicodeTool() {
+    var input by remember { mutableStateOf("Pixelbox") }
+    var decode by remember { mutableStateOf(false) }
+    val output = remember(input, decode) {
+        try {
+            if (!decode) {
+                val points = mutableListOf<Int>()
+                var index = 0
+                while (index < input.length) {
+                    val cp = input.codePointAt(index)
+                    points.add(cp)
+                    index += Character.charCount(cp)
+                }
+                points.joinToString(" ") { "U+" + it.toString(16).uppercase().padStart(4, '0') }
+            } else {
+                val points = input.split(Regex("[,\\s]+")).filter { it.isNotBlank() }.map {
+                    val clean = it.removePrefix("U+").removePrefix("u+")
+                    clean.toInt(16).also { cp -> require(Character.isValidCodePoint(cp)) }
+                }
+                String(points.toIntArray(), 0, points.size)
+            }
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !decode, onClick = { decode = false }, label = { Text("Texto a Unicode") })
+            FilterChip(selected = decode, onClick = { decode = true }, label = { Text("Unicode a texto") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entrada") }, minLines = 3)
+        Text(output ?: "Entrada Unicode no válida.", color = if (output == null) Color(0xFFB04D45) else Ink)
+        output?.let { CopyTextButton(it) }
+    }
+}
+
+@Composable
+internal fun QueryBuilderTool() {
+    var base by remember { mutableStateOf("https://example.com/search") }
+    var params by remember { mutableStateOf("q=pixelbox\npage=1") }
+    val result = remember(base, params) {
+        try {
+            val query = params.lines().mapNotNull { line ->
+                val index = line.indexOf('=')
+                if (index <= 0) null else URLEncoder.encode(line.substring(0, index).trim(), "UTF-8") + "=" +
+                    URLEncoder.encode(line.substring(index + 1).trim(), "UTF-8")
+            }.joinToString("&")
+            base.trim() + if (query.isEmpty()) "" else (if (base.contains("?")) "&" else "?") + query
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(base, { base = it }, Modifier.fillMaxWidth(), label = { Text("URL base") })
+        OutlinedTextField(params, { params = it }, Modifier.fillMaxWidth(), label = { Text("Parámetros: clave=valor, uno por línea") }, minLines = 4)
+        Text(result ?: "No se pudo construir la URL.", color = Ink, fontSize = 12.sp)
+        result?.let { CopyTextButton(it) }
+    }
+}
+
+@Composable
+internal fun CssTransitionTool() {
+    var property by remember { mutableStateOf("all") }
+    var duration by remember { mutableIntStateOf(300) }
+    var easing by remember { mutableStateOf("ease") }
+    var delayMs by remember { mutableIntStateOf(0) }
+    val css = "transition: $property ${duration}ms $easing ${delayMs}ms;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(property, { property = it }, Modifier.fillMaxWidth(), label = { Text("Propiedad CSS") })
+        Text("Duración: $duration ms", color = Ink); Slider(value = duration.toFloat(), onValueChange = { duration = it.toInt() }, valueRange = 0f..2000f)
+        Text("Retardo: $delayMs ms", color = Ink); Slider(value = delayMs.toFloat(), onValueChange = { delayMs = it.toInt() }, valueRange = 0f..2000f)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("ease", "linear", "ease-in", "ease-out").forEach { item ->
+                FilterChip(selected = easing == item, onClick = { easing = item }, label = { Text(item, fontSize = 10.sp) })
+            }
+        }
+        Text(css, color = Ink, fontSize = 13.sp)
+        CopyTextButton(css)
+    }
+}
