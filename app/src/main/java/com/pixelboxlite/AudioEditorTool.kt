@@ -39,8 +39,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 private const val MAX_AUDIO_SECONDS = 300
-private const val MAX_DECODED_BYTES = 60 * 1024 * 1024
-private const val MAX_INPUT_BYTES = 64 * 1024 * 1024
+private const val MAX_DECODED_BYTES = 24 * 1024 * 1024
+private const val MAX_INPUT_BYTES = 32 * 1024 * 1024
 
 @Composable
 internal fun AudioEditorScreen(onBack: () -> Unit) {
@@ -322,7 +322,10 @@ private fun AudioEditorTool() {
     Button(onClick = {
         val other = secondAudio
         if (other == null) status = "Primero importa el segundo audio."
-        else applyEdit("Unión de pistas") { AudioEngine.join(it, other) }
+        else {
+            applyEdit("Unión de pistas") { AudioEngine.join(it, other) }
+            secondAudio = null
+        }
     }, enabled = secondAudio != null && !busy, modifier = Modifier.fillMaxWidth()) {
         Text("Unir al final")
     }
@@ -373,20 +376,32 @@ private fun queryDisplayName(context: Context, uri: Uri): String? = try {
 } catch (_: Exception) { null }
 
 private fun decodeAudioDocument(context: Context, uri: Uri): PcmAudio {
+    val isWav = context.contentResolver.openInputStream(uri)?.use { input ->
+        val header = ByteArray(12)
+        var offset = 0
+        while (offset < header.size) {
+            val count = input.read(header, offset, header.size - offset)
+            if (count < 0) break
+            offset += count
+        }
+        offset == 12 &&
+            String(header, 0, 4, Charsets.US_ASCII) == "RIFF" &&
+            String(header, 8, 4, Charsets.US_ASCII) == "WAVE"
+    } ?: error("No se pudo leer el archivo.")
+    if (!isWav) return decodeWithMediaCodec(context, uri)
+
     val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(16 * 1024)
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break
-            if (output.size() + count > MAX_INPUT_BYTES) error("El archivo supera el límite de importación de 64 MB.")
+            if (output.size() + count > MAX_INPUT_BYTES) error("El WAV supera el límite de importación de 32 MB.")
             output.write(buffer, 0, count)
         }
         output.toByteArray()
-    } ?: error("No se pudo leer el archivo.")
-    if (bytes.size >= 12 && String(bytes, 0, 4, Charsets.US_ASCII) == "RIFF" &&
-        String(bytes, 8, 4, Charsets.US_ASCII) == "WAVE") return decodeWavBytes(bytes)
-    return decodeWithMediaCodec(context, uri)
+    } ?: error("No se pudo leer el WAV.")
+    return decodeWavBytes(bytes)
 }
 
 private fun decodeWavBytes(bytes: ByteArray): PcmAudio {
