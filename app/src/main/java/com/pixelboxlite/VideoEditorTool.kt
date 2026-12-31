@@ -688,6 +688,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("musicFadeInMs", musicFadeInMs.toDouble())
             root.put("musicFadeOutMs", musicFadeOutMs.toDouble())
             root.put("selected", selected)
+            root.put("projectPlayheadMs", projectPlayheadMs)
             root.put("trimStart", trimStart.toDouble())
             root.put("trimEnd", trimEnd.toDouble())
             root.put("brightness", brightness.toDouble())
@@ -867,7 +868,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         for (j in 0 until pointArray.length()) { val p = pointArray.getJSONArray(j); points.add(Offset(p.optDouble(0).toFloat(), p.optDouble(1).toFloat())) }
                         maskKeyframes.add(MaskKeyframe(key.optLong("timeMs", 0L), resampleMaskPoints(points)))
                     }
-                    if (clips.isNotEmpty()) { selected = selected.coerceIn(0, clips.lastIndex); speed = clips[selected].speed; loadClipAdjustments(clips[selected]); player.setVideoEffects(buildPreviewEffects(clips[selected])); player.setMediaItem(previewMediaItem(clips[selected])); player.prepare(); player.setPlaybackSpeed(speed); playheadMs = (clips[selected].segmentDurationMs * clips[selected].trimStart).toLong(); player.seekTo(playheadMs); projectPlayheadMs = clips.take(selected).sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }; status = "Borrador recuperado" }
+                    if (clips.isNotEmpty()) {
+                        selected = selected.coerceIn(0, clips.lastIndex)
+                        val defaultProjectPosition = clips.take(selected).sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }
+                        seekProjectTimeline(root.optLong("projectPlayheadMs", defaultProjectPosition))
+                        status = "Borrador recuperado"
+                    }
                 }
             }.onFailure { status = "No se pudo recuperar el borrador anterior" }
             importingProject = false
