@@ -260,6 +260,16 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "gravityfield" -> GravityFieldTool()
             "escapevelocity" -> EscapeVelocityTool()
             "orbitalspeed" -> OrbitalSpeedTool()
+            "dayofyear" -> DayOfYearTool()
+            "weeknumber" -> WeekNumberTool()
+            "leapyear" -> LeapYearTool()
+            "durationformat" -> DurationFormatTool()
+            "businessdays" -> BusinessDaysTool()
+            "timezone" -> TimeZoneTool()
+            "dateformat" -> DateFormatTool()
+            "dateaddmonths" -> DateAddMonthsTool()
+            "workdayscount" -> WorkDaysCountTool()
+            "countdowndate" -> CountdownDateTool()
             "pomodoro" -> PomodoroTool()
             "unicode" -> UnicodeTool()
             "querybuilder" -> QueryBuilderTool()
@@ -1608,6 +1618,16 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "dayofyear" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "weeknumber" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "leapyear" to listOf("10001", "11011", "10101", "11011", "10001"),
+    "durationformat" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "businessdays" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "timezone" to listOf("00100", "01110", "10101", "01110", "00100"),
+    "dateformat" to listOf("11111", "10001", "10001", "10001", "11111"),
+    "dateaddmonths" to listOf("00100", "01110", "11111", "01110", "00100"),
+    "workdayscount" to listOf("10001", "11011", "10101", "11011", "10001"),
+    "countdowndate" to listOf("01110", "10001", "10101", "10001", "01110"),
     "divider" to listOf("11111", "00000", "00011", "01000", "11111"),
     "frequencyperiod" to listOf("11111", "00000", "00011", "01001", "11111"),
     "decibel" to listOf("11111", "00000", "00011", "01010", "11111"),
