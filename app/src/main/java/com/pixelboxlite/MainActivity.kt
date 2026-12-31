@@ -313,7 +313,7 @@ private fun UnitPicker(label: String, options: List<String>, selected: String, o
     }
 }
 
-private fun convertUnits(value: Double, group: String, from: String, to: String): Double {
+internal fun convertUnits(value: Double, group: String, from: String, to: String): Double {
     if (group == "Temperatura") {
         val c = when (from) { "Fahrenheit" -> (value - 32) * 5 / 9; "Kelvin" -> value - 273.15; else -> value }
         return when (to) { "Fahrenheit" -> c * 9 / 5 + 32; "Kelvin" -> c + 273.15; else -> c }
@@ -419,7 +419,7 @@ private fun formatNumber(value: Double): String {
     else String.format(Locale.US, "%.12g", value)
 }
 
-private class ExpressionParser(private val source: String) {
+internal class ExpressionParser(private val source: String) {
     private var pos = 0
     fun parse(): Double {
         val v = expression()
