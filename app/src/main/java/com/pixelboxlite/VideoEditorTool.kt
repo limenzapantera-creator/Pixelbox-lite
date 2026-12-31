@@ -162,6 +162,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var saturation by remember { mutableFloatStateOf(1f) }
     var outputHeight by remember { mutableIntStateOf(720) }
     var timelineZoom by remember { mutableFloatStateOf(1f) }
+    var clipNameDraft by remember { mutableStateOf("") }
     var outputRatio by remember { mutableStateOf("Original") }
     var rotationDegrees by remember { mutableIntStateOf(0) }
     var cropHorizontal by remember { mutableFloatStateOf(0f) }
@@ -175,6 +176,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         clips[selected] = transform(clip)
     }
     fun loadClipAdjustments(clip: VideoClip) {
+        clipNameDraft = clip.name
         brightness = clip.brightness; contrast = clip.contrast; saturation = clip.saturation
         rotationDegrees = clip.rotation; cropHorizontal = clip.cropH; cropVertical = clip.cropV; zoom = clip.zoom
         videoFadeInMs = clip.fadeInMs; videoFadeOutMs = clip.fadeOutMs
@@ -1247,6 +1249,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("La salida se adapta con bandas cuando sea necesario, sin deformar la imagen.", color = Color.LightGray, fontSize = 10.sp)
                 }
                 "Editar" -> {
+                    Text("Clip seleccionado", color = Color.White, fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(value = clipNameDraft, onValueChange = { clipNameDraft = it.take(48) }, label = { Text("Nombre del clip") }, singleLine = true, modifier = Modifier.weight(1f))
+                        Button(onClick = { checkpointTimeline(); updateSelectedClip { it.copy(name = clipNameDraft.ifBlank { it.name }) }; status = "Nombre del clip actualizado" }) { Text("Aplicar") }
+                    }
                     Text("Transformación del vídeo", color = Color.White, fontSize = 12.sp)
                     Text("Zoom: " + String.format(Locale.US, "%.2f", zoom) + "×", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = zoom, onValueChange = { value -> beginClipEdit(); zoom = value; updateSelectedClip { clip -> clip.copy(zoom = value) } }, onValueChangeFinished = { finishClipEdit() }, valueRange = 1f..2.5f)
