@@ -313,7 +313,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                         val overlays = mutableListOf<TextureOverlay>()
                         if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, textFontFamily, textRotation, overlayKeyframes, video.speed))
-                        if (maskEnabled && maskKeyframes.isNotEmpty()) overlays.add(AnimatedMaskOutlineOverlay(maskKeyframes, video.speed))
+                        if (maskEnabled && (maskKeyframes.isNotEmpty() || maskPoints.size >= 2)) overlays.add(AnimatedMaskOutlineOverlay(maskKeyframes.ifEmpty { listOf(MaskKeyframe(0L, maskPoints.toList())) }, video.speed))
                         loadedOverlayBitmap?.let { bitmap -> overlays.add(AnimatedBitmapOverlay(bitmap, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, imageOverlayRotation, overlayKeyframes, video.speed)) }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
