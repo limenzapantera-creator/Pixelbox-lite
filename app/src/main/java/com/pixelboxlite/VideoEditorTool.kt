@@ -288,7 +288,6 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 val audioPlayer = ExoPlayer.Builder(context).build()
                 audioPlayer.setMediaItem(MediaItem.fromUri(track.uri))
                 audioPlayer.volume = 0f
-                audioPlayer.prepare()
                 audioPreviewPlayers.add(audioPlayer)
             }
         }
@@ -330,6 +329,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     val trackDuration = (track.trimEndMs - track.trimStartMs).coerceAtLeast(0L)
                     if (player.isPlaying && projectPositionMs < trackDuration) {
                         val targetPosition = track.trimStartMs + projectPositionMs
+                        if (audioPlayer.playbackState == Player.STATE_IDLE) audioPlayer.prepare()
                         if (kotlin.math.abs(audioPlayer.currentPosition - targetPosition) > 180L) audioPlayer.seekTo(targetPosition)
                         val fadeIn = if (musicFadeInMs > 0f) (projectPositionMs / musicFadeInMs).coerceIn(0f, 1f) else 1f
                         val fadeOut = if (musicFadeOutMs > 0f) ((trackDuration - projectPositionMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f
