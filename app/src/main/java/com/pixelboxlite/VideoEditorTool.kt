@@ -937,9 +937,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 Text(" Exportar", color = accent)
             }
         }
-        val previewAspectRatio = when (outputRatio) { "16:9" -> 16f / 9f; "9:16" -> 9f / 16f; "1:1" -> 1f; else -> 16f / 9f }
-        Box(Modifier.fillMaxWidth().weight(0.42f).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.fillMaxHeight().aspectRatio(previewAspectRatio).background(Color.Black, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(0.42f).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            val previewAspectRatio = when (outputRatio) { "16:9" -> 16f / 9f; "9:16" -> 9f / 16f; "1:1" -> 1f; else -> 16f / 9f }
+            val previewWidth = minOf(maxWidth, maxHeight * previewAspectRatio)
+            val previewHeight = previewWidth / previewAspectRatio
+            Box(Modifier.width(previewWidth).height(previewHeight).background(Color.Black, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
             if (current == null) {
                 Text("Tu vídeo aparecerá aquí", color = Color.Gray)
             } else {
