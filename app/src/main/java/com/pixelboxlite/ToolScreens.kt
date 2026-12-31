@@ -16,6 +16,8 @@ import android.graphics.ColorMatrixColorFilter
 import android.media.MediaPlayer
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebChromeClient
+import android.webkit.ConsoleMessage
 import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -31,6 +33,9 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
 import java.text.Normalizer
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import java.util.zip.ZipEntry
 import java.io.StringReader
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -1365,6 +1370,56 @@ internal fun HtmlExecutorTool() {
     var document by remember { mutableStateOf("") }
     var preview by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
+    val saveZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) {
+            status = try {
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    ZipOutputStream(output).use { zip ->
+                        listOf("index.html" to html, "styles.css" to css, "script.js" to js).forEach { (name, data) ->
+                            zip.putNextEntry(ZipEntry(name))
+                            zip.write(data.toByteArray(Charsets.UTF_8))
+                            zip.closeEntry()
+                        }
+                    }
+                } ?: error("No se pudo crear el ZIP.")
+                "Proyecto ZIP exportado."
+            } catch (e: Exception) { "Error al exportar: " + (e.message ?: "desconocido") }
+        }
+    }
+    val importZip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                var loadedHtml = ""
+                var loadedCss = ""
+                var loadedJs = ""
+                var total = 0
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    ZipInputStream(input).use { zip ->
+                        while (true) {
+                            val entry = zip.nextEntry ?: break
+                            if (!entry.isDirectory && entry.name in listOf("index.html", "styles.css", "script.js")) {
+                                val bytes = zip.readBytes()
+                                total += bytes.size
+                                require(total <= 5_000_000) { "El proyecto supera 5 MB." }
+                                val value = String(bytes, Charsets.UTF_8)
+                                when (entry.name) {
+                                    "index.html" -> loadedHtml = value
+                                    "styles.css" -> loadedCss = value
+                                    "script.js" -> loadedJs = value
+                                }
+                            }
+                            zip.closeEntry()
+                        }
+                    }
+                } ?: error("No se pudo leer el ZIP.")
+                require(loadedHtml.isNotEmpty()) { "El ZIP no contiene index.html." }
+                html = loadedHtml
+                css = loadedCss
+                js = loadedJs
+                status = "Proyecto importado."
+            } catch (e: Exception) { status = "ZIP no válido: " + (e.message ?: "error") }
+        }
+    }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/html")) { uri ->
         if (uri != null) {
             status = try {
@@ -1396,6 +1451,10 @@ internal fun HtmlExecutorTool() {
                 save.launch("Pixelbox-proyecto.html")
             }) { Text("Guardar HTML") }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { saveZip.launch("Pixelbox-proyecto.zip") }) { Text("Exportar ZIP") }
+            OutlinedButton(onClick = { importZip.launch(arrayOf("application/zip", "application/x-zip-compressed")) }) { Text("Importar ZIP") }
+        }
         if (preview) {
             Text("Vista previa", color = Ink, fontWeight = FontWeight.SemiBold)
             AndroidView(
@@ -1407,6 +1466,12 @@ internal fun HtmlExecutorTool() {
                         settings.allowFileAccess = false
                         settings.allowContentAccess = false
                         settings.blockNetworkLoads = true
+                        webChromeClient = object : WebChromeClient() {
+                            override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                                status = "Consola: ${message.message()} (línea ${message.lineNumber()})"
+                                return true
+                            }
+                        }
                         webViewClient = WebViewClient()
                     }
                 },
