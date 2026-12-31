@@ -634,6 +634,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     LaunchedEffect(current?.brightness, current?.contrast, current?.saturation, current?.rotation, current?.cropH, current?.cropV, current?.zoom) {
         current?.let { player.setVideoEffects(buildPreviewEffects(it)) }
     }
+    LaunchedEffect(current?.audioGain, current?.audioMuted, originalAudioGain) {
+        player.volume = if (current?.audioMuted == true) 0f else (current?.audioGain ?: 1f) * originalAudioGain
+    }
 
     val bg = Color(0xFF17191D)
     val panel = Color(0xFF24272D)
