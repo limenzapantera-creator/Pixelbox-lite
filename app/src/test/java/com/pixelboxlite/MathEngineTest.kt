@@ -5,7 +5,7 @@ import org.junit.Test
 
 class MathEngineTest {
     @Test fun catalogHasUniqueToolIds() {
-        assertEquals(125, catalog.size)
+        assertEquals(135, catalog.size)
         assertEquals(catalog.size, catalog.map { it.id }.distinct().size)
     }
 
