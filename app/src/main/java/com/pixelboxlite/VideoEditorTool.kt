@@ -39,6 +39,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.Composition
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
@@ -76,6 +78,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var brightness by remember { mutableFloatStateOf(0f) }
     var contrast by remember { mutableFloatStateOf(1f) }
     var saturation by remember { mutableFloatStateOf(1f) }
+    var backgroundAudioUri by remember { mutableStateOf<Uri?>(null) }
+    var backgroundAudioName by remember { mutableStateOf<String?>(null) }
+    var muteOriginalAudio by remember { mutableStateOf(false) }
 
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
@@ -106,6 +111,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
 
+    val importAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            backgroundAudioUri = uri
+            backgroundAudioName = uri.lastPathSegment?.substringAfterLast('/')?.take(28) ?: "Audio externo"
+            status = "Pista de audio añadida al proyecto"
+        }
+    }
+
     val createExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { uri ->
         exportUri = uri
         val clip = clips.getOrNull(selected)
@@ -115,13 +129,24 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             scope.launch {
                 try {
                     val temp = File(context.cacheDir, "pixelbox_export_${System.currentTimeMillis()}.mp4")
-                    val item = MediaItem.Builder().setUri(clip.uri)
-                        .setClippingConfiguration(
-                            MediaItem.ClippingConfiguration.Builder()
-                                .setStartPositionMs(clip.startMs + (clip.durationMs * trimStart).toLong())
-                                .setEndPositionMs(clip.startMs + (clip.durationMs * trimEnd).toLong())
-                                .build()
-                        ).build()
+                    val editedClips = clips.mapIndexedNotNull { index, timelineClip ->
+                        val start = if (index == selected) timelineClip.startMs + (timelineClip.durationMs * trimStart).toLong() else timelineClip.startMs
+                        val end = if (index == selected) timelineClip.startMs + (timelineClip.durationMs * trimEnd).toLong() else timelineClip.endMs
+                        if (end <= start) null else {
+                            val media = MediaItem.Builder().setUri(timelineClip.uri)
+                                .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder()
+                                    .setStartPositionMs(start).setEndPositionMs(end).build()).build()
+                            EditedMediaItem.Builder(media).setRemoveAudio(muteOriginalAudio).build()
+                        }
+                    }
+                    require(editedClips.isNotEmpty()) { "La línea de tiempo no contiene clips exportables" }
+                    val videoSequence = EditedMediaItemSequence.Builder(editedClips).build()
+                    val sequences = mutableListOf(videoSequence)
+                    backgroundAudioUri?.let { audioUri ->
+                        val audioItem = EditedMediaItem.Builder(MediaItem.fromUri(audioUri)).build()
+                        sequences += EditedMediaItemSequence.Builder(listOf(audioItem)).setIsLooping(true).build()
+                    }
+                    val composition = Composition.Builder(sequences).build()
                     val transformer = Transformer.Builder(context).build()
                     val done = kotlinx.coroutines.CompletableDeferred<Boolean>()
                     transformer.addListener(object : Transformer.Listener {
@@ -132,7 +157,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             done.completeExceptionally(exportException)
                         }
                     })
-                    transformer.start(EditedMediaItem.Builder(item).build(), temp.absolutePath)
+                    transformer.start(composition, temp.absolutePath)
                     done.await()
                     withContext(Dispatchers.IO) {
                         context.contentResolver.openOutputStream(uri)?.use { output -> temp.inputStream().use { it.copyTo(output) } }
@@ -307,8 +332,17 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Interpolación entre rombos cuando ambos tienen la misma cantidad de puntos.", color = Color.LightGray, fontSize = 9.sp)
                 }
                 "Audio" -> {
-                    Text("Audio original", color = Color.White, fontSize = 12.sp)
-                    Text("El audio del clip se conserva al exportar el recorte. La mezcla con pistas externas aún no está implementada.", color = Color.LightGray, fontSize = 10.sp)
+                    Text("Pistas de audio", color = Color.White, fontSize = 12.sp)
+                    Text("Audio original: ${if (muteOriginalAudio) "silenciado" else "conservado"}", color = Color.LightGray, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FilterChip(selected = muteOriginalAudio, onClick = { muteOriginalAudio = !muteOriginalAudio }, label = { Text("Silenciar original") })
+                        Button(onClick = { importAudio.launch(arrayOf("audio/*")) }) { Icon(Icons.Filled.MusicNote, null); Text(" Añadir pista") }
+                    }
+                    if (backgroundAudioUri != null) {
+                        Text("Pista: ${backgroundAudioName ?: "Audio externo"}", color = Color.LightGray, fontSize = 10.sp)
+                        OutlinedButton(onClick = { backgroundAudioUri = null; backgroundAudioName = null; status = "Pista externa quitada" }) { Text("Quitar pista") }
+                        Text("La pista externa se mezcla durante toda la duración de la línea de tiempo.", color = Color.LightGray, fontSize = 10.sp)
+                    } else Text("Importa una pista de audio para mezclarla con los clips al exportar.", color = Color.LightGray, fontSize = 10.sp)
                 }
                 "Texto" -> {
                     Text("Capa de texto del proyecto", color = Color.White, fontSize = 12.sp)
@@ -340,7 +374,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
                 "Formato" -> {
                     Text("Exportación MP4", color = Color.White, fontSize = 12.sp)
-                    Text("La versión actual exporta el clip seleccionado y aplica los puntos de recorte. Resolución y códec se mantienen en el perfil compatible de Media3.", color = Color.LightGray, fontSize = 10.sp)
+                    Text("Exporta todos los clips en el orden de la línea de tiempo, aplica el recorte del clip seleccionado y mezcla la pista externa si existe. Resolución y códec usan el perfil compatible de Media3.", color = Color.LightGray, fontSize = 10.sp)
                 }
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.ContentCut, null, tint = accent)
