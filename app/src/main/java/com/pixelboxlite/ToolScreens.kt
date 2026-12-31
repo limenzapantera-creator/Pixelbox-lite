@@ -5067,3 +5067,153 @@ internal fun ColorConvertTool() {
         }
     }
 }
+
+
+@Composable
+internal fun KineticEnergyTool() {
+    var mass by remember { mutableStateOf("2") }
+    var velocity by remember { mutableStateOf("10") }
+    val m = mass.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val v = velocity.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(mass, { mass = it }, Modifier.fillMaxWidth(), label = { Text("Masa (kg)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(velocity, { velocity = it }, Modifier.fillMaxWidth(), label = { Text("Velocidad (m/s)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (m != null && v != null) "Energía cinética: ${formatNumber(0.5 * m * v * v)} J" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun PotentialEnergyTool() {
+    var mass by remember { mutableStateOf("2") }
+    var height by remember { mutableStateOf("5") }
+    var gravity by remember { mutableStateOf("9.81") }
+    val m = mass.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val h = height.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val g = gravity.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(mass, { mass = it }, Modifier.fillMaxWidth(), label = { Text("Masa (kg)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(height, { height = it }, Modifier.fillMaxWidth(), label = { Text("Altura (m)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(gravity, { gravity = it }, Modifier.fillMaxWidth(), label = { Text("Gravedad (m/s²)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (m != null && h != null && g != null) "Energía potencial: ${formatNumber(m * g * h)} J" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun HookeTool() {
+    var spring by remember { mutableStateOf("100") }
+    var extension by remember { mutableStateOf("0.05") }
+    val k = spring.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val x = extension.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(spring, { spring = it }, Modifier.fillMaxWidth(), label = { Text("Constante elástica k (N/m)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(extension, { extension = it }, Modifier.fillMaxWidth(), label = { Text("Deformación x (m)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (k != null && x != null) "Fuerza restauradora: ${formatNumber(-k * x)} N" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun BuoyancyTool() {
+    var density by remember { mutableStateOf("1000") }
+    var volume by remember { mutableStateOf("0.02") }
+    var gravity by remember { mutableStateOf("9.81") }
+    val rho = density.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val v = volume.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val g = gravity.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(density, { density = it }, Modifier.fillMaxWidth(), label = { Text("Densidad del fluido (kg/m³)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(volume, { volume = it }, Modifier.fillMaxWidth(), label = { Text("Volumen desplazado (m³)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(gravity, { gravity = it }, Modifier.fillMaxWidth(), label = { Text("Gravedad (m/s²)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (rho != null && v != null && g != null) "Empuje: ${formatNumber(rho * v * g)} N" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun PressureTool() {
+    var force by remember { mutableStateOf("100") }
+    var area by remember { mutableStateOf("2") }
+    val f = force.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val a = area.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(force, { force = it }, Modifier.fillMaxWidth(), label = { Text("Fuerza (N)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(area, { area = it }, Modifier.fillMaxWidth(), label = { Text("Área (m²)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (f != null && a != null) "Presión: ${formatNumber(f / a)} Pa" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun ElectricPowerTool() {
+    var voltage by remember { mutableStateOf("12") }
+    var current by remember { mutableStateOf("2") }
+    val v = voltage.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val i = current.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(voltage, { voltage = it }, Modifier.fillMaxWidth(), label = { Text("Voltaje (V)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(current, { current = it }, Modifier.fillMaxWidth(), label = { Text("Corriente (A)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (v != null && i != null) "Potencia: ${formatNumber(v * i)} W" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun ResistorsTool() {
+    var input by remember { mutableStateOf("100, 220, 330") }
+    var parallel by remember { mutableStateOf(false) }
+    val values = remember(input, parallel) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() && n > 0 } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !parallel, onClick = { parallel = false }, label = { Text("Serie") })
+            FilterChip(selected = parallel, onClick = { parallel = true }, label = { Text("Paralelo") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Resistencias en ohmios separadas por coma") })
+        if (values.isEmpty()) Text("Introduce resistencias positivas.", color = Color.Gray)
+        else {
+            val equivalent = if (parallel) 1.0 / values.sumOf { 1.0 / it } else values.sum()
+            Text("Resistencia equivalente: ${formatNumber(equivalent)} Ω", color = Ink, fontSize = 19.sp)
+        }
+    }
+}
+
+@Composable
+internal fun LensTool() {
+    var objectDistance by remember { mutableStateOf("30") }
+    var focalLength by remember { mutableStateOf("10") }
+    val u = objectDistance.toDoubleOrNull()?.takeIf { it.isFinite() && it != 0.0 }
+    val f = focalLength.toDoubleOrNull()?.takeIf { it.isFinite() && it != 0.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(objectDistance, { objectDistance = it }, Modifier.fillMaxWidth(), label = { Text("Distancia del objeto (cm)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(focalLength, { focalLength = it }, Modifier.fillMaxWidth(), label = { Text("Distancia focal (cm)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (u == null || f == null || abs(1 / f - 1 / u) < 1e-12) Text("Valores no válidos o imagen en el infinito.", color = Color.Gray)
+        else {
+            val imageDistance = 1 / (1 / f - 1 / u)
+            Text("Distancia de imagen: ${formatNumber(imageDistance)} cm", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun MagnificationTool() {
+    var imageHeight by remember { mutableStateOf("6") }
+    var objectHeight by remember { mutableStateOf("3") }
+    val hi = imageHeight.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val ho = objectHeight.toDoubleOrNull()?.takeIf { it.isFinite() && it != 0.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(imageHeight, { imageHeight = it }, Modifier.fillMaxWidth(), label = { Text("Altura de imagen") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(objectHeight, { objectHeight = it }, Modifier.fillMaxWidth(), label = { Text("Altura de objeto") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (hi != null && ho != null) "Aumento: ${formatNumber(hi / ho)}×" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun HalfLifeTool() {
+    var initial by remember { mutableStateOf("100") }
+    var halfLife by remember { mutableStateOf("5") }
+    var elapsed by remember { mutableStateOf("10") }
+    val n0 = initial.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val tHalf = halfLife.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val t = elapsed.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(initial, { initial = it }, Modifier.fillMaxWidth(), label = { Text("Cantidad inicial") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(halfLife, { halfLife = it }, Modifier.fillMaxWidth(), label = { Text("Vida media") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(elapsed, { elapsed = it }, Modifier.fillMaxWidth(), label = { Text("Tiempo transcurrido") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (n0 != null && tHalf != null && t != null) "Cantidad restante: ${formatNumber(n0 * 0.5.pow(t / tHalf))}" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
