@@ -1660,7 +1660,7 @@ private fun FractionTool() {
     val result = remember(a, b, c, d, operation) {
         try {
             val (n1, d1, n2, d2) = values
-            if (listOf(n1, d1, n2, d2).any { it == null } || d1 == 0L || d2 == 0L) null
+            if (listOf(n1, d1, n2, d2).any { it == null || it == Long.MIN_VALUE || kotlin.math.abs(it) > 1_000_000_000L } || d1 == 0L || d2 == 0L) null
             else {
                 val x = n1!!; val y = d1!!; val z = n2!!; val w = d2!!
                 val numerator = when (operation) { "+" -> x * w + z * y; "-" -> x * w - z * y; "×" -> x * z; else -> x * w }
