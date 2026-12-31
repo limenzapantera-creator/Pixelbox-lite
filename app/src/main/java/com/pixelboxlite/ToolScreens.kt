@@ -5748,8 +5748,7 @@ internal fun TextStatsFileTool() {
         if (uri != null) {
             stats = try {
                 val content = context.contentResolver.openInputStream(uri)?.use { stream ->
-                    val bytes = stream.readBytes()
-                    require(bytes.size <= 2_000_000) { "El archivo supera 2 MB." }
+                    val bytes = readLimitedBytes(stream, 2_000_000)
                     String(bytes, Charsets.UTF_8)
                 } ?: error("No se pudo abrir.")
                 "Caracteres: ${content.length}\nBytes UTF-8: ${content.toByteArray(Charsets.UTF_8).size}\nPalabras: ${Regex("[\\p{L}\\p{N}]+").findAll(content).count()}\nLíneas: ${content.lines().size}"
@@ -5860,8 +5859,7 @@ internal fun TextFileCompareTool() {
                     try {
                         val texts = uris.map { uri ->
                             context.contentResolver.openInputStream(uri)?.use { stream ->
-                                val bytes = stream.readBytes()
-                                require(bytes.size <= 1_000_000) { "Cada archivo debe pesar como máximo 1 MB." }
+                                val bytes = readLimitedBytes(stream, 1_000_000)
                                 String(bytes, Charsets.UTF_8)
                             } ?: error("No se pudo leer un archivo.")
                         }
