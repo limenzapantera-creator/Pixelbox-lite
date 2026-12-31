@@ -261,9 +261,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         if (clip.fadeInMs > 0f || clip.fadeOutMs > 0f) {
             effects.add(object : RgbMatrix {
                 override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
-                    val timeMs = presentationTimeUs / 1000f
-                    val fadeIn = if (clip.fadeInMs > 0f) (timeMs / clip.fadeInMs).coerceIn(0f, 1f) else 1f
-                    val fadeOut = if (clip.fadeOutMs > 0f) ((clip.segmentDurationMs - timeMs) / clip.fadeOutMs).coerceIn(0f, 1f) else 1f
+                    val sourceTimeMs = presentationTimeUs / 1000f
+                    val trimInMs = clip.segmentDurationMs * clip.trimStart
+                    val trimOutMs = clip.segmentDurationMs * clip.trimEnd
+                    val outputTimeMs = (sourceTimeMs - trimInMs).coerceAtLeast(0f) / clip.speed
+                    val trimmedOutputDurationMs = (trimOutMs - trimInMs).coerceAtLeast(1f) / clip.speed
+                    val fadeIn = if (clip.fadeInMs > 0f) (outputTimeMs / clip.fadeInMs).coerceIn(0f, 1f) else 1f
+                    val fadeOut = if (clip.fadeOutMs > 0f) ((trimmedOutputDurationMs - outputTimeMs) / clip.fadeOutMs).coerceIn(0f, 1f) else 1f
                     val amount = minOf(fadeIn, fadeOut)
                     return floatArrayOf(amount, 0f, 0f, 0f, 0f, amount, 0f, 0f, 0f, 0f, amount, 0f, 0f, 0f, 0f, 1f)
                 }
