@@ -986,10 +986,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 "Velocidad" -> {
                     Text("Velocidad de reproducción", color = Color.White, fontSize = 12.sp)
                     Text("${String.format(Locale.US, "%.2f", speed)}×", color = Color.LightGray, fontSize = 12.sp)
-                    Slider(value = speed, onValueChange = { value -> speed = value; player.setPlaybackSpeed(value); current?.let { clip -> clips[selected] = clip.copy(speed = value) } }, valueRange = .25f..3f)
+                    Slider(value = speed, onValueChange = { value -> beginClipEdit(); speed = value; player.setPlaybackSpeed(value); current?.let { clip -> clips[selected] = clip.copy(speed = value) } }, onValueChangeFinished = { finishClipEdit() }, valueRange = .25f..3f)
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf(.25f, .5f, 1f, 1.5f, 2f, 3f).forEach { v ->
-                            FilterChip(selected = speed == v, onClick = { speed = v; player.setPlaybackSpeed(v); current?.let { clip -> clips[selected] = clip.copy(speed = v) } }, label = { Text("${v}×") })
+                            FilterChip(selected = speed == v, onClick = { checkpointTimeline(); speed = v; player.setPlaybackSpeed(v); current?.let { clip -> clips[selected] = clip.copy(speed = v) } }, label = { Text("${v}×") })
                         }
                     }
                     Text("La velocidad de este clip se aplica también durante la exportación.", color = Color(0xFFFFD18A), fontSize = 10.sp)
