@@ -133,6 +133,71 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
 
+    val saveProject = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                val data = org.json.JSONObject().put("name", projectName).put("selected", selected)
+                    .put("trimStart", trimStart.toDouble()).put("trimEnd", trimEnd.toDouble())
+                    .put("text", overlayText).put("textSize", textSize.toDouble())
+                    .put("brightness", brightness.toDouble()).put("contrast", contrast.toDouble())
+                    .put("saturation", saturation.toDouble()).put("filter", filterMode)
+                    .put("muteOriginal", muteOriginalAudio)
+                    .put("audioUri", backgroundAudioUri?.toString())
+                val clipArray = org.json.JSONArray()
+                clips.forEach { clip ->
+                    clipArray.put(org.json.JSONObject().put("uri", clip.uri.toString()).put("name", clip.name)
+                        .put("sourceDuration", clip.sourceDurationMs).put("start", clip.startMs).put("end", clip.endMs))
+                }
+                data.put("clips", clipArray)
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(data.toString(2)) }
+                        ?: error("No se pudo guardar el proyecto")
+                }
+                status = "Proyecto guardado"
+            } catch (e: Exception) { status = "Error al guardar proyecto: ${e.message}" }
+        }
+    }
+    val openProject = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                val raw = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                        ?: error("No se pudo leer el proyecto")
+                }
+                val data = org.json.JSONObject(raw)
+                val restored = mutableListOf<VideoClip>()
+                val clipArray = data.getJSONArray("clips")
+                for (i in 0 until clipArray.length()) {
+                    val item = clipArray.getJSONObject(i)
+                    val source = item.getLong("sourceDuration")
+                    val clipUri = Uri.parse(item.getString("uri"))
+                    runCatching { context.contentResolver.takePersistableUriPermission(clipUri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                    restored += VideoClip(clipUri, item.optString("name", "Clip"), source,
+                        item.optLong("start", 0L), item.optLong("end", source))
+                }
+                clips.clear(); clips.addAll(restored)
+                projectName = data.optString("name", "Mi proyecto")
+                selected = data.optInt("selected", 0).coerceIn(0, (clips.size - 1).coerceAtLeast(0))
+                trimStart = data.optDouble("trimStart", 0.0).toFloat().coerceIn(0f, .99f)
+                trimEnd = data.optDouble("trimEnd", 1.0).toFloat().coerceIn(trimStart + .01f, 1f)
+                overlayText = data.optString("text", "")
+                textSize = data.optDouble("textSize", 28.0).toFloat()
+                brightness = data.optDouble("brightness", 0.0).toFloat()
+                contrast = data.optDouble("contrast", 1.0).toFloat()
+                saturation = data.optDouble("saturation", 1.0).toFloat()
+                filterMode = data.optString("filter", "Normal")
+                muteOriginalAudio = data.optBoolean("muteOriginal", false)
+                backgroundAudioUri = data.optString("audioUri").takeIf { it.isNotBlank() && it != "null" }?.let(Uri::parse)
+                backgroundAudioName = backgroundAudioUri?.lastPathSegment?.substringAfterLast('/')
+                if (clips.isNotEmpty()) {
+                    player.setMediaItem(clippedMediaItem(clips[selected])); player.prepare()
+                }
+                status = "Proyecto cargado: ${clips.size} clip(s)"
+            } catch (e: Exception) { status = "Error al abrir proyecto: ${e.message}" }
+        }
+    }
+
     val createExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { uri ->
         exportUri = uri
         val clip = clips.getOrNull(selected)
@@ -223,6 +288,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 Text("Pixelbox Studio", color = Color.White, fontSize = 17.sp)
                 Text(projectName, color = Color.LightGray, fontSize = 11.sp)
             }
+            TextButton(onClick = { openProject.launch(arrayOf("application/json", "text/*")) }) { Text("Abrir", color = Color.LightGray) }
+            TextButton(onClick = { saveProject.launch("${projectName.replace(' ', '_')}.pixelbox.json") }) { Text("Guardar", color = Color.LightGray) }
             TextButton(onClick = { if (current != null && !exporting) createExport.launch("Pixelbox_video.mp4") }, enabled = current != null && !exporting) {
                 Icon(Icons.Filled.Save, null, tint = accent)
                 Text(" Exportar", color = accent)
