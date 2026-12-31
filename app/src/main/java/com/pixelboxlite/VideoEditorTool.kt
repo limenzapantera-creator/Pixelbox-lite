@@ -212,14 +212,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
     fun stopVoiceRecording() {
         val recorder = voiceRecorder ?: return
-        runCatching { recorder.stop() }
+        val recordingStopped = runCatching { recorder.stop() }.isSuccess
         runCatching { recorder.reset(); recorder.release() }
         voiceRecordingFinalized.set(true)
         voiceRecorder = null
         isVoiceRecording = false
         val file = voiceRecordingFile
         voiceRecordingFile = null
-        if (file != null && file.exists() && file.length() > 1024L) {
+        if (recordingStopped && file != null && file.exists() && file.length() > 1024L) {
             val duration = runCatching {
                 val retriever = MediaMetadataRetriever()
                 try { retriever.setDataSource(file.absolutePath); retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L } finally { retriever.release() }
