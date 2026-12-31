@@ -266,6 +266,24 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
     DisposableEffect(Unit) { onDispose { player.release() } }
+    val audioPreviewPlayers = remember { mutableStateListOf<ExoPlayer>() }
+    val audioPreviewUris = audioTracks.map { it.uri.toString() }
+    LaunchedEffect(audioPreviewUris) {
+        audioPreviewPlayers.forEach { runCatching { it.release() } }
+        audioPreviewPlayers.clear()
+        audioTracks.forEach { track ->
+            runCatching {
+                val audioPlayer = ExoPlayer.Builder(context).build()
+                audioPlayer.setMediaItem(MediaItem.fromUri(track.uri))
+                audioPlayer.volume = 0f
+                audioPlayer.prepare()
+                audioPreviewPlayers.add(audioPlayer)
+            }
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { audioPreviewPlayers.forEach { runCatching { it.release() } }; audioPreviewPlayers.clear() }
+    }
     LaunchedEffect(player) {
         while (true) {
             if (player.mediaItemCount > 0) {
