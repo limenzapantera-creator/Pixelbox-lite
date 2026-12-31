@@ -428,15 +428,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
 
     val requestMicrophone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) startVoiceRecording() else status = "Permiso de micrófono denegado" }
     val importVideos = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) checkpointTimeline()
-        uris.forEach { uri ->
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
+        var skipped = 0
+        val imported = uris.mapNotNull { uri ->
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             val info = readVideoInfo(context, uri)
-            clips.add(VideoClip(uri, info.first, info.second))
+            if (info.second > 0L) Triple(uri, info.first, info.second) else { skipped++; null }
         }
-        if (clips.isNotEmpty()) {
+        if (imported.isNotEmpty()) checkpointTimeline()
+        imported.forEach { (uri, name, duration) -> clips.add(VideoClip(uri, name, duration)) }
+        if (imported.isNotEmpty()) {
             selected = clips.lastIndex
             speed = clips[selected].speed
             loadClipAdjustments(clips[selected])
@@ -447,8 +447,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             trimEnd = 1f
             playheadMs = 0L
             projectPlayheadMs = clips.take(selected).sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }
-            status = "${clips.size} clip(s) en la línea de tiempo"
-        }
+            status = "${imported.size} clip(s) añadidos" + if (skipped > 0) "; $skipped archivo(s) omitido(s)" else " a la línea de tiempo"
+        } else if (skipped > 0) status = "No se pudieron leer los archivos seleccionados"
     }
 
 
@@ -461,13 +461,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
     val importAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) checkpointTimeline()
-        uris.forEach { uri ->
+        var skipped = 0
+        val imported = uris.mapNotNull { uri ->
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             val info = readMediaInfo(context, uri)
-            audioTracks.add(AudioTrackClip(uri, info.first, info.second))
+            if (info.second > 0L) AudioTrackClip(uri, info.first, info.second) else { skipped++; null }
         }
-        status = if (audioTracks.isEmpty()) "No se importó audio" else "${audioTracks.size} pista(s) de audio"
+        if (imported.isNotEmpty()) checkpointTimeline()
+        audioTracks.addAll(imported)
+        status = if (imported.isEmpty()) "No se pudo leer el audio seleccionado" else "${imported.size} pista(s) añadidas" + if (skipped > 0) "; $skipped archivo(s) omitido(s)" else ""
     }
 
         val createExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { uri ->
