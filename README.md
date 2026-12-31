@@ -1,5 +1,7 @@
 # Pixelbox Lite
 
+Catálogo actual: 54 herramientas nativas, cada una con un icono pixel-art propio.
+
 Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una web empaquetada; el visor HTML es una herramienta aislada para ejecutar proyectos locales. No requiere cuenta.
 
 ## Herramientas implementadas
@@ -12,16 +14,22 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 - Geometría de círculos, rectángulos y triángulos.
 - Estadística descriptiva: media, mediana, extremos y desviación estándar.
 - Vectores 3D y matrices 2×2.
+- Ley de Ohm, densidad, movimiento, energía cinética y presión.
 - Factoriales y sucesión de Fibonacci.
 - Derivadas numéricas e integrales aproximadas por Simpson.
+- Cuenta regresiva, diferencia de fechas, marcas de tiempo Unix y estimador de transferencia.
 - Conversor de longitud, área, masa, temperatura, volumen, velocidad y tiempo.
 
 ### Texto y desarrollo
 - Analizador de texto, cambio de mayúsculas/minúsculas, inversión y frecuencia de palabras.
 - Formateador y validador JSON.
 - Codificador/decodificador Base64 y URL.
+- UUID, números aleatorios, generador de slug, orden de líneas y probador de expresiones regulares.
+- Minificador JSON y comprobador de contraste WCAG.
+- Generador de contraseñas con SecureRandom.
 - Editor HTML/CSS/JavaScript con vista previa local y solicitudes de red bloqueadas.
 - Editor/validador SVG con exportación de archivos.
+- Editor de imágenes con rotación, escala de grises, inversión de colores, redimensionamiento y exportación PNG.
 - Generador de huellas SHA-256 para texto y archivos.
 
 ### Archivos, imágenes y multimedia
@@ -37,6 +45,7 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 - Diagnóstico de conectividad de Android.
 - Favoritos persistentes, búsqueda por nombre/categoría/etiquetas.
 - Ajuste de tamaño de texto y paletas predefinidas o HEX personalizadas.
+- Exportación/importación de ajustes, diagnóstico del dispositivo y borrado confirmado de favoritos y configuración.
 - Importación y exportación de configuración.
 - Diagnóstico del dispositivo y restablecimiento de ajustes/favoritos.
 
