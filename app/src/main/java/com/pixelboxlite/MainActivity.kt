@@ -128,6 +128,7 @@ internal val catalog = listOf(
     Tool("contrast", "Comprobador de contraste", "Diseño", "WC", true),
     Tool("jsonminify", "Minificador JSON", "Desarrollo", "J", true),
     Tool("password", "Generador de contraseñas", "Seguridad", "KEY", true),
+    Tool("aes", "Cifrado AES-GCM", "Seguridad", "AES", true),
     Tool("morse", "Traductor Morse", "Cifrados", "SOS", true),
     Tool("caesar", "Cifrado César", "Cifrados", "C", true),
     Tool("charfreq", "Frecuencia de caracteres", "Texto", "ƒ", true),
