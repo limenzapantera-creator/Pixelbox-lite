@@ -150,6 +150,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var videoFadeInMs by remember { mutableFloatStateOf(0f) }
     var videoFadeOutMs by remember { mutableFloatStateOf(0f) }
 
+    fun updateSelectedClip(transform: (VideoClip) -> VideoClip) {
+        val clip = clips.getOrNull(selected) ?: return
+        clips[selected] = transform(clip)
+    }
+    fun loadClipAdjustments(clip: VideoClip) {
+        brightness = clip.brightness; contrast = clip.contrast; saturation = clip.saturation
+        rotationDegrees = clip.rotation; cropHorizontal = clip.cropH; cropVertical = clip.cropV; zoom = clip.zoom
+        videoFadeInMs = clip.fadeInMs; videoFadeOutMs = clip.fadeOutMs
+    }
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
             repeatMode = Player.REPEAT_MODE_OFF
@@ -251,8 +260,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
                                     val timeMs = presentationTimeUs / 1000f
                                     val durationMs = clipOutputDurationUs / 1000f
-                                    val fadeIn = if (videoFadeInMs > 0f) (timeMs / video.fadeInMs).coerceIn(0f, 1f) else 1f
-                                    val fadeOut = if (videoFadeOutMs > 0f) ((durationMs - timeMs) / video.fadeOutMs).coerceIn(0f, 1f) else 1f
+                                    val fadeIn = if (video.fadeInMs > 0f) (timeMs / video.fadeInMs).coerceIn(0f, 1f) else 1f
+                                    val fadeOut = if (video.fadeOutMs > 0f) ((durationMs - timeMs) / video.fadeOutMs).coerceIn(0f, 1f) else 1f
                                     val amount = minOf(fadeIn, fadeOut)
                                     return floatArrayOf(amount, 0f, 0f, 0f, 0f, amount, 0f, 0f, 0f, 0f, amount, 0f, 0f, 0f, 0f, 1f)
                                 }
@@ -591,15 +600,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
 
     val current = clips.getOrNull(selected)
-    fun updateSelectedClip(transform: (VideoClip) -> VideoClip) {
-        val clip = clips.getOrNull(selected) ?: return
-        clips[selected] = transform(clip)
-    }
-    fun loadClipAdjustments(clip: VideoClip) {
-        brightness = clip.brightness; contrast = clip.contrast; saturation = clip.saturation
-        rotationDegrees = clip.rotation; cropHorizontal = clip.cropH; cropVertical = clip.cropV; zoom = clip.zoom
-        videoFadeInMs = clip.fadeInMs; videoFadeOutMs = clip.fadeOutMs
-    }
+
     val bg = Color(0xFF17191D)
     val panel = Color(0xFF24272D)
     val accent = Color(0xFFE5B7AD)
