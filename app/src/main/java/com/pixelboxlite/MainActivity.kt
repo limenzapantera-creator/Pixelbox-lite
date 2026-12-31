@@ -8,7 +8,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
+import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.ColorMatrix
@@ -1109,7 +1109,7 @@ private fun ImageEditorTool() {
                         val paint = Paint().apply {
                             colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
                         }
-                        Canvas(output).drawBitmap(source, 0f, 0f, paint)
+                        AndroidCanvas(output).drawBitmap(source, 0f, 0f, paint)
                         output
                     }
                 }) { Text("Blanco y negro") }
