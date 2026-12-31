@@ -250,6 +250,16 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "lens" -> LensTool()
             "magnification" -> MagnificationTool()
             "halflife" -> HalfLifeTool()
+            "divider" -> VoltageDividerTool()
+            "frequencyperiod" -> FrequencyPeriodTool()
+            "decibel" -> DecibelTool()
+            "thermalexpansion" -> ThermalExpansionTool()
+            "rctime" -> RcTimeTool()
+            "capacitorenergy" -> CapacitorEnergyTool()
+            "springenergy" -> SpringEnergyTool()
+            "gravityfield" -> GravityFieldTool()
+            "escapevelocity" -> EscapeVelocityTool()
+            "orbitalspeed" -> OrbitalSpeedTool()
             "pomodoro" -> PomodoroTool()
             "unicode" -> UnicodeTool()
             "querybuilder" -> QueryBuilderTool()
@@ -1598,6 +1608,16 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "divider" to listOf("10001", "11011", "00100", "11011", "10001"),
+    "frequencyperiod" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "decibel" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "thermalexpansion" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "rctime" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "capacitorenergy" to listOf("11111", "10001", "10001", "10001", "11111"),
+    "springenergy" to listOf("10101", "01010", "10101", "01010", "10101"),
+    "gravityfield" to listOf("00100", "01110", "11111", "01110", "00100"),
+    "escapevelocity" to listOf("00100", "01100", "11100", "01100", "00100"),
+    "orbitalspeed" to listOf("01110", "10001", "10101", "10001", "01110"),
     "cssvariables" to listOf("11111", "00000", "00011", "00111", "11111"),
     "gradient" to listOf("11111", "10001", "01010", "00100", "11111"),
     "boxshadow" to listOf("11111", "00000", "00010", "11111", "11111"),
