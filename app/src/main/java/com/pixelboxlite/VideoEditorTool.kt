@@ -49,7 +49,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
 
-private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f)
+private data class VideoClip(val uri: Uri, val name: String, val sourceDurationMs: Long, val startMs: Long = 0L, val endMs: Long = sourceDurationMs, val speed: Float = 1f) { val durationMs: Long get() = (endMs - startMs).coerceAtLeast(0L) }
 private data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
 
 @Composable
@@ -95,7 +95,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
         if (clips.isNotEmpty()) {
             selected = clips.lastIndex
-            player.setMediaItem(MediaItem.fromUri(clips[selected].uri))
+            player.setMediaItem(clippedMediaItem(clips[selected]))
             player.prepare()
             trimStart = 0f
             trimEnd = 1f
@@ -118,8 +118,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     val item = MediaItem.Builder().setUri(clip.uri)
                         .setClippingConfiguration(
                             MediaItem.ClippingConfiguration.Builder()
-                                .setStartPositionMs((clip.durationMs * trimStart).toLong())
-                                .setEndPositionMs((clip.durationMs * trimEnd).toLong())
+                                .setStartPositionMs(clip.startMs + (clip.durationMs * trimStart).toLong())
+                                .setEndPositionMs(clip.startMs + (clip.durationMs * trimEnd).toLong())
                                 .build()
                         ).build()
                     val transformer = Transformer.Builder(context).build()
@@ -202,7 +202,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.width(112.dp).height(55.dp).clickable {
                             selected = index
-                            player.setMediaItem(MediaItem.fromUri(clip.uri)); player.prepare()
+                            player.setMediaItem(clippedMediaItem(clip)); player.prepare()
                             trimStart = 0f; trimEnd = 1f
                             playheadMs = 0L; maskPoints = emptyList(); maskKeyframes = emptyList()
                         }
@@ -213,6 +213,38 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                     }
                 }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = {
+                    val clip = clips.getOrNull(selected)
+                    if (clip != null) {
+                        val cut = clip.startMs + (clip.durationMs * ((trimStart + trimEnd) / 2f)).toLong()
+                        if (cut > clip.startMs && cut < clip.endMs) {
+                            clips[selected] = clip.copy(endMs = cut)
+                            clips.add(selected + 1, clip.copy(name = clip.name + " · 2", startMs = cut))
+                            selected += 1; trimStart = 0f; trimEnd = 1f; playheadMs = 0L
+                            player.setMediaItem(clippedMediaItem(clips[selected])); player.prepare()
+                            status = "Clip dividido en dos segmentos"
+                        } else status = "El recorte es demasiado corto para dividirlo"
+                    }
+                }, enabled = current != null) { Text("Dividir") }
+                OutlinedButton(onClick = {
+                    if (selected > 0) {
+                        val item = clips.removeAt(selected); clips.add(selected - 1, item); selected -= 1
+                    } else if (selected < clips.lastIndex) {
+                        val item = clips.removeAt(selected); clips.add(selected + 1, item); selected += 1
+                    }
+                    if (clips.isNotEmpty()) { player.setMediaItem(clippedMediaItem(clips[selected])); player.prepare() }
+                    status = "Orden de clips actualizado"
+                }, enabled = current != null && clips.size > 1) { Text("Mover") }
+                OutlinedButton(onClick = {
+                    if (clips.size > 1) {
+                        clips.removeAt(selected); selected = selected.coerceAtMost(clips.lastIndex)
+                        trimStart = 0f; trimEnd = 1f; playheadMs = 0L
+                        player.setMediaItem(clippedMediaItem(clips[selected])); player.prepare()
+                        status = "Clip eliminado"
+                    }
+                }, enabled = current != null && clips.size > 1) { Icon(Icons.Filled.Delete, null); Text(" Quitar") }
             }
             Spacer(Modifier.height(12.dp))
             Text("Recortar clip seleccionado", color = Color.White, fontSize = 12.sp)
@@ -358,6 +390,10 @@ private fun AnimatedMaskCanvas(points: List<Offset>, modifier: Modifier = Modifi
     }
 }
 
+
+private fun clippedMediaItem(clip: VideoClip): MediaItem = MediaItem.Builder().setUri(clip.uri)
+    .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder()
+        .setStartPositionMs(clip.startMs).setEndPositionMs(clip.endMs).build()).build()
 
 private fun readVideoInfo(context: Context, uri: Uri): Pair<String, Long> {
     val retriever = MediaMetadataRetriever()
