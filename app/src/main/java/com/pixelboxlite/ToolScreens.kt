@@ -606,7 +606,7 @@ internal fun HashTool() {
         if (fileName.isNotEmpty()) {
             Text(fileName, color = Color.Gray, fontSize = 12.sp)
             Text(fileResult, color = Ink, fontSize = 13.sp)
-            if (fileResult.startsWith("Error:").not()) CopyTextButton(fileResult)
+            if (fileResult != "Calculando..." && !fileResult.startsWith("Error:")) CopyTextButton(fileResult)
         }
         Text("SHA-256 genera una huella de verificación, no cifra el contenido.", fontSize = 12.sp, color = Color.Gray)
     }
