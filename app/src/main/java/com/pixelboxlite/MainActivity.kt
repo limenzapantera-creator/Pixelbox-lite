@@ -41,7 +41,7 @@ private val catalog = listOf(
     Tool("units", "Conversor de unidades", "Conversores", "↔", true),
     Tool("text", "Analizador de texto", "Texto", "Aa", true),
     Tool("base", "Conversor de bases", "Matemáticas", "010", true),
-    Tool("calc", "Calculadora científica", "Matemáticas", "∑", false),
+    Tool("calc", "Calculadora científica", "Matemáticas", "∑", true),
     Tool("html", "Editor HTML/CSS/JS", "Desarrollo", "HT", false),
     Tool("files", "Explorador de archivos", "Archivos", "FM", false),
     Tool("pdf", "Visor PDF", "Archivos", "PDF", false),
@@ -51,8 +51,8 @@ private val catalog = listOf(
     Tool("audio", "Herramientas de audio", "Audio y vídeo", "AU", false),
     Tool("network", "Diagnóstico de red", "Redes", "NET", false),
     Tool("hash", "Comprobador SHA", "Seguridad", "#", false),
-    Tool("json", "Formateador JSON", "Desarrollo", "{}", false),
-    Tool("color", "Selector de colores", "Diseño", "RGB", false),
+    Tool("json", "Formateador JSON", "Desarrollo", "{}", true),
+    Tool("color", "Selector de colores", "Diseño", "RGB", true),
     Tool("qr", "Generador QR", "Utilidades", "QR", false),
     Tool("notes", "Bloc de notas", "Productividad", "TXT", false)
 )
@@ -345,6 +345,153 @@ private fun BaseConverterTool() {
                     }
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun ScientificCalculatorTool() {
+    var expression by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf<String?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(expression, { expression = it; result = null }, Modifier.fillMaxWidth(),
+            label = { Text("Expresión") }, placeholder = { Text("Ej.: (12 + 8) * sqrt(9)") }, singleLine = true)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("sin(", "cos(", "tan(", "sqrt(", "log(", "ln(", "π", "^", "(", ")").forEach { key ->
+                OutlinedButton(onClick = { expression += key }, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 5.dp)) {
+                    Text(key, fontSize = 11.sp)
+                }
+            }
+        }
+        Button(onClick = {
+            result = try { formatNumber(ExpressionParser(expression).parse()) }
+            catch (_: Exception) { "Expresión no válida" }
+        }, enabled = expression.isNotBlank()) { Text("Calcular") }
+        result?.let { Text("Resultado: $it", fontSize = 21.sp, fontWeight = FontWeight.SemiBold, color = Ink) }
+        Text("Funciones: sin, cos, tan (grados), sqrt, log (base 10), ln y potencia ^.", fontSize = 12.sp, color = Color.Gray)
+    }
+}
+
+private fun formatNumber(value: Double): String {
+    require(value.isFinite()) { "Resultado fuera del rango" }
+    return if (value == value.toLong().toDouble()) value.toLong().toString()
+    else String.format(Locale.US, "%.12g", value)
+}
+
+private class ExpressionParser(private val source: String) {
+    private var pos = 0
+    fun parse(): Double {
+        val v = expression()
+        skip()
+        require(pos == source.length)
+        return v
+    }
+    private fun skip() { while (pos < source.length && source[pos].isWhitespace()) pos++ }
+    private fun eat(ch: Char): Boolean {
+        skip()
+        if (pos < source.length && source[pos] == ch) { pos++; return true }
+        return false
+    }
+    private fun expression(): Double {
+        var x = term()
+        while (true) x = when { eat('+') -> x + term(); eat('-') -> x - term(); else -> return x }
+    }
+    private fun term(): Double {
+        var x = power()
+        while (true) x = when { eat('*') -> x * power(); eat('/') -> x / power(); else -> return x }
+    }
+    private fun power(): Double {
+        val x = unary()
+        return if (eat('^')) x.pow(power()) else x
+    }
+    private fun unary(): Double {
+        if (eat('+')) return unary()
+        if (eat('-')) return -unary()
+        return primary()
+    }
+    private fun primary(): Double {
+        skip()
+        if (eat('(')) {
+            val x = expression()
+            require(eat(')'))
+            return x
+        }
+        val start = pos
+        while (pos < source.length && (source[pos].isDigit() || source[pos] == '.' || source[pos] == ',')) pos++
+        if (pos > start) return source.substring(start, pos).replace(',', '.').toDouble()
+        val wordStart = pos
+        while (pos < source.length && source[pos].isLetter()) pos++
+        if (pos == wordStart && pos < source.length && source[pos] == 'π') { pos++; return PI }
+        val word = source.substring(wordStart, pos).lowercase()
+        if (word == "pi") return PI
+        if (word == "e") return E
+        require(word.isNotEmpty() && eat('('))
+        val arg = expression()
+        require(eat(')'))
+        return when (word) {
+            "sin" -> sin(Math.toRadians(arg))
+            "cos" -> cos(Math.toRadians(arg))
+            "tan" -> tan(Math.toRadians(arg))
+            "sqrt" -> sqrt(arg)
+            "log" -> log10(arg)
+            "ln" -> ln(arg)
+            else -> error("Función desconocida")
+        }
+    }
+}
+
+@Composable
+private fun JsonFormatterTool() {
+    var source by remember { mutableStateOf("") }
+    var output by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(source, { source = it }, Modifier.fillMaxWidth().weight(1f, fill = false),
+            label = { Text("JSON de entrada") }, minLines = 5)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                try {
+                    val trimmed = source.trim()
+                    output = when {
+                        trimmed.startsWith("{") -> org.json.JSONObject(trimmed).toString(2)
+                        trimmed.startsWith("[") -> org.json.JSONArray(trimmed).toString(2)
+                        else -> error("El JSON debe comenzar con { o [")
+                    }
+                    error = ""
+                } catch (e: Exception) { output = ""; error = "JSON inválido: ${e.message ?: "revisa la sintaxis"}" }
+            }, enabled = source.isNotBlank()) { Text("Formatear") }
+            OutlinedButton(onClick = { source = ""; output = ""; error = "" }) { Text("Limpiar") }
+        }
+        if (error.isNotEmpty()) Text(error, color = Color(0xFFB04D45), fontSize = 12.sp)
+        if (output.isNotEmpty()) {
+            Text("Resultado", fontWeight = FontWeight.SemiBold, color = Ink)
+            Text(output, color = Ink, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun ColorTool() {
+    var hex by remember { mutableStateOf("#B8756E") }
+    val parsed = remember(hex) {
+        try {
+            val raw = hex.trim().removePrefix("#")
+            val full = if (raw.length == 3) raw.map { "$it$it" }.joinToString("") else raw
+            if (full.length != 6) null else full.toLong(16).toInt() or (0xFF shl 24)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(hex, { hex = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color hexadecimal") }, singleLine = true)
+        if (parsed == null) Text("Usa un formato como #AABBCC o #ABC.", color = Color(0xFFB04D45))
+        else {
+            Box(Modifier.fillMaxWidth().height(100.dp).background(Color(parsed), RoundedCornerShape(14.dp)))
+            val r = (parsed shr 16) and 255
+            val g = (parsed shr 8) and 255
+            val b = parsed and 255
+            Text("HEX: #${String.format(Locale.US, "%02X%02X%02X", r, g, b)}", color = Ink)
+            Text("RGB: $r, $g, $b", color = Ink)
+            Text("HSL: ${String.format(Locale.US, "%.1f°, %.1f%%, %.1f%%", Color(parsed).hue, Color(parsed).saturation * 100, Color(parsed).lightness * 100)}", color = Ink)
         }
     }
 }
