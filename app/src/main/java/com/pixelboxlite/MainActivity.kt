@@ -19,6 +19,7 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.Bundle
+import android.os.Build
 import android.os.SystemClock
 import android.util.Base64
 import android.util.Xml
@@ -48,12 +49,14 @@ import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -121,14 +124,35 @@ private fun PixelboxApp() {
     var category by remember { mutableStateOf<String?>(null) }
     var favoritesOnly by remember { mutableStateOf(false) }
     var opened by remember { mutableStateOf<Tool?>(null) }
+    var settingsOpen by remember { mutableStateOf(false) }
+    var fontScale by remember { mutableFloatStateOf(prefs.getFloat("font_scale", 1f)) }
+    var palette by remember { mutableStateOf(prefs.getString("palette", "soft") ?: "soft") }
+    val density = LocalDensity.current
+    val accent = when (palette) {
+        "lavender" -> Color(0xFF8B7DAF)
+        "sage" -> Color(0xFF718E7A)
+        "sand" -> Color(0xFFAD8A68)
+        else -> Color(0xFFB8756E)
+    }
 
+    CompositionLocalProvider(LocalDensity provides density.copy(fontScale = fontScale)) {
     MaterialTheme(colorScheme = lightColorScheme(
-        primary = Color(0xFFB8756E), secondary = Color(0xFF718CA8),
+        primary = accent, secondary = Color(0xFF718CA8),
         background = Page, surface = Color.White, onSurface = Ink
     )) {
         Surface(Modifier.fillMaxSize(), color = Page) {
             if (opened != null) {
                 ToolPage(tool = opened!!, onBack = { opened = null })
+            } else if (settingsOpen) {
+                SettingsPage(
+                    fontScale = fontScale,
+                    onFontScale = { fontScale = it; prefs.edit().putFloat("font_scale", it).apply() },
+                    palette = palette,
+                    onPalette = { palette = it; prefs.edit().putString("palette", it).apply() },
+                    favorites = favorites.toList(),
+                    onImportFavorites = { favorites.clear(); favorites.addAll(it); prefs.edit().putStringSet("favorites", it.toSet()).apply() },
+                    onBack = { settingsOpen = false }
+                )
             } else {
                 val categories = catalog.map { it.category }.distinct()
                 val shown = catalog.filter {
@@ -147,6 +171,7 @@ private fun PixelboxApp() {
                             Icon(Icons.Outlined.Favorite, contentDescription = "Favoritos",
                                 tint = if (favoritesOnly) Color(0xFFB8756E) else Ink)
                         }
+                        TextButton(onClick = { settingsOpen = true }) { Text("Ajustes") }
                     }
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
@@ -221,6 +246,7 @@ private fun PixelboxApp() {
                 }
             }
         }
+    }
     }
 }
 
@@ -1248,5 +1274,80 @@ private fun SvgTool() {
         }
         if (report.isNotEmpty()) Text(report, color = Ink, fontSize = 12.sp)
         Text("Editor de código SVG y validador XML básico. La vista previa vectorial se añadirá en el módulo gráfico.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+private fun SettingsPage(
+    fontScale: Float,
+    onFontScale: (Float) -> Unit,
+    palette: String,
+    onPalette: (String) -> Unit,
+    favorites: List<String>,
+    onImportFavorites: (List<String>) -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    var message by remember { mutableStateOf("") }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            try {
+                val data = org.json.JSONObject()
+                    .put("version", 1)
+                    .put("fontScale", fontScale.toDouble())
+                    .put("palette", palette)
+                    .put("favorites", org.json.JSONArray(favorites))
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(data.toString(2)) }
+                    ?: error("No se pudo crear el archivo.")
+                message = "Configuración exportada."
+            } catch (e: Exception) { message = "Error al exportar: " + (e.message ?: "desconocido") }
+        }
+    }
+    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                val json = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    ?: error("No se pudo leer el archivo.")
+                val data = org.json.JSONObject(json)
+                val scale = data.optDouble("fontScale", 1.0).toFloat().coerceIn(.85f, 1.3f)
+                val selectedPalette = data.optString("palette", "soft").takeIf { it in listOf("soft", "lavender", "sage", "sand") } ?: "soft"
+                val array = data.optJSONArray("favorites") ?: org.json.JSONArray()
+                val imported = buildList {
+                    for (i in 0 until array.length()) {
+                        val id = array.optString(i)
+                        if (catalog.any { it.id == id }) add(id)
+                    }
+                }
+                onFontScale(scale)
+                onPalette(selectedPalette)
+                onImportFavorites(imported)
+                message = "Configuración importada."
+            } catch (e: Exception) { message = "Archivo de configuración no válido: " + (e.message ?: "error") }
+        }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(onClick = onBack) { Text("← Volver") }
+        Text("Ajustes", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Ink)
+        Text("Tamaño del texto: ${(fontScale * 100).toInt()}%", color = Ink)
+        Slider(value = fontScale, onValueChange = onFontScale, valueRange = .85f..1.3f)
+        Text("Paleta de colores", color = Ink, fontWeight = FontWeight.SemiBold)
+        listOf("soft" to "Rojo y azul suave", "lavender" to "Lavanda", "sage" to "Salvia", "sand" to "Arena").forEach { option ->
+            FilterChip(selected = palette == option.first, onClick = { onPalette(option.first) }, label = { Text(option.second) })
+        }
+        Divider()
+        Text("Configuración", color = Ink, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { export.launch("Pixelbox-configuracion.json") }) { Text("Exportar") }
+            OutlinedButton(onClick = { import.launch(arrayOf("application/json", "text/*")) }) { Text("Importar") }
+        }
+        if (message.isNotEmpty()) Text(message, color = Color.Gray, fontSize = 12.sp)
+        Divider()
+        Text("Diagnóstico", color = Ink, fontWeight = FontWeight.SemiBold)
+        Text("Versión de Android: ${Build.VERSION.RELEASE}", color = Ink, fontSize = 13.sp)
+        Text("Nivel de API: ${Build.VERSION.SDK_INT}", color = Ink, fontSize = 13.sp)
+        Text("Herramientas registradas: ${catalog.size}", color = Ink, fontSize = 13.sp)
+        Text("Favoritos guardados: ${favorites.size}", color = Ink, fontSize = 13.sp)
+        Text("Pixelbox Lite procesa las herramientas compatibles en el dispositivo. No necesita una cuenta.", color = Color.Gray, fontSize = 12.sp)
     }
 }
