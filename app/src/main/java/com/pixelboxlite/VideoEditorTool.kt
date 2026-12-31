@@ -1036,7 +1036,25 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             }
                         }
                     }
+            }
+            if (clips.isNotEmpty()) {
+                val projectDuration = clips.sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }.coerceAtLeast(1L)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Proyecto", color = Color.LightGray, fontSize = 9.sp)
+                    Spacer(Modifier.weight(1f))
+                    Text(formatVideoTime(projectPlayheadMs) + " / " + formatVideoTime(projectDuration), color = Color.White, fontSize = 9.sp)
                 }
+                Slider(
+                    value = projectPlayheadMs.toFloat().coerceIn(0f, projectDuration.toFloat()),
+                    onValueChange = { value ->
+                        if (!isProjectScrubbing && player.isPlaying) player.pause()
+                        playing = false
+                        isProjectScrubbing = true
+                        projectPlayheadMs = value.toLong()
+                    },
+                    onValueChangeFinished = { seekProjectTimeline(projectPlayheadMs); isProjectScrubbing = false },
+                    valueRange = 0f..projectDuration.toFloat()
+                )
             }
             if (current != null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
