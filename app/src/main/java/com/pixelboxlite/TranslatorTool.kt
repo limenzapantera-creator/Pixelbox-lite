@@ -17,9 +17,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.mlkit.common.model.DownloadConditions
+import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.Translation
-import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.TranslatorOptions
+import com.google.mlkit.nl.translate.TranslateRemoteModel
 
 private data class PixelboxLanguage(
     val label: String,
@@ -28,10 +29,10 @@ private data class PixelboxLanguage(
 )
 
 private val pixelboxLanguages = listOf(
-    PixelboxLanguage("Español", TranslateLanguage.SPANISH),
-    PixelboxLanguage("English", TranslateLanguage.ENGLISH),
-    PixelboxLanguage("Português", TranslateLanguage.PORTUGUESE),
-    PixelboxLanguage("English (UK)", TranslateLanguage.ENGLISH, true)
+    PixelboxLanguage("Español", "es"),
+    PixelboxLanguage("English", "en"),
+    PixelboxLanguage("Português", "pt"),
+    PixelboxLanguage("English (UK)", "en", true)
 )
 
 @Composable
@@ -109,30 +110,19 @@ private fun TranslatorTool() {
         if (busy) return
         busy = true
         status = "Descargando los paquetes de español, inglés y portugués..."
-        val pairs = listOf(
-            TranslateLanguage.SPANISH to TranslateLanguage.ENGLISH,
-            TranslateLanguage.ENGLISH to TranslateLanguage.PORTUGUESE,
-            TranslateLanguage.PORTUGUESE to TranslateLanguage.SPANISH
-        )
+        val languageCodes = listOf("es", "en", "pt")
+        val modelManager = RemoteModelManager.getInstance()
+        val conditions = DownloadConditions.Builder().build()
         lateinit var next: (Int) -> Unit
         next = { index ->
-            if (index >= pairs.size) {
+            if (index >= languageCodes.size) {
                 busy = false
                 status = "Paquetes base descargados. English (UK) reutiliza el modelo inglés."
             } else {
-                val pair = pairs[index]
-                val options = TranslatorOptions.Builder()
-                    .setSourceLanguage(pair.first)
-                    .setTargetLanguage(pair.second)
-                    .build()
-                val translator = Translation.getClient(options)
-                translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
-                    .addOnSuccessListener {
-                        translator.close()
-                        next(index + 1)
-                    }
+                val model = TranslateRemoteModel.Builder(languageCodes[index]).build()
+                modelManager.download(model, conditions)
+                    .addOnSuccessListener { next(index + 1) }
                     .addOnFailureListener { error ->
-                        translator.close()
                         finishWithError("La descarga se detuvo: ${error.localizedMessage ?: "comprueba internet"}")
                     }
             }
