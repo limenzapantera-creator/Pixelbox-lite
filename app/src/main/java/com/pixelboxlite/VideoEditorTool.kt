@@ -332,8 +332,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                 }
                 if (selectedClip != null) {
-                    val localPlaybackMs = (position - trimIn).coerceAtLeast(0L).toFloat()
-                    val trimmedDurationMs = (trimLimit - trimIn).coerceAtLeast(1L).toFloat()
+                    val localPlaybackMs = (position - trimIn).coerceAtLeast(0L).toFloat() / selectedClip.speed
+                    val trimmedDurationMs = (trimLimit - trimIn).coerceAtLeast(1L).toFloat() / selectedClip.speed
                     val audioFadeIn = if (selectedClip.audioFadeInMs > 0f) (localPlaybackMs / selectedClip.audioFadeInMs).coerceIn(0f, 1f) else 1f
                     val audioFadeOut = if (selectedClip.audioFadeOutMs > 0f) ((trimmedDurationMs - localPlaybackMs) / selectedClip.audioFadeOutMs).coerceIn(0f, 1f) else 1f
                     player.volume = if (selectedClip.audioMuted) 0f else (originalAudioGain * selectedClip.audioGain * minOf(audioFadeIn, audioFadeOut)).coerceIn(0f, 1f)
@@ -477,14 +477,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
                                 if (video.audioMuted) return 0f
                                 val timeMs = samplePosition * 1000f / sampleRate
-                                val durationMs = (video.segmentDurationMs.toFloat() * (video.trimEnd - video.trimStart).coerceAtLeast(0f))
+                                val durationMs = (video.segmentDurationMs.toFloat() * (video.trimEnd - video.trimStart).coerceAtLeast(0f) / video.speed)
                                 val fadeIn = if (video.audioFadeInMs > 0f) (timeMs / video.audioFadeInMs).coerceIn(0f, 1f) else 1f
                                 val fadeOut = if (video.audioFadeOutMs > 0f) ((durationMs - timeMs) / video.audioFadeOutMs).coerceIn(0f, 1f) else 1f
                                 return (originalAudioGain * video.audioGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
                             }
                             override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long {
                                 if (video.audioMuted || originalAudioGain * video.audioGain < 0.999f) return C.TIME_UNSET
-                                val durationMs = video.segmentDurationMs.toFloat() * (video.trimEnd - video.trimStart).coerceAtLeast(0f)
+                                val durationMs = video.segmentDurationMs.toFloat() * (video.trimEnd - video.trimStart).coerceAtLeast(0f) / video.speed
                                 val fadeOutStartMs = if (video.audioFadeOutMs > 0f) (durationMs - video.audioFadeOutMs).coerceAtLeast(0f) else Float.POSITIVE_INFINITY
                                 return if (fadeOutStartMs.isInfinite()) C.TIME_END_OF_SOURCE else (fadeOutStartMs * sampleRate / 1000f).toLong().coerceAtLeast(samplePosition + 1L)
                             }
