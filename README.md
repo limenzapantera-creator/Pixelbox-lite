@@ -94,4 +94,4 @@ gradle :app:assembleDebug
 ```
 
 El APK se compilará al terminar el desarrollo y revisar las pruebas.
-- Herramienta inicial de máscara personalizada: permite dibujar trazos libres sobre la vista previa y limpiar el trazo; todavía es una guía visual y no modifica el vídeo exportado.
+- Máscara personalizada con dibujo libre sobre la vista previa, fotogramas clave representados por rombos y navegación por el tiempo del clip. Cada rombo guarda la forma dibujada en ese instante; al desplazarse entre dos rombos con igual cantidad de puntos, se interpola la posición de los puntos para animar la forma. Es una previsualización de edición: todavía no se aplica al vídeo exportado ni se guarda como proyecto persistente.
