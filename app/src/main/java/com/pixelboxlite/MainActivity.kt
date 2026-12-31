@@ -3,6 +3,7 @@ package com.pixelboxlite
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.graphics.Bitmap
@@ -27,6 +28,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.documentfile.provider.DocumentFile
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,7 +85,7 @@ private val catalog = listOf(
     Tool("roman", "Números romanos", "Matemáticas", "IV", true),
     Tool("prime", "Factorización prima", "Matemáticas", "P", true),
     Tool("html", "Editor HTML/CSS/JS", "Desarrollo", "HT", false),
-    Tool("files", "Explorador de archivos", "Archivos", "FM", false),
+    Tool("files", "Explorador de archivos", "Archivos", "FM", true),
     Tool("pdf", "Visor PDF", "Archivos", "PDF", true),
     Tool("image", "Editor de imágenes", "Imágenes", "IMG", true),
     Tool("layers", "Editor por capas", "Imágenes", "LY", false),
@@ -247,6 +249,7 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "url" -> UrlTool()
             "notes" -> NotesTool()
             "pdf" -> PdfViewerTool()
+            "files" -> FileExplorerTool()
             "qr" -> QrGeneratorTool()
             "network" -> NetworkDiagnosticTool()
             "image" -> ImageEditorTool()
@@ -1140,5 +1143,64 @@ private fun AudioPlayerTool() {
         }
         Text(status, color = Color.Gray, fontSize = 12.sp)
         Text("Reproductor local. No sube ni comparte el archivo.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+private fun FileExplorerTool() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("pixelbox_files", 0) }
+    var folderUri by remember {
+        mutableStateOf(prefs.getString("folder_uri", null)?.let { Uri.parse(it) })
+    }
+    var entries by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
+    var status by remember { mutableStateOf("Selecciona una carpeta para explorar sus archivos.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                prefs.edit().putString("folder_uri", uri.toString()).apply()
+                folderUri = uri
+            } catch (e: Exception) {
+                status = "No se pudo guardar el acceso a la carpeta."
+            }
+        }
+    }
+    LaunchedEffect(folderUri) {
+        val root = folderUri?.let { DocumentFile.fromTreeUri(context, it) }
+        entries = root?.listFiles()?.sortedWith(compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" }) ?: emptyList()
+        status = if (root == null) "Selecciona una carpeta para comenzar." else "${entries.size} elementos encontrados."
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(folderUri) }) { Text(if (folderUri == null) "Elegir carpeta" else "Cambiar carpeta") }
+        Text(status, color = Color.Gray, fontSize = 12.sp)
+        if (entries.isEmpty() && folderUri != null) Text("La carpeta está vacía o Android no permite leer su contenido.", color = Color.Gray)
+        entries.forEach { item ->
+            Surface(color = Color.White, shape = RoundedCornerShape(10.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().clickable {
+                        if (!item.isDirectory) {
+                            try {
+                                val intent = Intent(Intent.ACTION_VIEW).apply {
+                                    setDataAndType(item.uri, item.type ?: "*/*")
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(intent, "Abrir archivo"))
+                            } catch (_: Exception) { status = "No hay una aplicación compatible para abrir este archivo." }
+                        } else status = "Para explorar subcarpetas, selecciona esa carpeta desde el selector de Android."
+                    }.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(if (item.isDirectory) "CARPETA" else "ARCHIVO", color = Color(0xFF718CA8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(item.name ?: "Sin nombre", color = Ink, fontSize = 13.sp, maxLines = 2)
+                        Text(if (item.isDirectory) "Carpeta" else "${item.length()} bytes", color = Color.Gray, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+        Text("El acceso se limita a la carpeta que selecciones. No se solicita permiso general de almacenamiento.", color = Color.Gray, fontSize = 12.sp)
     }
 }
