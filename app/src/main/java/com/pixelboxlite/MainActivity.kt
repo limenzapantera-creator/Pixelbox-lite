@@ -68,6 +68,10 @@ private val catalog = listOf(
     Tool("wordfreq", "Frecuencia de palabras", "Texto", "W", true),
     Tool("base", "Conversor de bases", "Matemáticas", "010", true),
     Tool("calc", "Calculadora científica", "Matemáticas", "∑", true),
+    Tool("percent", "Calculadora de porcentajes", "Matemáticas", "%", true),
+    Tool("ratio", "Simplificador de razones", "Matemáticas", "a:b", true),
+    Tool("roman", "Números romanos", "Matemáticas", "IV", true),
+    Tool("prime", "Factorización prima", "Matemáticas", "P", true),
     Tool("html", "Editor HTML/CSS/JS", "Desarrollo", "HT", false),
     Tool("files", "Explorador de archivos", "Archivos", "FM", false),
     Tool("pdf", "Visor PDF", "Archivos", "PDF", true),
@@ -222,6 +226,10 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "wordfreq" -> WordFrequencyTool()
             "base" -> BaseConverterTool()
             "calc" -> ScientificCalculatorTool()
+            "percent" -> PercentageTool()
+            "ratio" -> RatioTool()
+            "roman" -> RomanNumeralTool()
+            "prime" -> PrimeFactorTool()
             "json" -> JsonFormatterTool()
             "color" -> ColorTool()
             "hash" -> HashTool()
@@ -849,4 +857,104 @@ private fun WordFrequencyTool() {
             }
         }
     }
+}
+
+
+@Composable
+private fun PercentageTool() {
+    var first by remember { mutableStateOf("15") }
+    var second by remember { mutableStateOf("200") }
+    val a = first.replace(',', '.').toDoubleOrNull()
+    val b = second.replace(',', '.').toDoubleOrNull()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Porcentaje de una cantidad", color = Ink, fontWeight = FontWeight.SemiBold)
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Porcentaje (%)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+        OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("Cantidad") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+        if (a != null && b != null) {
+            Text("$a% de $b = ${formatNumber(a * b / 100.0)}", color = Ink, fontSize = 19.sp)
+            Text("Aumento del $a%: ${formatNumber(b * (1 + a / 100.0))}", color = Ink)
+            Text("Disminución del $a%: ${formatNumber(b * (1 - a / 100.0))}", color = Ink)
+            if (b != 0.0) Text("$a es el ${formatNumber(a / b * 100.0)}% de $b", color = Ink)
+        } else Text("Introduce dos números válidos.", color = Color.Gray)
+    }
+}
+
+@Composable
+private fun RatioTool() {
+    var first by remember { mutableStateOf("24") }
+    var second by remember { mutableStateOf("36") }
+    val a = first.toLongOrNull()
+    val b = second.toLongOrNull()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Primer número") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("Segundo número") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (a != null && b != null && a != 0L && b != 0L) {
+            val divisor = gcdLong(kotlin.math.abs(a), kotlin.math.abs(b))
+            Text("Razón simplificada: ${a / divisor} : ${b / divisor}", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text("Divisor común máximo: $divisor", color = Color.Gray)
+        } else Text("Introduce dos enteros distintos de cero.", color = Color.Gray)
+    }
+}
+
+private fun gcdLong(a: Long, b: Long): Long {
+    var x = a
+    var y = b
+    while (y != 0L) { val remainder = x % y; x = y; y = remainder }
+    return x
+}
+
+@Composable
+private fun RomanNumeralTool() {
+    var input by remember { mutableStateOf("2026") }
+    val numeric = input.toIntOrNull()
+    val roman = remember(input) { numeric?.takeIf { it in 1..3999 }?.let { toRoman(it) } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Número decimal o romano") }, singleLine = true)
+        val result = if (numeric != null) roman ?: "Usa un número entre 1 y 3999." else input.takeIf { it.isNotBlank() }?.let { fromRoman(it)?.toString() ?: "Número romano inválido." }
+        Text("Resultado: ${result ?: "Introduce un valor."}", color = Ink, fontSize = 20.sp)
+    }
+}
+
+private fun toRoman(number: Int): String {
+    var n = number
+    val values = listOf(1000 to "M", 900 to "CM", 500 to "D", 400 to "CD", 100 to "C", 90 to "XC", 50 to "L", 40 to "XL", 10 to "X", 9 to "IX", 5 to "V", 4 to "IV", 1 to "I")
+    val result = StringBuilder()
+    values.forEach { (value, symbol) -> while (n >= value) { result.append(symbol); n -= value } }
+    return result.toString()
+}
+
+private fun fromRoman(text: String): Int? {
+    val symbols = mapOf('I' to 1, 'V' to 5, 'X' to 10, 'L' to 50, 'C' to 100, 'D' to 500, 'M' to 1000)
+    if (text.isEmpty() || text.any { it !in symbols }) return null
+    var total = 0
+    for (i in text.indices) {
+        val current = symbols[text[i]]!!
+        val next = symbols[text.getOrNull(i + 1)] ?: 0
+        total += if (current < next) -current else current
+    }
+    return total.takeIf { it in 1..3999 && toRoman(it) == text }
+}
+
+@Composable
+private fun PrimeFactorTool() {
+    var input by remember { mutableStateOf("360") }
+    val number = input.toLongOrNull()
+    val factors = remember(number) { number?.takeIf { it in 2..1_000_000_000_000L }?.let { primeFactors(it) } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entero entre 2 y 1 billón") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+        Text(factors?.joinToString(" × ") ?: "Introduce un entero dentro del rango.", color = Ink, fontSize = 20.sp)
+    }
+}
+
+private fun primeFactors(number: Long): List<Long> {
+    var n = number
+    val factors = mutableListOf<Long>()
+    while (n % 2L == 0L) { factors.add(2L); n /= 2L }
+    var divisor = 3L
+    while (divisor <= n / divisor) {
+        while (n % divisor == 0L) { factors.add(divisor); n /= divisor }
+        divisor += 2L
+    }
+    if (n > 1L) factors.add(n)
+    return factors
 }
