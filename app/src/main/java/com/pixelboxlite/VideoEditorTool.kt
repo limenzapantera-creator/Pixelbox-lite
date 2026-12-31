@@ -944,7 +944,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         val key = savedKeys.getJSONObject(i)
                         val pointArray = key.optJSONArray("points") ?: JSONArray()
                         val points = mutableListOf<Offset>()
-                        for (j in 0 until pointArray.length()) { val p = pointArray.getJSONArray(j); points.add(Offset(p.optDouble(0).toFloat(), p.optDouble(1).toFloat())) }
+                        for (j in 0 until pointArray.length()) { val p = pointArray.getJSONArray(j); points.add(Offset(p.optDouble(0).toFloat().coerceIn(0f, 1f), p.optDouble(1).toFloat().coerceIn(0f, 1f))) }
                         maskKeyframes.add(MaskKeyframe(key.optLong("timeMs", 0L), resampleMaskPoints(points)))
                     }
                     if (clips.isNotEmpty()) {
