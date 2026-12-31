@@ -1061,7 +1061,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         Text("Fundido de salida: ${musicFadeOutMs.toInt()} ms", color = Color.LightGray, fontSize = 10.sp)
                         Slider(value = musicFadeOutMs, onValueChange = { musicFadeOutMs = it }, valueRange = 0f..5000f)
                         Slider(value = musicGain, onValueChange = { musicGain = it }, valueRange = 0f..1f)
-                        Text("Todas las pistas se mezclan como música de fondo y se repiten hasta terminar el vídeo. El volumen se aplica durante la exportación.", color = Color.LightGray, fontSize = 10.sp)
+                        Text("Las pistas se mezclan con el vídeo y respetan su recorte. Puedes ajustar el volumen y silenciar cada pista por separado.", color = Color.LightGray, fontSize = 10.sp)
                     }
                 }
                 "Texto" -> {
