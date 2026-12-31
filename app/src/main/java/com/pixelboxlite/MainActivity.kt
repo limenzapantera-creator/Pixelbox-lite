@@ -294,7 +294,7 @@ private fun UnitConverterTool() {
         else -> listOf("Litro", "Mililitro", "Metro cúbico", "Galón US")
     }
     LaunchedEffect(group) { from = units.first(); to = units.getOrElse(1) { units.first() } }
-    val parsed = amount.replace(',', '.').toDoubleOrNull()
+    val parsed = amount.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
     val result = parsed?.let { convertUnits(it, group, from, to) }
     Spacer(Modifier.height(10.dp))
     Text("Tipo de conversión", color = Ink, fontWeight = FontWeight.SemiBold)
@@ -864,8 +864,8 @@ private fun WordFrequencyTool() {
 private fun PercentageTool() {
     var first by remember { mutableStateOf("15") }
     var second by remember { mutableStateOf("200") }
-    val a = first.replace(',', '.').toDoubleOrNull()
-    val b = second.replace(',', '.').toDoubleOrNull()
+    val a = first.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+    val b = second.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Porcentaje de una cantidad", color = Ink, fontWeight = FontWeight.SemiBold)
         OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Porcentaje (%)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
@@ -888,7 +888,7 @@ private fun RatioTool() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Primer número") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("Segundo número") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-        if (a != null && b != null && a != 0L && b != 0L) {
+        if (a != null && b != null && a != 0L && b != 0L && a != Long.MIN_VALUE && b != Long.MIN_VALUE) {
             val divisor = gcdLong(kotlin.math.abs(a), kotlin.math.abs(b))
             Text("Razón simplificada: ${a / divisor} : ${b / divisor}", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             Text("Divisor común máximo: $divisor", color = Color.Gray)
@@ -915,7 +915,7 @@ private fun RomanNumeralTool() {
     }
 }
 
-private fun toRoman(number: Int): String {
+internal fun toRoman(number: Int): String {
     var n = number
     val values = listOf(1000 to "M", 900 to "CM", 500 to "D", 400 to "CD", 100 to "C", 90 to "XC", 50 to "L", 40 to "XL", 10 to "X", 9 to "IX", 5 to "V", 4 to "IV", 1 to "I")
     val result = StringBuilder()
@@ -923,7 +923,7 @@ private fun toRoman(number: Int): String {
     return result.toString()
 }
 
-private fun fromRoman(text: String): Int? {
+internal fun fromRoman(text: String): Int? {
     val symbols = mapOf('I' to 1, 'V' to 5, 'X' to 10, 'L' to 50, 'C' to 100, 'D' to 500, 'M' to 1000)
     if (text.isEmpty() || text.any { it !in symbols }) return null
     var total = 0
@@ -946,7 +946,7 @@ private fun PrimeFactorTool() {
     }
 }
 
-private fun primeFactors(number: Long): List<Long> {
+internal fun primeFactors(number: Long): List<Long> {
     var n = number
     val factors = mutableListOf<Long>()
     while (n % 2L == 0L) { factors.add(2L); n /= 2L }
