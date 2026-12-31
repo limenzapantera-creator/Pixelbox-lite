@@ -202,6 +202,8 @@ internal val catalog = listOf(
     Tool("circle", "Circunferencia y círculo", "Matemáticas", "○", true),
     Tool("rectdiag", "Diagonal de rectángulo", "Matemáticas", "D", true),
     Tool("distancepointline", "Distancia punto-recta", "Matemáticas", "d⊥", true),
+    Tool("vectorangle2d", "Ángulo entre vectores 2D", "Matemáticas", "∠2", true),
+    Tool("triangleperimeter", "Perímetro de triángulo", "Matemáticas", "P△", true),
     Tool("force", "Calculadora de fuerza", "Ciencia", "F=ma", true),
     Tool("work", "Calculadora de trabajo", "Ciencia", "W", true),
     Tool("power", "Calculadora de potencia", "Ciencia", "P", true),
