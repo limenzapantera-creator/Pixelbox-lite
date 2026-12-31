@@ -105,6 +105,11 @@ private val catalog = listOf(
     Tool("fraction", "Calculadora de fracciones", "Matemáticas", "½", true),
     Tool("equation", "Solucionador de ecuaciones", "Matemáticas", "x²", true),
     Tool("geometry", "Calculadora geométrica", "Ciencia", "△", true),
+    Tool("ohm", "Ley de Ohm", "Ciencia", "Ω", true),
+    Tool("density", "Calculadora de densidad", "Ciencia", "ρ", true),
+    Tool("motion", "Velocidad y movimiento", "Ciencia", "v", true),
+    Tool("energy", "Energía cinética", "Ciencia", "E", true),
+    Tool("pressure", "Calculadora de presión", "Ciencia", "Pa", true),
     Tool("stats", "Estadística descriptiva", "Matemáticas", "μ", true),
     Tool("vector", "Calculadora de vectores 3D", "Matemáticas", "V", true),
     Tool("matrix", "Matrices 2×2", "Matemáticas", "M", true),
@@ -304,6 +309,11 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "fraction" -> FractionTool()
             "equation" -> EquationTool()
             "geometry" -> GeometryTool()
+            "ohm" -> OhmTool()
+            "density" -> DensityTool()
+            "motion" -> MotionTool()
+            "energy" -> EnergyTool()
+            "pressure" -> PressureTool()
             "stats" -> StatisticsTool()
             "vector" -> VectorTool()
             "matrix" -> MatrixTool()
@@ -1902,5 +1912,79 @@ private fun IntegralTool() {
         }
         Text("Integral ≈ ${result ?: "Expresión o límites no válidos."}", color = Ink, fontSize = 19.sp)
         Text("Regla de Simpson compuesta con 200 subintervalos.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+private fun OhmTool() {
+    var voltage by remember { mutableStateOf("12") }
+    var current by remember { mutableStateOf("2") }
+    val v = voltage.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val i = current.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(voltage, { voltage = it }, Modifier.fillMaxWidth(), label = { Text("Voltaje (V)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(current, { current = it }, Modifier.fillMaxWidth(), label = { Text("Corriente (A)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (v == null || i == null || i == 0.0) Text("Introduce valores válidos y una corriente distinta de cero.", color = Color.Gray)
+        else {
+            Text("Resistencia: ${formatNumber(v / i)} Ω", color = Ink)
+            Text("Potencia: ${formatNumber(v * i)} W", color = Ink)
+        }
+        Text("Cálculo teórico mediante V = I × R y P = V × I.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun DensityTool() {
+    var mass by remember { mutableStateOf("100") }
+    var volume by remember { mutableStateOf("20") }
+    val m = mass.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val v = volume.toDoubleOrNull()?.takeIf { it.isFinite() && it != 0.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(mass, { mass = it }, Modifier.fillMaxWidth(), label = { Text("Masa (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(volume, { volume = it }, Modifier.fillMaxWidth(), label = { Text("Volumen (cm³)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (m != null && v != null) "Densidad: ${formatNumber(m / v)} g/cm³" else "Introduce una masa y un volumen válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+private fun MotionTool() {
+    var distance by remember { mutableStateOf("100") }
+    var time by remember { mutableStateOf("10") }
+    val d = distance.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val t = time.toDoubleOrNull()?.takeIf { it.isFinite() && it != 0.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(distance, { distance = it }, Modifier.fillMaxWidth(), label = { Text("Distancia (metros)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(time, { time = it }, Modifier.fillMaxWidth(), label = { Text("Tiempo (segundos)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (d != null && t != null) {
+            Text("Velocidad media: ${formatNumber(d / t)} m/s", color = Ink, fontSize = 19.sp)
+            Text("Equivalente: ${formatNumber(d / t * 3.6)} km/h", color = Ink)
+        } else Text("Introduce distancia y tiempo válidos.", color = Color.Gray)
+    }
+}
+
+@Composable
+private fun EnergyTool() {
+    var mass by remember { mutableStateOf("2") }
+    var speed by remember { mutableStateOf("5") }
+    val m = mass.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val v = speed.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(mass, { mass = it }, Modifier.fillMaxWidth(), label = { Text("Masa (kg)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(speed, { speed = it }, Modifier.fillMaxWidth(), label = { Text("Velocidad (m/s)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (m != null && v != null) "Energía cinética: ${formatNumber(0.5 * m * v * v)} J" else "Introduce valores válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+private fun PressureTool() {
+    var force by remember { mutableStateOf("100") }
+    var area by remember { mutableStateOf("2") }
+    val f = force.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val a = area.toDoubleOrNull()?.takeIf { it.isFinite() && it != 0.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(force, { force = it }, Modifier.fillMaxWidth(), label = { Text("Fuerza (N)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(area, { area = it }, Modifier.fillMaxWidth(), label = { Text("Área (m²)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (f != null && a != null) "Presión: ${formatNumber(f / a)} Pa" else "Introduce valores válidos y un área distinta de cero.", color = Ink, fontSize = 19.sp)
     }
 }
