@@ -46,4 +46,14 @@ class MathEngineTest {
     @Test fun convertsKilometresToMetres() {
         assertEquals(2500.0, convertUnits(2.5, "Longitud", "Kilómetro", "Metro"), 0.000001)
     }
+
+    @Test fun convertsSpeedAndTime() {
+        assertEquals(10.0, convertUnits(36.0, "Velocidad", "Kilómetro/hora", "Metro/segundo"), 0.000001)
+        assertEquals(120.0, convertUnits(2.0, "Tiempo", "Minuto", "Segundo"), 0.000001)
+    }
+
+    @Test fun supportsScientificFunctions() {
+        assertEquals(2.0, ExpressionParser("log(100) + ln(e) - 1").parse(), 0.000001)
+        assertEquals(1.0, ExpressionParser("cos(0)").parse(), 0.000001)
+    }
 }
