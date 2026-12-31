@@ -155,6 +155,18 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         while (true) {
             if (player.mediaItemCount > 0) {
                 val position = player.currentPosition.coerceAtLeast(0L)
+                val selectedClip = clips.getOrNull(selected)
+                if (selectedClip != null && player.isPlaying) {
+                    val trimLimit = (selectedClip.segmentDurationMs * trimEnd).toLong()
+                    if (position >= trimLimit) {
+                        player.pause()
+                        val restartAt = (selectedClip.segmentDurationMs * trimStart).toLong()
+                        player.seekTo(restartAt)
+                        playheadMs = restartAt
+                    } else if (position < (selectedClip.segmentDurationMs * trimStart).toLong()) {
+                        player.seekTo((selectedClip.segmentDurationMs * trimStart).toLong())
+                    }
+                }
                 if (position != playheadMs) playheadMs = position
                 playing = player.isPlaying
             }
@@ -572,7 +584,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = {
                 if (current != null) {
-                    if (player.isPlaying) player.pause() else player.play()
+                    if (player.isPlaying) player.pause() else {
+                        val trimIn = (current.segmentDurationMs * trimStart).toLong()
+                        val trimOut = (current.segmentDurationMs * trimEnd).toLong()
+                        if (player.currentPosition < trimIn || player.currentPosition >= trimOut) {
+                            player.seekTo(trimIn)
+                            playheadMs = trimIn
+                        }
+                        player.play()
+                    }
                     playing = player.isPlaying
                 }
             }, enabled = current != null) { Icon(Icons.Filled.PlayArrow, null, tint = Color.White) }
