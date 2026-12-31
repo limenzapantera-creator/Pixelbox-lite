@@ -373,12 +373,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
 
     val importOverlayImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
+            checkpointTimeline()
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             imageOverlayUri = uri
             status = "Imagen añadida como capa superpuesta"
         }
     }
     val importAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) checkpointTimeline()
         uris.forEach { uri ->
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             val info = readMediaInfo(context, uri)
