@@ -751,9 +751,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             Text("Recortar clip seleccionado", color = Color.White, fontSize = 12.sp)
             if (current != null) {
                 Text("Inicio: ${formatVideoTime((current.segmentDurationMs * trimStart).toLong())}", color = Color.LightGray, fontSize = 10.sp)
-                Slider(value = trimStart, onValueChange = { trimStart = it.coerceIn(0f, trimEnd - .01f); playheadMs = (current.segmentDurationMs * trimStart).toLong(); player.seekTo(playheadMs) }, valueRange = 0f..1f)
+                Slider(value = trimStart, onValueChange = { value -> trimStart = value.coerceIn(0f, trimEnd - .01f); updateSelectedClip { clip -> clip.copy(trimStart = trimStart) }; playheadMs = (current.segmentDurationMs * trimStart).toLong(); player.seekTo(playheadMs) }, valueRange = 0f..1f)
                 Text("Final: ${formatVideoTime((current.segmentDurationMs * trimEnd).toLong())}", color = Color.LightGray, fontSize = 10.sp)
-                Slider(value = trimEnd, onValueChange = { trimEnd = it.coerceIn(trimStart + .01f, 1f); playheadMs = playheadMs.coerceAtMost((current.segmentDurationMs * trimEnd).toLong()); player.seekTo(playheadMs) }, valueRange = 0f..1f)
+                Slider(value = trimEnd, onValueChange = { value -> trimEnd = value.coerceIn(trimStart + .01f, 1f); updateSelectedClip { clip -> clip.copy(trimEnd = trimEnd) }; playheadMs = playheadMs.coerceAtMost((current.segmentDurationMs * trimEnd).toLong()); player.seekTo(playheadMs) }, valueRange = 0f..1f)
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 listOf("Editar", "Máscara", "Audio", "Texto", "Filtros", "Velocidad", "Formato").forEach { name ->
