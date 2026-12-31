@@ -1426,6 +1426,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
 }
+}
 
 internal fun resampleMaskPoints(points: List<Offset>, count: Int = 64): List<Offset> {
     if (points.size < 2 || count < 2) return points
