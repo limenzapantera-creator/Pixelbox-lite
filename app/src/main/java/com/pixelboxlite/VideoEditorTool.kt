@@ -1186,7 +1186,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         listOf("Libre", "Rectángulo", "Elipse").forEach { shape -> FilterChip(selected = maskShape == shape, onClick = { checkpointTimeline(); maskShape = shape; maskPoints = emptyList() }, label = { Text(shape) }) }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(selected = maskEnabled, onClick = { checkpointTimeline(); maskEnabled = !maskEnabled }, label = { Text("Mostrar máscara") })
+                        FilterChip(selected = maskEnabled, onClick = { checkpointTimeline(); maskEnabled = !maskEnabled }, label = { Text("Aplicar máscara") })
                         Button(onClick = {
                             if (maskPoints.size >= 2) {
                                 checkpointTimeline()
