@@ -347,7 +347,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
                 audioTracks.forEachIndexed { index, track ->
                     val audioPlayer = audioPreviewPlayers.getOrNull(index) ?: return@forEachIndexed
-                    val trackDuration = (track.trimEndMs - track.trimStartMs).coerceAtLeast(0L)
+                    val projectDuration = clips.sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }
+                    val trackDuration = minOf((track.trimEndMs - track.trimStartMs).coerceAtLeast(0L), (projectDuration - track.timelineStartMs).coerceAtLeast(0L))
                     val trackPositionMs = projectPositionMs - track.timelineStartMs
                     if (player.isPlaying && trackPositionMs >= 0L && trackPositionMs < trackDuration) {
                         val targetPosition = track.trimStartMs + trackPositionMs
@@ -500,17 +501,19 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     val sequences = mutableListOf(EditedMediaItemSequence.withAudioAndVideoFrom(videoItems))
                     val projectDurationMs = clips.sumOf { video -> (video.segmentDurationMs.toFloat() * (video.trimEnd - video.trimStart).coerceAtLeast(0f) / video.speed).toLong() }
                     audioTracks.forEach { audio ->
+                        if (audio.timelineStartMs >= projectDurationMs) return@forEach
+                        val audioDurationMs = minOf((audio.trimEndMs - audio.trimStartMs).coerceAtLeast(1L), (projectDurationMs - audio.timelineStartMs).coerceAtLeast(1L)).toFloat()
                         val gain = GainProcessor(object : GainProcessor.GainProvider {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
                                 val timeMs = samplePosition * 1000f / sampleRate
-                                val durationMs = minOf((audio.trimEndMs - audio.trimStartMs).coerceAtLeast(1L), projectDurationMs.coerceAtLeast(1L)).toFloat()
+                                val durationMs = audioDurationMs
                                 val fadeIn = minOf(if (musicFadeInMs > 0f) (timeMs / musicFadeInMs).coerceIn(0f, 1f) else 1f, if (audio.fadeInMs > 0f) (timeMs / audio.fadeInMs).coerceIn(0f, 1f) else 1f)
                                 val fadeOut = minOf(if (musicFadeOutMs > 0f) ((durationMs - timeMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f, if (audio.fadeOutMs > 0f) ((durationMs - timeMs) / audio.fadeOutMs).coerceIn(0f, 1f) else 1f)
                                 return (if (audio.muted) 0f else audio.gain * musicGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
                             }
                             override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long {
                                 if (audio.muted || audio.gain * musicGain < 0.999f) return C.TIME_UNSET
-                                val durationMs = (audio.trimEndMs - audio.trimStartMs).coerceAtLeast(1L).toFloat()
+                                val durationMs = audioDurationMs
                                 val globalFadeStart = if (musicFadeOutMs > 0f) (durationMs - musicFadeOutMs).coerceAtLeast(0f) else Float.POSITIVE_INFINITY
                                 val trackFadeStart = if (audio.fadeOutMs > 0f) (durationMs - audio.fadeOutMs).coerceAtLeast(0f) else Float.POSITIVE_INFINITY
                                 val fadeOutStartMs = minOf(globalFadeStart, trackFadeStart)
@@ -520,13 +523,17 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         val audioItem = MediaItem.Builder().setUri(audio.uri).setClippingConfiguration(
                             MediaItem.ClippingConfiguration.Builder()
                                 .setStartPositionMs(audio.trimStartMs.coerceAtLeast(0L))
-                                .setEndPositionMs(minOf(audio.trimEndMs, audio.trimStartMs + projectDurationMs).coerceIn(audio.trimStartMs + 1L, audio.durationMs.coerceAtLeast(audio.trimStartMs + 1L)))
+                                .setEndPositionMs(minOf(audio.trimEndMs, audio.trimStartMs + audioDurationMs.toLong()).coerceIn(audio.trimStartMs + 1L, audio.durationMs.coerceAtLeast(audio.trimStartMs + 1L)))
                                 .build()
                         ).build()
                         val background = EditedMediaItem.Builder(audioItem)
                             .setEffects(Effects(listOf(gain), emptyList()))
                             .build()
-                        sequences.add(EditedMediaItemSequence.withAudioFrom(listOf(background)))
+                        val audioSequence = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+                            .addGap(audio.timelineStartMs * 1000L)
+                            .addItem(background)
+                            .build()
+                        sequences.add(audioSequence)
                     }
                     val composition = Composition.Builder(sequences).build()
                     val transformer = Transformer.Builder(context).build()
