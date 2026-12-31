@@ -332,7 +332,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         val gain = GainProcessor(object : GainProcessor.GainProvider {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
                                 val timeMs = samplePosition * 1000f / sampleRate
-                                val durationMs = audio.durationMs.toFloat()
+                                val durationMs = (audio.trimEndMs - audio.trimStartMs).coerceAtLeast(1L).toFloat()
                                 val fadeIn = if (musicFadeInMs > 0f) (timeMs / musicFadeInMs).coerceIn(0f, 1f) else 1f
                                 val fadeOut = if (musicFadeOutMs > 0f) ((durationMs - timeMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f
                                 return (if (audio.muted) 0f else audio.gain * musicGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
