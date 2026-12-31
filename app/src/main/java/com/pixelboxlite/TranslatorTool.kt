@@ -141,8 +141,8 @@ private fun TranslatorTool() {
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LanguagePicker("Desde", source, pixelboxLanguages, { source = it }) { source = it }
-            LanguagePicker("Hacia", target, pixelboxLanguages, { target = it }) { target = it }
+            LanguagePicker("Desde", source, pixelboxLanguages) { source = it }
+            LanguagePicker("Hacia", target, pixelboxLanguages) { target = it }
         }
         OutlinedButton(
             onClick = { val old = source; source = target; target = old; output = "" },
@@ -199,7 +199,7 @@ private fun LanguagePicker(
     onSelect: (PixelboxLanguage) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box(Modifier.weight(1f)) {
+    Box(Modifier.fillMaxWidth(0.5f)) {
         OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
             Text(selected.label, fontSize = 12.sp, maxLines = 1)
         }
