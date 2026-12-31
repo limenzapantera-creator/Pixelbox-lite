@@ -3358,11 +3358,12 @@ internal fun QrReaderTool() {
                         val bitmap = context.contentResolver.openInputStream(uri)?.use {
                             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
                         } ?: error("No se pudo leer la imagen.")
-                        val pixels = IntArray(bitmap.width * bitmap.height)
-                        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-                        val source = RGBLuminanceSource(bitmap.width, bitmap.height, pixels)
-                        val text = MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(source))).text
-                        bitmap.recycle()
+                        val text = try {
+                            val pixels = IntArray(bitmap.width * bitmap.height)
+                            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                            val source = RGBLuminanceSource(bitmap.width, bitmap.height, pixels)
+                            MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(source))).text
+                        } finally { bitmap.recycle() }
                         Pair(text, "Código QR leído.")
                     } catch (e: Exception) {
                         Pair("", "No se pudo detectar un QR: " + (e.message ?: "imagen no compatible"))
