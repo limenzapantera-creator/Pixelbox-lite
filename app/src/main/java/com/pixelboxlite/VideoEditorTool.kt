@@ -57,6 +57,9 @@ import androidx.media3.effect.Contrast
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.TextOverlay
+import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.StaticOverlaySettings
+import androidx.media3.effect.TextureOverlay
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -94,6 +97,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var speed by remember { mutableFloatStateOf(1f) }
     var musicGain by remember { mutableFloatStateOf(0.8f) }
     var overlayText by remember { mutableStateOf("Tu texto") }
+    var imageOverlayUri by remember { mutableStateOf<Uri?>(null) }
     var textSize by remember { mutableFloatStateOf(28f) }
     var brightness by remember { mutableFloatStateOf(0f) }
     var contrast by remember { mutableFloatStateOf(1f) }
@@ -140,6 +144,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
 
 
+    val importOverlayImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            imageOverlayUri = uri
+            status = "Imagen añadida como capa superpuesta"
+        }
+    }
     val importAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         uris.forEach { uri ->
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -174,12 +185,17 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         if (saturation != 1f) {
                             videoEffects.add(HslAdjustment.Builder().adjustSaturation(((saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
                         }
+                        val overlays = mutableListOf<TextureOverlay>()
                         if (overlayText.isNotBlank()) {
                             val styledText = SpannableString(overlayText)
                             styledText.setSpan(AbsoluteSizeSpan(textSize.toInt(), true), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                             styledText.setSpan(ForegroundColorSpan(android.graphics.Color.WHITE), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                            videoEffects.add(OverlayEffect(listOf(TextOverlay.createStaticTextOverlay(styledText))))
+                            overlays.add(TextOverlay.createStaticTextOverlay(styledText))
                         }
+                        imageOverlayUri?.let { imageUri ->
+                            overlays.add(BitmapOverlay.createStaticBitmapOverlay(context, imageUri, StaticOverlaySettings.Builder().build()))
+                        }
+                        if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
                         val effects = Effects(emptyList(), videoEffects)
                         val speedProvider = object : SpeedProvider {
                             override fun getSpeed(timeUs: Long): Float = video.speed
@@ -268,6 +284,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             val root = JSONObject()
             root.put("projectName", projectName)
             root.put("overlayText", overlayText)
+            root.put("imageOverlayUri", imageOverlayUri?.toString() ?: "")
             root.put("textSize", textSize.toDouble())
             root.put("musicGain", musicGain.toDouble())
             root.put("savedAt", System.currentTimeMillis())
@@ -302,6 +319,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     for (i in 0 until savedAudio.length()) { val item = savedAudio.getJSONObject(i); audioTracks.add(AudioTrackClip(Uri.parse(item.getString("uri")), item.optString("name", "Audio"), item.optLong("durationMs", 0L))) }
                     projectName = root.optString("projectName", "Mi proyecto")
                     overlayText = root.optString("overlayText", "Tu texto")
+                    imageOverlayUri = root.optString("imageOverlayUri", "").takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
                     textSize = root.optDouble("textSize", 28.0).toFloat().coerceIn(12f, 72f)
                     musicGain = root.optDouble("musicGain", 0.8).toFloat().coerceIn(0f, 1f)
                     if (clips.isNotEmpty()) { selected = 0; player.setMediaItem(MediaItem.fromUri(clips[0].uri)); player.prepare(); status = "Borrador recuperado" }
@@ -498,11 +516,16 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                 }
                 "Texto" -> {
-                    Text("Capa de texto del proyecto", color = Color.White, fontSize = 12.sp)
-                    OutlinedTextField(value = overlayText, onValueChange = { overlayText = it }, label = { Text("Contenido") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Text("Capas de texto e imagen", color = Color.White, fontSize = 12.sp)
+                    OutlinedTextField(value = overlayText, onValueChange = { overlayText = it }, label = { Text("Contenido del texto") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Text("Tamaño: ${textSize.toInt()}", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = textSize, onValueChange = { textSize = it }, valueRange = 12f..72f)
-                    Text("La capa de texto aparece en la vista previa y se incrusta al exportar.", color = Color(0xFFFFD18A), fontSize = 10.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (imageOverlayUri == null) "Sin imagen superpuesta" else "Imagen superpuesta añadida", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                        Button(onClick = { importOverlayImage.launch(arrayOf("image/*")) }) { Text("Añadir imagen") }
+                    }
+                    if (imageOverlayUri != null) OutlinedButton(onClick = { imageOverlayUri = null }) { Text("Quitar imagen") }
+                    Text("El texto y la imagen se incorporan al vídeo exportado.", color = Color.LightGray, fontSize = 10.sp)
                 }
                 "Filtros" -> {
                     Text("Ajustes de imagen", color = Color.White, fontSize = 12.sp)
