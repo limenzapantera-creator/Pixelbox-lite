@@ -509,7 +509,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         val overlays = mutableListOf<TextureOverlay>()
                         if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, textFontFamily, textRotation, overlayKeyframes, video.speed, (video.segmentDurationMs * video.trimStart).toLong()))
                         if (maskEnabled && (maskKeyframes.isNotEmpty() || maskPoints.size >= 2)) overlays.add(AnimatedMaskMatteOverlay(maskKeyframes.ifEmpty { listOf(MaskKeyframe(0L, resampleMaskPoints(maskPoints))) }, video.speed, maskOpacity, (video.segmentDurationMs * video.trimStart).toLong()))
-                        loadedOverlayBitmap?.let { bitmap -> overlays.add(AnimatedBitmapOverlay(bitmap, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, imageOverlayRotation, overlayKeyframes, video.speed)) }
+                        loadedOverlayBitmap?.let { bitmap -> overlays.add(AnimatedBitmapOverlay(bitmap, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, imageOverlayRotation, overlayKeyframes, video.speed, (video.segmentDurationMs * video.trimStart).toLong())) }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
