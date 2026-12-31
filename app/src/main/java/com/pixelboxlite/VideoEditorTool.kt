@@ -74,7 +74,7 @@ import org.json.JSONObject
 import java.io.FileOutputStream
 import java.util.Locale
 
-private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f)
+private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
 private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long)
 private data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
 
@@ -175,14 +175,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     val temp = File(context.cacheDir, "pixelbox_export_${System.currentTimeMillis()}.mp4")
                     val videoItems = clips.mapIndexed { index, video ->
                         val mediaBuilder = MediaItem.Builder().setUri(video.uri)
-                        if (index == selected) {
-                            mediaBuilder.setClippingConfiguration(
-                                MediaItem.ClippingConfiguration.Builder()
-                                    .setStartPositionMs((video.durationMs * trimStart).toLong())
-                                    .setEndPositionMs((video.durationMs * trimEnd).toLong())
-                                    .build()
-                            )
-                        }
+                        val segmentLength = video.segmentDurationMs
+                        val startMs = video.sourceStartMs + if (index == selected) (segmentLength * trimStart).toLong() else 0L
+                        val endMs = video.sourceStartMs + if (index == selected) (segmentLength * trimEnd).toLong() else segmentLength
+                        mediaBuilder.setClippingConfiguration(
+                            MediaItem.ClippingConfiguration.Builder()
+                                .setStartPositionMs(startMs)
+                                .setEndPositionMs(endMs.coerceAtLeast(startMs + 1L))
+                                .build()
+                        )
                         val videoEffects = mutableListOf<androidx.media3.common.Effect>()
                         if (brightness != 0f) videoEffects.add(Brightness(brightness.coerceIn(-1f, 1f)))
                         if (contrast != 1f) videoEffects.add(Contrast((contrast - 1f).coerceIn(-1f, 1f)))
@@ -308,7 +309,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("savedAt", System.currentTimeMillis())
             val items = JSONArray()
             clips.forEach { clip ->
-                items.put(JSONObject().put("uri", clip.uri.toString()).put("name", clip.name).put("durationMs", clip.durationMs).put("speed", clip.speed.toDouble()))
+                items.put(JSONObject().put("uri", clip.uri.toString()).put("name", clip.name).put("durationMs", clip.durationMs).put("speed", clip.speed.toDouble()).put("sourceStartMs", clip.sourceStartMs).put("sourceEndMs", clip.sourceEndMs))
             }
             root.put("clips", items)
             val audioItems = JSONArray()
@@ -330,7 +331,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     for (i in 0 until savedClips.length()) {
                         val item = savedClips.getJSONObject(i)
                         val uri = Uri.parse(item.getString("uri"))
-                        restored.add(VideoClip(uri, item.optString("name", "Clip"), item.optLong("durationMs", 0L), item.optDouble("speed", 1.0).toFloat().coerceIn(.25f, 3f)))
+                        restored.add(VideoClip(uri, item.optString("name", "Clip"), item.optLong("durationMs", 0L), item.optDouble("speed", 1.0).toFloat().coerceIn(.25f, 3f), item.optLong("sourceStartMs", 0L), item.optLong("sourceEndMs", item.optLong("durationMs", 0L))))
                     }
                     clips.addAll(restored)
                     val savedAudio = root.optJSONArray("audioTracks") ?: JSONArray()
@@ -406,9 +407,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         if (current != null) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
                 Slider(
-                    value = playheadMs.toFloat().coerceIn(0f, current.durationMs.toFloat().coerceAtLeast(1f)),
+                    value = playheadMs.toFloat().coerceIn(0f, current.segmentDurationMs.toFloat().coerceAtLeast(1f)),
                     onValueChange = { playheadMs = it.toLong(); player.seekTo(playheadMs) },
-                    valueRange = 0f..current.durationMs.toFloat().coerceAtLeast(1f)
+                    valueRange = 0f..current.segmentDurationMs.toFloat().coerceAtLeast(1f)
                 )
             }
         }
@@ -449,7 +450,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     ) {
                         Column(Modifier.padding(7.dp), verticalArrangement = Arrangement.SpaceBetween) {
                             Text(clip.name, color = if (index == selected) bg else Color.White, fontSize = 10.sp, maxLines = 1)
-                            Text(formatVideoTime(clip.durationMs), color = if (index == selected) bg else Color.LightGray, fontSize = 9.sp)
+                            Text(formatVideoTime(clip.segmentDurationMs), color = if (index == selected) bg else Color.LightGray, fontSize = 9.sp)
                         }
                     }
                 }
@@ -462,6 +463,20 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     OutlinedButton(onClick = {
                         if (selected < clips.lastIndex) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected + 1, item); selected++; speed = item.speed; player.setMediaItem(MediaItem.fromUri(item.uri)); player.prepare(); player.setPlaybackSpeed(item.speed); status = "Clip movido hacia la derecha" }
                     }, enabled = selected < clips.lastIndex, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Mover →", fontSize = 10.sp) }
+                    OutlinedButton(onClick = {
+                        val cutAt = current.sourceStartMs + player.currentPosition.coerceAtLeast(0L)
+                        if (cutAt > current.sourceStartMs + 250L && cutAt < current.sourceEndMs - 250L) {
+                            checkpointTimeline()
+                            val left = current.copy(name = current.name.take(16) + " A", sourceEndMs = cutAt)
+                            val right = current.copy(name = current.name.take(16) + " B", sourceStartMs = cutAt)
+                            clips[selected] = left
+                            clips.add(selected + 1, right)
+                            selected++
+                            player.setMediaItem(MediaItem.fromUri(right.uri)); player.prepare(); player.setPlaybackSpeed(right.speed)
+                            playheadMs = 0L; trimStart = 0f; trimEnd = 1f
+                            status = "Clip dividido en dos segmentos"
+                        } else status = "Mueve el cabezal al interior del clip para dividirlo"
+                    }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Dividir", fontSize = 10.sp) }
                     OutlinedButton(onClick = { checkpointTimeline(); val copy = current.copy(name = current.name.take(18) + " copia"); clips.add(selected + 1, copy); selected++; speed = copy.speed; player.setMediaItem(MediaItem.fromUri(copy.uri)); player.prepare(); player.setPlaybackSpeed(copy.speed); status = "Clip duplicado" }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Duplicar", fontSize = 10.sp) }
                     OutlinedButton(onClick = {
                         checkpointTimeline(); clips.removeAt(selected); selected = selected.coerceAtMost(clips.lastIndex).coerceAtLeast(0); val next = clips.getOrNull(selected); if (next != null) { speed = next.speed; player.setMediaItem(MediaItem.fromUri(next.uri)); player.prepare(); player.setPlaybackSpeed(next.speed) } else { player.stop(); playheadMs = 0L }; status = "Clip eliminado"
@@ -471,9 +486,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Text("Recortar clip seleccionado", color = Color.White, fontSize = 12.sp)
             if (current != null) {
-                Text("Inicio: ${formatVideoTime((current.durationMs * trimStart).toLong())}", color = Color.LightGray, fontSize = 10.sp)
+                Text("Inicio: ${formatVideoTime((current.segmentDurationMs * trimStart).toLong())}", color = Color.LightGray, fontSize = 10.sp)
                 Slider(value = trimStart, onValueChange = { trimStart = it.coerceIn(0f, trimEnd - .01f) }, valueRange = 0f..1f)
-                Text("Final: ${formatVideoTime((current.durationMs * trimEnd).toLong())}", color = Color.LightGray, fontSize = 10.sp)
+                Text("Final: ${formatVideoTime((current.segmentDurationMs * trimEnd).toLong())}", color = Color.LightGray, fontSize = 10.sp)
                 Slider(value = trimEnd, onValueChange = { trimEnd = it.coerceIn(trimStart + .01f, 1f) }, valueRange = 0f..1f)
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
