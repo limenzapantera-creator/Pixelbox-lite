@@ -498,27 +498,36 @@ private fun PixelboxApp() {
                         shape = RoundedCornerShape(15.dp)
                     )
                     Spacer(Modifier.height(12.dp))
-                    if (query.isBlank() && category == null && !favoritesOnly) {
-                        Text("Categorías", fontWeight = FontWeight.SemiBold, color = Ink)
-                        Spacer(Modifier.height(7.dp))
-                        categories.chunked(2).forEachIndexed { rowIndex, row ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                row.forEachIndexed { index, name ->
-                                    Surface(
-                                        Modifier.weight(1f).clickable { category = name },
-                                        color = if ((rowIndex + index) % 2 == 0) SoftRed.copy(alpha = .65f) else SoftBlue.copy(alpha = .85f),
-                                        shape = RoundedCornerShape(12.dp)
-                                    ) { Text(name, Modifier.padding(12.dp), fontSize = 12.sp, color = Ink) }
-                                }
-                                if (row.size == 1) Spacer(Modifier.weight(1f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val allCategories = listOf("Todas") + categories
+                        allCategories.forEachIndexed { index, name ->
+                            val selected = if (name == "Todas") category == null && !favoritesOnly else category == name
+                            Surface(
+                                modifier = Modifier.clickable {
+                                    category = if (name == "Todas") null else name
+                                    favoritesOnly = false
+                                },
+                                color = if (selected) SoftRed else if (index % 2 == 0) SoftBlue.copy(alpha = .8f) else Color.White,
+                                shape = RoundedCornerShape(18.dp),
+                                tonalElevation = if (selected) 2.dp else 0.dp
+                            ) {
+                                Text(
+                                    name,
+                                    Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = Ink
+                                )
                             }
-                            Spacer(Modifier.height(6.dp))
                         }
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = { category = null; favoritesOnly = false; query = "" }) { Text("Ver todo") }
-                            Text(if (favoritesOnly) "Favoritos" else category ?: "Resultados", color = Ink)
-                        }
+                    }
+                    Spacer(Modifier.height(7.dp))
+                    if (favoritesOnly || category != null || query.isNotBlank()) {
+                        TextButton(onClick = { category = null; favoritesOnly = false; query = "" }) { Text("Limpiar filtros") }
                     }
                     Text("${shown.size} herramientas", fontSize = 12.sp, color = Color.Gray)
                     Spacer(Modifier.height(6.dp))
