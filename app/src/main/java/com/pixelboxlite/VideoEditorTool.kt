@@ -767,10 +767,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             if (current != null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     OutlinedButton(onClick = {
-                        if (selected > 0) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected - 1, item); selected--; speed = item.speed; player.setMediaItem(previewMediaItem(item)); player.prepare(); player.setPlaybackSpeed(item.speed); status = "Clip movido hacia la izquierda" }
+                        if (selected > 0) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected - 1, item); selected--; speed = item.speed; loadClipAdjustments(item); player.setVideoEffects(buildPreviewEffects(item)); player.setMediaItem(previewMediaItem(item)); player.prepare(); player.setPlaybackSpeed(item.speed); status = "Clip movido hacia la izquierda" }
                     }, enabled = selected > 0, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("← Mover", fontSize = 10.sp) }
                     OutlinedButton(onClick = {
-                        if (selected < clips.lastIndex) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected + 1, item); selected++; speed = item.speed; player.setMediaItem(previewMediaItem(item)); player.prepare(); player.setPlaybackSpeed(item.speed); status = "Clip movido hacia la derecha" }
+                        if (selected < clips.lastIndex) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected + 1, item); selected++; speed = item.speed; loadClipAdjustments(item); player.setVideoEffects(buildPreviewEffects(item)); player.setMediaItem(previewMediaItem(item)); player.prepare(); player.setPlaybackSpeed(item.speed); status = "Clip movido hacia la derecha" }
                     }, enabled = selected < clips.lastIndex, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Mover →", fontSize = 10.sp) }
                     OutlinedButton(onClick = {
                         val cutAt = current.sourceStartMs + player.currentPosition.coerceAtLeast(0L)
@@ -786,9 +786,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             status = "Clip dividido en dos segmentos"
                         } else status = "Mueve el cabezal al interior del clip para dividirlo"
                     }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Dividir", fontSize = 10.sp) }
-                    OutlinedButton(onClick = { checkpointTimeline(); val copy = current.copy(name = current.name.take(18) + " copia"); clips.add(selected + 1, copy); selected++; speed = copy.speed; player.setMediaItem(previewMediaItem(copy)); player.prepare(); player.setPlaybackSpeed(copy.speed); status = "Clip duplicado" }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Duplicar", fontSize = 10.sp) }
+                    OutlinedButton(onClick = { checkpointTimeline(); val copy = current.copy(name = current.name.take(18) + " copia"); clips.add(selected + 1, copy); selected++; speed = copy.speed; loadClipAdjustments(copy); player.setVideoEffects(buildPreviewEffects(copy)); player.setMediaItem(previewMediaItem(copy)); player.prepare(); player.setPlaybackSpeed(copy.speed); status = "Clip duplicado" }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Duplicar", fontSize = 10.sp) }
                     OutlinedButton(onClick = {
-                        checkpointTimeline(); clips.removeAt(selected); selected = selected.coerceAtMost(clips.lastIndex).coerceAtLeast(0); val next = clips.getOrNull(selected); if (next != null) { speed = next.speed; player.setMediaItem(previewMediaItem(next)); player.prepare(); player.setPlaybackSpeed(next.speed) } else { player.stop(); playheadMs = 0L }; status = "Clip eliminado"
+                        checkpointTimeline(); clips.removeAt(selected); selected = selected.coerceAtMost(clips.lastIndex).coerceAtLeast(0); val next = clips.getOrNull(selected); if (next != null) { speed = next.speed; loadClipAdjustments(next); player.setVideoEffects(buildPreviewEffects(next)); player.setMediaItem(previewMediaItem(next)); player.prepare(); player.setPlaybackSpeed(next.speed) } else { player.stop(); playheadMs = 0L }; status = "Clip eliminado"
                     }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Eliminar", fontSize = 10.sp, color = Color(0xFFFFA69D)) }
                 }
             }
@@ -875,7 +875,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     if (current != null) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Audio del clip seleccionado", color = Color.White, fontSize = 10.sp, modifier = Modifier.weight(1f))
-                            FilterChip(selected = current.audioMuted, onClick = { clips[selected] = current.copy(audioMuted = !current.audioMuted) }, label = { Text(if (current.audioMuted) "Silenciado" else "Activo") })
+                            FilterChip(selected = current.audioMuted, onClick = { checkpointTimeline(); clips[selected] = current.copy(audioMuted = !current.audioMuted) }, label = { Text(if (current.audioMuted) "Silenciado" else "Activo") })
                         }
                         Text("Volumen del clip: ${(current.audioGain * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
                         Slider(value = current.audioGain, onValueChange = { value -> beginClipEdit(); clips[selected] = current.copy(audioGain = value) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..1f)
