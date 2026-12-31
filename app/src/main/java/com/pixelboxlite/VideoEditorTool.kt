@@ -707,7 +707,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
                 if (isVoiceRecording) stopVoiceRecording()
-                saveDraft(showStatus = false)
+                if (!importingProject) saveDraft(showStatus = false)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
