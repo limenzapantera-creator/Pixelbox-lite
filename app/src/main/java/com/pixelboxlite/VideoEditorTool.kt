@@ -208,7 +208,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         EditedMediaItem.Builder(mediaBuilder.build()).setEffects(effects).setSpeed(speedProvider).build()
                     }
                     val sequences = mutableListOf(EditedMediaItemSequence.withAudioAndVideoFrom(videoItems))
-                    audioTracks.firstOrNull()?.let { audio ->
+                    audioTracks.forEach { audio ->
                         val gain = GainProcessor(object : GainProcessor.GainProvider {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float = musicGain
                             override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long =
@@ -519,7 +519,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     else {
                         Text("Volumen de música: ${(musicGain * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
                         Slider(value = musicGain, onValueChange = { musicGain = it }, valueRange = 0f..1f)
-                        Text("La primera pista se mezcla como música de fondo y se repite hasta terminar el vídeo. El volumen se aplica durante la exportación.", color = Color.LightGray, fontSize = 10.sp)
+                        Text("Todas las pistas se mezclan como música de fondo y se repiten hasta terminar el vídeo. El volumen se aplica durante la exportación.", color = Color.LightGray, fontSize = 10.sp)
                     }
                 }
                 "Texto" -> {
