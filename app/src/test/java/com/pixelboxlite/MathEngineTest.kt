@@ -5,8 +5,15 @@ import org.junit.Test
 
 class MathEngineTest {
     @Test fun catalogHasUniqueToolIds() {
-        assertEquals(290, catalog.size)
+        assertEquals(292, catalog.size)
         assertEquals(catalog.size, catalog.map { it.id }.distinct().size)
+    }
+
+    @Test fun specialCategoryContainsRequestedTools() {
+        val specialIds = catalog.filter { it.category == "Special" }.map { it.id }
+        org.junit.Assert.assertTrue(specialIds.contains("calc"))
+        org.junit.Assert.assertTrue(specialIds.contains("audioeditor"))
+        org.junit.Assert.assertTrue(specialIds.contains("translator"))
     }
 
     @Test fun respectsOperatorPrecedence() {
