@@ -6413,3 +6413,172 @@ internal fun OrbitalSpeedTool() {
         Text(if (m != null && r != null) "Velocidad orbital: ${formatNumber(sqrt(6.67430e-11 * m / r))} m/s" else "Valores no válidos.", color = Ink, fontSize = 18.sp)
     }
 }
+
+
+private fun parseIsoDate(value: String): Date? =
+    try { SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }.parse(value.trim()) } catch (_: Exception) { null }
+
+@Composable
+internal fun DayOfYearTool() {
+    var input by remember { mutableStateOf("2026-12-31") }
+    val date = remember(input) { parseIsoDate(input) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Fecha yyyy-MM-dd") })
+        val output = date?.let { Calendar.getInstance().apply { time = it }.get(Calendar.DAY_OF_YEAR) }
+        Text(output?.let { "Día del año: $it" } ?: "Fecha no válida.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun WeekNumberTool() {
+    var input by remember { mutableStateOf("2026-12-31") }
+    val date = remember(input) { parseIsoDate(input) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Fecha yyyy-MM-dd") })
+        val output = date?.let { Calendar.getInstance().apply { firstDayOfWeek = Calendar.MONDAY; minimalDaysInFirstWeek = 4; time = it }.get(Calendar.WEEK_OF_YEAR) }
+        Text(output?.let { "Semana ISO aproximada: $it" } ?: "Fecha no válida.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun LeapYearTool() {
+    var input by remember { mutableStateOf("2028") }
+    val year = input.toIntOrNull()?.takeIf { it in 1..9999 }
+    val leap = year?.let { it % 400 == 0 || (it % 4 == 0 && it % 100 != 0) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Año") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(if (leap == null) "Año no válido." else if (leap) "$year es bisiesto." else "$year no es bisiesto.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun DurationFormatTool() {
+    var input by remember { mutableStateOf("3661") }
+    val seconds = input.toLongOrNull()?.takeIf { it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Duración en segundos") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(seconds?.let { "%02d:%02d:%02d".format(it/3600, (it%3600)/60, it%60) } ?: "Duración no válida.", color = Ink, fontSize = 24.sp)
+    }
+}
+
+@Composable
+internal fun BusinessDaysTool() {
+    var input by remember { mutableStateOf("2026-01-01") }
+    var count by remember { mutableStateOf("10") }
+    val date = remember(input) { parseIsoDate(input) }
+    val days = count.toIntOrNull()?.takeIf { it in -100000..100000 }
+    val output = remember(date, days) {
+        if (date == null || days == null) null
+        else {
+            val cal = Calendar.getInstance().apply { time = date }
+            var remaining = abs(days)
+            val direction = if (days < 0) -1 else 1
+            while (remaining > 0) {
+                cal.add(Calendar.DAY_OF_MONTH, direction)
+                if (cal.get(Calendar.DAY_OF_WEEK) !in listOf(Calendar.SATURDAY, Calendar.SUNDAY)) remaining--
+            }
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Fecha inicial yyyy-MM-dd") })
+        OutlinedTextField(count, { count = it }, Modifier.fillMaxWidth(), label = { Text("Días hábiles a sumar (puede ser negativo)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(output ?: "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun TimeZoneTool() {
+    var timestamp by remember { mutableStateOf("1767225600") }
+    var zone by remember { mutableStateOf("America/Asuncion") }
+    val seconds = timestamp.toLongOrNull()
+    val output = remember(seconds, zone) {
+        try {
+            val value = seconds ?: error("Timestamp no válido.")
+            val tz = TimeZone.getTimeZone(zone.trim())
+            require(zone.trim().isNotEmpty() && (tz.id == zone.trim() || zone.trim() == "GMT")) { "Zona horaria no reconocida." }
+            SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US).apply { timeZone = tz }.format(Date(value * 1000L))
+        } catch (e: Exception) { "Error: " + (e.message ?: "zona no válida") }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(timestamp, { timestamp = it }, Modifier.fillMaxWidth(), label = { Text("Timestamp Unix en segundos") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(zone, { zone = it }, Modifier.fillMaxWidth(), label = { Text("Zona, ej. America/Asuncion") })
+        Text(output, color = Ink, fontSize = 15.sp)
+    }
+}
+
+@Composable
+internal fun DateFormatTool() {
+    var input by remember { mutableStateOf("2026-12-31") }
+    var format by remember { mutableStateOf("dd/MM/yyyy") }
+    val date = remember(input) { parseIsoDate(input) }
+    val output = remember(date, format) {
+        try { date?.let { SimpleDateFormat(format, Locale.getDefault()).format(it) } ?: "Fecha no válida." }
+        catch (_: Exception) { "Formato no válido." }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Fecha ISO yyyy-MM-dd") })
+        OutlinedTextField(format, { format = it }, Modifier.fillMaxWidth(), label = { Text("Formato de salida") })
+        Text(output, color = Ink, fontSize = 18.sp)
+        if (date != null) CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun DateAddMonthsTool() {
+    var input by remember { mutableStateOf("2026-01-31") }
+    var months by remember { mutableStateOf("1") }
+    val date = remember(input) { parseIsoDate(input) }
+    val count = months.toIntOrNull()?.takeIf { it in -1200..1200 }
+    val output = remember(date, count) {
+        if (date == null || count == null) null
+        else SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().apply { time = date; add(Calendar.MONTH, count) }.time)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Fecha yyyy-MM-dd") })
+        OutlinedTextField(months, { months = it }, Modifier.fillMaxWidth(), label = { Text("Meses a sumar (negativo para restar)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(output ?: "Valores no válidos.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun WorkDaysCountTool() {
+    var start by remember { mutableStateOf("2026-01-01") }
+    var end by remember { mutableStateOf("2026-01-31") }
+    val first = remember(start) { parseIsoDate(start) }
+    val last = remember(end) { parseIsoDate(end) }
+    val count = remember(first, last) {
+        if (first == null || last == null || last.before(first)) null
+        else {
+            val cal = Calendar.getInstance().apply { time = first }
+            var total = 0
+            while (!cal.time.after(last)) {
+                if (cal.get(Calendar.DAY_OF_WEEK) !in listOf(Calendar.SATURDAY, Calendar.SUNDAY)) total++
+                cal.add(Calendar.DAY_OF_MONTH, 1)
+            }
+            total
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(start, { start = it }, Modifier.fillMaxWidth(), label = { Text("Desde yyyy-MM-dd") })
+        OutlinedTextField(end, { end = it }, Modifier.fillMaxWidth(), label = { Text("Hasta yyyy-MM-dd") })
+        Text(count?.let { "Días hábiles incluidos: $it" } ?: "Rango no válido.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun CountdownDateTool() {
+    var input by remember { mutableStateOf("2027-01-01 00:00") }
+    val target = remember(input) {
+        try { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).apply { isLenient = false }.parse(input) } catch (_: Exception) { null }
+    }
+    val remaining = target?.time?.minus(System.currentTimeMillis())
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Fecha y hora yyyy-MM-dd HH:mm") })
+        Text(remaining?.let {
+            val seconds = abs(it / 1000)
+            val text = "${seconds / 86400} días, ${(seconds % 86400) / 3600} h, ${(seconds % 3600) / 60} min"
+            if (it >= 0) "Faltan $text" else "Pasó hace $text"
+        } ?: "Fecha no válida.", color = Ink, fontSize = 18.sp)
+    }
+}
