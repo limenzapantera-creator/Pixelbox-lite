@@ -536,6 +536,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
                                 if (video.audioMuted) return 0f
+                                // GainProcessor receives the source-stream position, not the trimmed clip's local time.
                                 val timeMs = (samplePosition * 1000f / sampleRate - startMs).coerceAtLeast(0f) / video.speed
                                 val durationMs = (video.segmentDurationMs.toFloat() * (video.trimEnd - video.trimStart).coerceAtLeast(0f) / video.speed)
                                 val fadeIn = if (video.audioFadeInMs > 0f) (timeMs / video.audioFadeInMs).coerceIn(0f, 1f) else 1f
@@ -563,6 +564,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         val audioDurationMs = minOf((audio.trimEndMs - audio.trimStartMs).coerceAtLeast(1L), (projectDurationMs - audio.timelineStartMs).coerceAtLeast(1L)).toFloat()
                         val gain = GainProcessor(object : GainProcessor.GainProvider {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
+                                // Convert the absolute source position back to this track's trimmed local time.
                                 val timeMs = (samplePosition * 1000f / sampleRate - audio.trimStartMs).coerceAtLeast(0f)
                                 val durationMs = audioDurationMs
                                 val fadeIn = minOf(if (musicFadeInMs > 0f) (timeMs / musicFadeInMs).coerceIn(0f, 1f) else 1f, if (audio.fadeInMs > 0f) (timeMs / audio.fadeInMs).coerceIn(0f, 1f) else 1f)
