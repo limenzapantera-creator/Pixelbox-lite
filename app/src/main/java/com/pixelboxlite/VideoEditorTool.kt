@@ -983,10 +983,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Opacidad de máscara: ${(maskOpacity * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = maskOpacity, onValueChange = { maskOpacity = it }, valueRange = 0f..1f)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        listOf("Libre", "Rectángulo", "Elipse").forEach { shape -> FilterChip(selected = maskShape == shape, onClick = { maskShape = shape; maskPoints = emptyList() }, label = { Text(shape) }) }
+                        listOf("Libre", "Rectángulo", "Elipse").forEach { shape -> FilterChip(selected = maskShape == shape, onClick = { checkpointTimeline(); maskShape = shape; maskPoints = emptyList() }, label = { Text(shape) }) }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(selected = maskEnabled, onClick = { maskEnabled = !maskEnabled }, label = { Text("Mostrar máscara") })
+                        FilterChip(selected = maskEnabled, onClick = { checkpointTimeline(); maskEnabled = !maskEnabled }, label = { Text("Mostrar máscara") })
                         Button(onClick = {
                             if (maskPoints.size >= 2) {
                                 maskKeyframes = (maskKeyframes.filterNot { it.timeMs == playheadMs } +
@@ -1001,7 +1001,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         maskKeyframes.forEach { key ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 AssistChip(onClick = { playheadMs = key.timeMs; player.seekTo(key.timeMs); maskPoints = key.points }, label = { Text("◆ ${formatVideoTime(key.timeMs)}", fontSize = 10.sp) })
-                                IconButton(onClick = { maskKeyframes = maskKeyframes.filterNot { it.timeMs == key.timeMs } }) { Icon(Icons.Filled.Delete, "Eliminar rombo", tint = Color(0xFFFFA69D)) }
+                                IconButton(onClick = { checkpointTimeline(); maskKeyframes = maskKeyframes.filterNot { it.timeMs == key.timeMs } }) { Icon(Icons.Filled.Delete, "Eliminar rombo", tint = Color(0xFFFFA69D)) }
                             }
                         }
                     }
@@ -1128,7 +1128,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         overlayKeyframes.forEach { key ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 AssistChip(onClick = { playheadMs = key.timeMs; player.seekTo(key.timeMs) }, label = { Text("◆ " + formatVideoTime(key.timeMs), fontSize = 10.sp) })
-                                IconButton(onClick = { overlayKeyframes = overlayKeyframes.filterNot { it.timeMs == key.timeMs } }) { Icon(Icons.Filled.Delete, "Eliminar rombo", tint = Color(0xFFFFA69D)) }
+                                IconButton(onClick = { checkpointTimeline(); overlayKeyframes = overlayKeyframes.filterNot { it.timeMs == key.timeMs } }) { Icon(Icons.Filled.Delete, "Eliminar rombo", tint = Color(0xFFFFA69D)) }
                             }
                         }
                     }
