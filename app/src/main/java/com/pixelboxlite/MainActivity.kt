@@ -21,9 +21,11 @@ import android.os.ParcelFileDescriptor
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Base64
+import android.util.Xml
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
+import java.io.StringReader
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -89,7 +91,7 @@ private val catalog = listOf(
     Tool("pdf", "Visor PDF", "Archivos", "PDF", true),
     Tool("image", "Editor de imágenes", "Imágenes", "IMG", true),
     Tool("layers", "Editor por capas", "Imágenes", "LY", false),
-    Tool("svg", "Herramientas SVG", "Imágenes", "SVG", false),
+    Tool("svg", "Editor y validador SVG", "Imágenes", "SVG", true),
     Tool("audio", "Reproductor de audio", "Audio y vídeo", "AU", true),
     Tool("network", "Diagnóstico de red", "Redes", "NET", true),
     Tool("hash", "Hash SHA-256", "Seguridad", "#", true),
@@ -253,6 +255,7 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "qr" -> QrGeneratorTool()
             "network" -> NetworkDiagnosticTool()
             "image" -> ImageEditorTool()
+            "svg" -> SvgTool()
             "audio" -> AudioPlayerTool()
             else -> {
                 Text("Este módulo todavía no está implementado.", color = Ink)
@@ -1202,5 +1205,48 @@ private fun FileExplorerTool() {
             }
         }
         Text("El acceso se limita a la carpeta que selecciones. No se solicita permiso general de almacenamiento.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+private fun SvgTool() {
+    val context = LocalContext.current
+    var source by remember { mutableStateOf("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"240\" height=\"160\" viewBox=\"0 0 240 160\">\n  <rect x=\"20\" y=\"20\" width=\"200\" height=\"120\" rx=\"16\" fill=\"#D5E1ED\"/>\n</svg>") }
+    var report by remember { mutableStateOf("") }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/svg+xml")) { uri ->
+        if (uri != null) {
+            report = try {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(source) }
+                    ?: error("No se pudo crear el archivo.")
+                "SVG guardado."
+            } catch (e: Exception) { "Error al guardar: " + (e.message ?: "desconocido") }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(source, { source = it; report = "" }, Modifier.fillMaxWidth().heightIn(min = 230.dp),
+            label = { Text("Código SVG") }, minLines = 9)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                report = try {
+                    require(!source.contains("<!DOCTYPE", true) && !source.contains("<!ENTITY", true)) { "No se permite DTD ni entidades externas." }
+                    val parser = Xml.newPullParser()
+                    parser.setInput(StringReader(source))
+                    var root = ""
+                    var shapes = 0
+                    while (parser.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                        if (parser.eventType == org.xmlpull.v1.XmlPullParser.START_TAG) {
+                            if (root.isEmpty()) root = parser.name
+                            if (parser.name in listOf("path", "rect", "circle", "ellipse", "line", "polygon", "polyline")) shapes++
+                        }
+                    }
+                    require(root == "svg") { "El elemento raíz debe ser <svg>." }
+                    "SVG válido. Elementos gráficos detectados: $shapes."
+                } catch (e: Exception) { "SVG no válido: " + (e.message ?: "error de sintaxis") }
+            }, enabled = source.isNotBlank()) { Text("Validar SVG") }
+            OutlinedButton(onClick = { save.launch("Pixelbox-dibujo.svg") }, enabled = source.isNotBlank()) { Text("Guardar SVG") }
+        }
+        if (report.isNotEmpty()) Text(report, color = Ink, fontSize = 12.sp)
+        Text("Editor de código SVG y validador XML básico. La vista previa vectorial se añadirá en el módulo gráfico.", color = Color.Gray, fontSize = 12.sp)
     }
 }
