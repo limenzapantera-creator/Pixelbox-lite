@@ -974,6 +974,27 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
 }
 
+private fun interpolateOverlayKeyframe(timeMs: Long, keyframes: List<OverlayKeyframe>): OverlayKeyframe? {
+    val ordered = keyframes.sortedBy { it.timeMs }
+    val before = ordered.lastOrNull { it.timeMs <= timeMs } ?: return null
+    val after = ordered.firstOrNull { it.timeMs >= timeMs } ?: return before
+    if (before == after || after.timeMs <= before.timeMs) return before
+    val t = (timeMs - before.timeMs).toFloat() / (after.timeMs - before.timeMs)
+    fun mix(a: Float, b: Float): Float = a + (b - a) * t
+    return OverlayKeyframe(timeMs, mix(before.textX, after.textX), mix(before.textY, after.textY), mix(before.textSize, after.textSize), mix(before.textAlpha, after.textAlpha), mix(before.imageX, after.imageX), mix(before.imageY, after.imageY), mix(before.imageScale, after.imageScale), mix(before.imageAlpha, after.imageAlpha))
+}
+
+private fun loadEditorOverlayBitmap(context: Context, uri: Uri): Bitmap? {
+    return runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (bounds.outWidth / sample > 2048 || bounds.outHeight / sample > 2048) sample *= 2
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+    }.getOrNull()
+}
+
 @Composable
 private fun VideoClipThumbnail(uri: Uri, modifier: Modifier = Modifier) {
     val context = LocalContext.current
