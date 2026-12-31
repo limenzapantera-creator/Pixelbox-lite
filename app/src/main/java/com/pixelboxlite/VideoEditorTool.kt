@@ -995,6 +995,67 @@ private fun loadEditorOverlayBitmap(context: Context, uri: Uri): Bitmap? {
     }.getOrNull()
 }
 
+@UnstableApi
+private class AnimatedBitmapOverlay(
+    private val bitmap: Bitmap,
+    private val scale: Float,
+    private val alpha: Float,
+    private val x: Float,
+    private val y: Float,
+    private val keyframes: List<OverlayKeyframe>
+) : BitmapOverlay() {
+    override fun getBitmap(presentationTimeUs: Long): Bitmap = bitmap
+    override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
+        val key = interpolateOverlayKeyframe(presentationTimeUs / 1000L, keyframes)
+        val actualScale = (key?.imageScale ?: scale).coerceIn(0.05f, 1f)
+        val actualAlpha = (key?.imageAlpha ?: alpha).coerceIn(0f, 1f)
+        return StaticOverlaySettings.Builder()
+            .setScale(actualScale, actualScale)
+            .setAlphaScale(actualAlpha)
+            .setBackgroundFrameAnchor((key?.imageX ?: x).coerceIn(-1f, 1f), (key?.imageY ?: y).coerceIn(-1f, 1f))
+            .setOverlayFrameAnchor(0f, 0f)
+            .build()
+    }
+}
+
+@UnstableApi
+private class AnimatedTextCanvasOverlay(
+    private val text: String,
+    private val color: Int,
+    private val sizeSp: Float,
+    private val alpha: Float,
+    private val x: Float,
+    private val y: Float,
+    private val background: Boolean,
+    private val bold: Boolean,
+    private val italic: Boolean,
+    private val alignment: String,
+    private val keyframes: List<OverlayKeyframe>
+) : CanvasOverlay(true) {
+    override fun onDraw(canvas: android.graphics.Canvas, presentationTimeUs: Long) {
+        val key = interpolateOverlayKeyframe(presentationTimeUs / 1000L, keyframes)
+        val scale = (key?.textSize ?: sizeSp).coerceIn(12f, 120f)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            this.alpha = (((key?.textAlpha ?: alpha).coerceIn(0f, 1f)) * 255f).toInt()
+            textSize = (scale * canvas.width / 720f).coerceAtLeast(12f)
+            typeface = android.graphics.Typeface.create("sans-serif", if (bold && italic) android.graphics.Typeface.BOLD_ITALIC else if (bold) android.graphics.Typeface.BOLD else if (italic) android.graphics.Typeface.ITALIC else android.graphics.Typeface.NORMAL)
+            textAlign = when (alignment) { "Izquierda" -> android.graphics.Paint.Align.LEFT; "Derecha" -> android.graphics.Paint.Align.RIGHT; else -> android.graphics.Paint.Align.CENTER }
+        }
+        val px = ((((key?.textX ?: x) + 1f) / 2f) * canvas.width).coerceIn(0f, canvas.width.toFloat())
+        val py = (((1f - (key?.textY ?: y)) / 2f) * canvas.height).coerceIn(0f, canvas.height.toFloat())
+        val baseline = (py + paint.textSize / 2f).coerceIn(paint.textSize, canvas.height.toFloat())
+        if (background) {
+            val width = paint.measureText(text)
+            val left = when (paint.textAlign) { android.graphics.Paint.Align.LEFT -> px; android.graphics.Paint.Align.RIGHT -> px - width; else -> px - width / 2f }
+            val rect = android.graphics.RectF(left - 12f, baseline - paint.textSize, left + width + 12f, baseline + paint.textSize * 0.3f)
+            val bgPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(190, 0, 0, 0); alpha = paint.alpha }
+            canvas.drawRoundRect(rect, 10f, 10f, bgPaint)
+        }
+        canvas.drawText(text, px, baseline, paint)
+    }
+}
+
 @Composable
 private fun VideoClipThumbnail(uri: Uri, modifier: Modifier = Modifier) {
     val context = LocalContext.current
