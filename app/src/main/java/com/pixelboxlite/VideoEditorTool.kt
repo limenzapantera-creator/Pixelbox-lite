@@ -394,11 +394,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
 
     var undoHistory by remember { mutableStateOf<List<List<VideoClip>>>(emptyList()) }
     var redoHistory by remember { mutableStateOf<List<List<VideoClip>>>(emptyList()) }
+    var clipEditActive by remember { mutableStateOf(false) }
 
     fun checkpointTimeline() {
         undoHistory = (undoHistory + listOf(clips.toList())).takeLast(40)
         redoHistory = emptyList()
     }
+    fun beginClipEdit() { if (!clipEditActive) { checkpointTimeline(); clipEditActive = true } }
+    fun finishClipEdit() { clipEditActive = false }
     fun restoreTimeline(snapshot: List<VideoClip>) {
         clips.clear()
         clips.addAll(snapshot)
