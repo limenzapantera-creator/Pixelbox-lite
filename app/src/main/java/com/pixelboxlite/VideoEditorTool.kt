@@ -100,6 +100,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var playheadMs by remember { mutableLongStateOf(0L) }
     var speed by remember { mutableFloatStateOf(1f) }
     var musicGain by remember { mutableFloatStateOf(0.8f) }
+    var originalAudioGain by remember { mutableFloatStateOf(1f) }
     var overlayText by remember { mutableStateOf("Tu texto") }
     var imageOverlayUri by remember { mutableStateOf<Uri?>(null) }
     var textSize by remember { mutableFloatStateOf(28f) }
@@ -201,7 +202,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             overlays.add(BitmapOverlay.createStaticBitmapOverlay(context, imageUri, StaticOverlaySettings.Builder().build()))
                         }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
-                        val effects = Effects(emptyList(), videoEffects)
+                        val originalGain = GainProcessor(object : GainProcessor.GainProvider {
+                            override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float = originalAudioGain
+                            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long = if (originalAudioGain >= 0.999f) C.TIME_END_OF_SOURCE else C.TIME_UNSET
+                        })
+                        val effects = Effects(listOf(originalGain), videoEffects)
                         val speedProvider = object : SpeedProvider {
                             override fun getSpeed(timeUs: Long): Float = video.speed
                             override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
@@ -292,6 +297,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("imageOverlayUri", imageOverlayUri?.toString() ?: "")
             root.put("textSize", textSize.toDouble())
             root.put("musicGain", musicGain.toDouble())
+            root.put("originalAudioGain", originalAudioGain.toDouble())
             root.put("selected", selected)
             root.put("trimStart", trimStart.toDouble())
             root.put("trimEnd", trimEnd.toDouble())
@@ -341,6 +347,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     imageOverlayUri = root.optString("imageOverlayUri", "").takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
                     textSize = root.optDouble("textSize", 28.0).toFloat().coerceIn(12f, 72f)
                     musicGain = root.optDouble("musicGain", 0.8).toFloat().coerceIn(0f, 1f)
+                    originalAudioGain = root.optDouble("originalAudioGain", 1.0).toFloat().coerceIn(0f, 1f)
                     selected = root.optInt("selected", 0).coerceIn(0, (clips.size - 1).coerceAtLeast(0))
                     trimStart = root.optDouble("trimStart", 0.0).toFloat().coerceIn(0f, 0.99f)
                     trimEnd = root.optDouble("trimEnd", 1.0).toFloat().coerceIn(trimStart + 0.01f, 1f)
@@ -545,6 +552,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
                 "Audio" -> {
                     Text("Pistas de audio", color = Color.White, fontSize = 12.sp)
+                    Text("Volumen del audio original: ${(originalAudioGain * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = originalAudioGain, onValueChange = { originalAudioGain = it }, valueRange = 0f..1f)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Añade música o una pista sonora externa.", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
                         Button(onClick = { importAudio.launch(arrayOf("audio/*")) }) { Icon(Icons.Filled.MusicNote, null); Text(" Importar") }
