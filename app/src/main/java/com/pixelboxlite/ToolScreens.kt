@@ -5399,3 +5399,190 @@ internal fun PalindromeTool() {
         Text(if (result) "Es un palíndromo." else "No es un palíndromo.", color = Ink, fontSize = 19.sp)
     }
 }
+
+
+private fun parseIpv4Long(text: String): Long? {
+    val parts = text.trim().split(".")
+    if (parts.size != 4) return null
+    val numbers = parts.map { it.toIntOrNull() }
+    if (numbers.any { it == null || it !in 0..255 }) return null
+    return numbers.fold(0L) { acc, part -> (acc shl 8) or part!!.toLong() }
+}
+
+private fun formatIpv4Long(value: Long): String =
+    listOf(24, 16, 8, 0).joinToString(".") { ((value shr it) and 255).toString() }
+
+@Composable
+internal fun MacFormatterTool() {
+    var input by remember { mutableStateOf("A1:B2:C3:D4:E5:F6") }
+    val hex = input.filter { it.isLetterOrDigit() }.uppercase()
+    val valid = hex.length == 12 && hex.all { it in "0123456789ABCDEF" }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Dirección MAC") })
+        if (!valid) Text("Introduce 12 dígitos hexadecimales.", color = Color.Gray)
+        else {
+            val colon = hex.chunked(2).joinToString(":")
+            Text("Colon: $colon\nGuion: ${hex.chunked(2).joinToString("-")}\nCisco: ${hex.chunked(4).joinToString(".")}", color = Ink)
+            CopyTextButton(colon)
+        }
+    }
+}
+
+@Composable
+internal fun Ipv4BinaryTool() {
+    var input by remember { mutableStateOf("192.168.1.1") }
+    val value = remember(input) { parseIpv4Long(input) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Dirección IPv4") })
+        if (value == null) Text("IPv4 no válida.", color = Color.Gray)
+        else {
+            val output = (24 downTo 0 step 8).joinToString(".") { ((value shr it) and 255).toString(2).padStart(8, '0') }
+            Text(output, color = Ink, fontSize = 14.sp)
+            CopyTextButton(output)
+        }
+    }
+}
+
+@Composable
+internal fun Ipv4HexTool() {
+    var input by remember { mutableStateOf("192.168.1.1") }
+    val value = remember(input) { parseIpv4Long(input) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Dirección IPv4") })
+        val output = value?.toString(16)?.uppercase()?.padStart(8, '0')?.chunked(2)?.joinToString(".")
+        Text(output ?: "IPv4 no válida.", color = Ink, fontSize = 18.sp)
+        output?.let { CopyTextButton(it) }
+    }
+}
+
+@Composable
+internal fun IpClassTool() {
+    var input by remember { mutableStateOf("192.168.1.1") }
+    val value = remember(input) { parseIpv4Long(input) }
+    val first = value?.let { ((it shr 24) and 255).toInt() }
+    val category = when (first) {
+        null -> null
+        in 0..127 -> "Clase A"
+        in 128..191 -> "Clase B"
+        in 192..223 -> "Clase C"
+        in 224..239 -> "Clase D (multicast)"
+        else -> "Clase E (reservada)"
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Dirección IPv4") })
+        Text(category ?: "IPv4 no válida.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun WildcardTool() {
+    var prefix by remember { mutableStateOf("24") }
+    val bits = prefix.toIntOrNull()?.takeIf { it in 0..32 }
+    val wildcard = bits?.let {
+        val mask = if (it == 0) 0L else (0xFFFFFFFFL shl (32-it)) and 0xFFFFFFFFL
+        formatIpv4Long(0xFFFFFFFFL xor mask)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(prefix, { prefix = it }, Modifier.fillMaxWidth(), label = { Text("Prefijo CIDR (0–32)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(wildcard ?: "Prefijo no válido.", color = Ink, fontSize = 18.sp)
+        wildcard?.let { CopyTextButton(it) }
+    }
+}
+
+@Composable
+internal fun IpRangeTool() {
+    var address by remember { mutableStateOf("192.168.1.0") }
+    var prefix by remember { mutableStateOf("24") }
+    val result = remember(address, prefix) {
+        val ip = parseIpv4Long(address)
+        val bits = prefix.toIntOrNull()?.takeIf { it in 0..32 }
+        if (ip == null || bits == null) null else {
+            val mask = if (bits == 0) 0L else (0xFFFFFFFFL shl (32-bits)) and 0xFFFFFFFFL
+            val network = ip and mask
+            val broadcast = network or (0xFFFFFFFFL xor mask)
+            val first = if (bits <= 30) network + 1 else network
+            val last = if (bits <= 30) broadcast - 1 else broadcast
+            listOf("Red" to formatIpv4Long(network), "Primer host" to formatIpv4Long(first), "Último host" to formatIpv4Long(last), "Broadcast" to formatIpv4Long(broadcast))
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(address, { address = it }, Modifier.fillMaxWidth(), label = { Text("IPv4") })
+        OutlinedTextField(prefix, { prefix = it }, Modifier.fillMaxWidth(), label = { Text("Prefijo CIDR") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (result == null) Text("Dirección o prefijo no válido.", color = Color.Gray)
+        else result.forEach { (label, value) -> Text("$label: $value", color = Ink) }
+    }
+}
+
+@Composable
+internal fun UrlPartsTool() {
+    var input by remember { mutableStateOf("https://example.com:8080/path?q=test#section") }
+    val parts = remember(input) {
+        try {
+            val uri = URI(input.trim())
+            listOf(
+                "Esquema" to (uri.scheme ?: "—"),
+                "Host" to (uri.host ?: "—"),
+                "Puerto" to uri.port.toString(),
+                "Ruta" to (uri.path ?: "—"),
+                "Consulta" to (uri.rawQuery ?: "—"),
+                "Fragmento" to (uri.fragment ?: "—")
+            )
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("URL") })
+        if (parts == null) Text("URL no válida.", color = Color.Gray)
+        else parts.forEach { (label, value) -> Text("$label: $value", color = Ink) }
+    }
+}
+
+@Composable
+internal fun PortRangeTool() {
+    var start by remember { mutableStateOf("8000") }
+    var end by remember { mutableStateOf("8080") }
+    val a = start.toIntOrNull()?.takeIf { it in 1..65535 }
+    val b = end.toIntOrNull()?.takeIf { it in 1..65535 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(start, { start = it }, Modifier.fillMaxWidth(), label = { Text("Puerto inicial") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(end, { end = it }, Modifier.fillMaxWidth(), label = { Text("Puerto final") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(if (a != null && b != null && b >= a) "Puertos incluidos: ${b - a + 1}" else "Rango no válido.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun BandwidthTool() {
+    var size by remember { mutableStateOf("100") }
+    var speed by remember { mutableStateOf("20") }
+    val mb = size.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val mbps = speed.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(size, { size = it }, Modifier.fillMaxWidth(), label = { Text("Tamaño del archivo (MB)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(speed, { speed = it }, Modifier.fillMaxWidth(), label = { Text("Velocidad (Mbps)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (mb == null || mbps == null) Text("Valores no válidos.", color = Color.Gray)
+        else {
+            val seconds = mb * 8 / mbps
+            Text("Tiempo teórico: ${formatNumber(seconds)} s", color = Ink, fontSize = 19.sp)
+        }
+        Text("No incluye pérdidas, latencia ni sobrecarga de protocolo.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+@Composable
+internal fun UrlCodecTool() {
+    var input by remember { mutableStateOf("Pixelbox Lite & tools") }
+    var decode by remember { mutableStateOf(false) }
+    val output = remember(input, decode) {
+        try {
+            if (decode) URLDecoder.decode(input, "UTF-8") else URLEncoder.encode(input, "UTF-8")
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !decode, onClick = { decode = false }, label = { Text("Codificar") })
+            FilterChip(selected = decode, onClick = { decode = true }, label = { Text("Decodificar") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto o URL") }, minLines = 3)
+        Text(output ?: "No se pudo convertir.", color = Ink)
+        output?.let { CopyTextButton(it) }
+    }
+}
