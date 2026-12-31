@@ -992,12 +992,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             Text(if (current == null) "00:00" else formatVideoTime(playheadMs), color = Color.White, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
             Text(if (current == null) "Sin clip" else formatVideoTime(current.segmentDurationMs), color = Color.LightGray, fontSize = 12.sp)
-            IconButton(onClick = { importVideos.launch(arrayOf("video/*")) }) { Icon(Icons.Filled.Add, "Añadir vídeo", tint = accent) }
+            IconButton(onClick = { importVideos.launch(arrayOf("video/*")) }, enabled = !exporting && !importingProject) { Icon(Icons.Filled.Add, "Añadir vídeo", tint = accent) }
         }
         Column(Modifier.fillMaxWidth().weight(0.58f).background(panel, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Línea de tiempo", color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = { importVideos.launch(arrayOf("video/*")) }) { Text("＋ Añadir", color = accent) }
+                TextButton(onClick = { importVideos.launch(arrayOf("video/*")) }, enabled = !exporting && !importingProject) { Text("＋ Añadir", color = accent) }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Pista principal", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
