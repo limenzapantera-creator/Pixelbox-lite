@@ -116,6 +116,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var voiceRecordingFile by remember { mutableStateOf<File?>(null) }
     var isVoiceRecording by remember { mutableStateOf(false) }
+    val voiceRecordingFinalized = remember { java.util.concurrent.atomic.AtomicBoolean(true) }
     var exportOverlayBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var activeTransformer by remember { mutableStateOf<Transformer?>(null) }
     var trimStart by remember { mutableFloatStateOf(0f) }
@@ -198,6 +199,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             recorder.prepare()
             recorder.start()
             voiceRecorder = recorder
+            voiceRecordingFinalized.set(false)
             pendingRecorder = null
             voiceRecordingFile = file
             isVoiceRecording = true
@@ -212,6 +214,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         val recorder = voiceRecorder ?: return
         runCatching { recorder.stop() }
         runCatching { recorder.reset(); recorder.release() }
+        voiceRecordingFinalized.set(true)
         voiceRecorder = null
         isVoiceRecording = false
         val file = voiceRecordingFile
@@ -257,13 +260,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
     val latestVoiceRecorder by rememberUpdatedState(voiceRecorder)
     val latestVoiceFile by rememberUpdatedState(voiceRecordingFile)
-    val latestIsVoiceRecording by rememberUpdatedState(isVoiceRecording)
     DisposableEffect(Unit) {
         onDispose {
-            if (latestIsVoiceRecording) {
+            if (!voiceRecordingFinalized.get()) {
                 runCatching { latestVoiceRecorder?.stop() }
                 runCatching { latestVoiceRecorder?.release() }
                 runCatching { latestVoiceFile?.delete() }
+                voiceRecordingFinalized.set(true)
             }
         }
     }
