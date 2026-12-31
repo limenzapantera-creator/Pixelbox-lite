@@ -79,6 +79,9 @@ import kotlinx.coroutines.withContext
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import java.util.Locale
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.TimeZone
 import java.math.BigInteger
 import kotlin.math.*
 
@@ -110,6 +113,10 @@ private val catalog = listOf(
     Tool("motion", "Velocidad y movimiento", "Ciencia", "v", true),
     Tool("energy", "Energía cinética", "Ciencia", "E", true),
     Tool("pressure", "Calculadora de presión", "Ciencia", "Pa", true),
+    Tool("countdown", "Cuenta regresiva", "Productividad", "T-", true),
+    Tool("datediff", "Días entre fechas", "Productividad", "D", true),
+    Tool("timestamp", "Conversor Unix", "Desarrollo", "TS", true),
+    Tool("transfer", "Tiempo de transferencia", "Redes", "MB", true),
     Tool("stats", "Estadística descriptiva", "Matemáticas", "μ", true),
     Tool("vector", "Calculadora de vectores 3D", "Matemáticas", "V", true),
     Tool("matrix", "Matrices 2×2", "Matemáticas", "M", true),
@@ -314,6 +321,10 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "motion" -> MotionTool()
             "energy" -> EnergyTool()
             "pressure" -> PressureTool()
+            "countdown" -> CountdownTool()
+            "datediff" -> DateDifferenceTool()
+            "timestamp" -> TimestampTool()
+            "transfer" -> TransferTimeTool()
             "stats" -> StatisticsTool()
             "vector" -> VectorTool()
             "matrix" -> MatrixTool()
@@ -1986,5 +1997,97 @@ private fun PressureTool() {
         OutlinedTextField(force, { force = it }, Modifier.fillMaxWidth(), label = { Text("Fuerza (N)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         OutlinedTextField(area, { area = it }, Modifier.fillMaxWidth(), label = { Text("Área (m²)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         Text(if (f != null && a != null) "Presión: ${formatNumber(f / a)} Pa" else "Introduce valores válidos y un área distinta de cero.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+
+@Composable
+private fun CountdownTool() {
+    var secondsInput by remember { mutableStateOf("60") }
+    var remaining by remember { mutableLongStateOf(60L) }
+    var running by remember { mutableStateOf(false) }
+    var endAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(running) {
+        while (running) {
+            remaining = ((endAt - SystemClock.elapsedRealtime()).coerceAtLeast(0L) + 999L) / 1000L
+            if (remaining == 0L) running = false else delay(100)
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(secondsInput, { secondsInput = it }, Modifier.fillMaxWidth(), label = { Text("Duración en segundos") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text("$remaining s", color = Ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                if (running) running = false
+                else {
+                    if (remaining <= 0L) remaining = secondsInput.toLongOrNull()?.coerceIn(1L, 86_400L) ?: 60L
+                    endAt = SystemClock.elapsedRealtime() + remaining * 1000L
+                    running = true
+                }
+            }, enabled = running || secondsInput.toLongOrNull()?.let { it in 1L..86_400L } == true) { Text(if (running) "Pausar" else "Iniciar") }
+            OutlinedButton(onClick = {
+                running = false
+                remaining = secondsInput.toLongOrNull()?.coerceIn(1L, 86_400L) ?: 60L
+            }) { Text("Reiniciar") }
+        }
+        if (!running && remaining == 0L) Text("Tiempo terminado.", color = Color(0xFFB8756E), fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun DateDifferenceTool() {
+    var start by remember { mutableStateOf("2026-01-01") }
+    var end by remember { mutableStateOf("2026-12-31") }
+    val days = remember(start, end) {
+        try {
+            val format = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false; timeZone = TimeZone.getTimeZone("UTC") }
+            val a = format.parse(start)?.time ?: return@remember null
+            val b = format.parse(end)?.time ?: return@remember null
+            kotlin.math.abs((b - a) / 86_400_000L)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(start, { start = it }, Modifier.fillMaxWidth(), label = { Text("Fecha inicial (AAAA-MM-DD)") })
+        OutlinedTextField(end, { end = it }, Modifier.fillMaxWidth(), label = { Text("Fecha final (AAAA-MM-DD)") })
+        Text(days?.let { "Diferencia: $it días" } ?: "Formato de fecha no válido.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+private fun TimestampTool() {
+    var input by remember { mutableStateOf("0") }
+    var milliseconds by remember { mutableStateOf(false) }
+    val date = remember(input, milliseconds) {
+        input.toLongOrNull()?.let {
+            try {
+                val value = if (milliseconds) it else Math.multiplyExact(it, 1000L)
+                SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date(value))
+            } catch (_: Exception) { null }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Marca de tiempo Unix") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = milliseconds, onCheckedChange = { milliseconds = it })
+            Text("La entrada está en milisegundos", color = Ink, fontSize = 13.sp)
+        }
+        Text(date ?: "Marca de tiempo no válida.", color = Ink, fontSize = 17.sp)
+    }
+}
+
+@Composable
+private fun TransferTimeTool() {
+    var megabytes by remember { mutableStateOf("100") }
+    var megabits by remember { mutableStateOf("20") }
+    val size = megabytes.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val speed = megabits.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(megabytes, { megabytes = it }, Modifier.fillMaxWidth(), label = { Text("Tamaño del archivo (MB)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(megabits, { megabits = it }, Modifier.fillMaxWidth(), label = { Text("Velocidad (Mbps)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (size != null && speed != null) {
+            val seconds = size * 8 / speed
+            Text("Tiempo teórico: ${formatNumber(seconds)} segundos", color = Ink, fontSize = 19.sp)
+            Text("No incluye latencia ni pérdidas de red.", color = Color.Gray, fontSize = 12.sp)
+        } else Text("Introduce valores válidos.", color = Color.Gray)
     }
 }
