@@ -60,6 +60,8 @@ private fun AudioEditorTool() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var audio by remember { mutableStateOf<PcmAudio?>(null) }
+    var originalAudio by remember { mutableStateOf<PcmAudio?>(null) }
+    var undoAudio by remember { mutableStateOf<PcmAudio?>(null) }
     var secondAudio by remember { mutableStateOf<PcmAudio?>(null) }
     var sourceName by remember { mutableStateOf("Sin audio seleccionado") }
     var status by remember { mutableStateOf("Abre un archivo de audio para comenzar.") }
@@ -82,6 +84,8 @@ private fun AudioEditorTool() {
             try {
                 val decoded = withContext(Dispatchers.IO) { decodeAudioDocument(context, uri) }
                 audio = decoded
+                originalAudio = decoded
+                undoAudio = null
                 sourceName = queryDisplayName(context, uri) ?: "Audio importado"
                 trimStart = "0"
                 trimEnd = String.format(java.util.Locale.US, "%.2f", decoded.durationSeconds)
@@ -140,7 +144,9 @@ private fun AudioEditorTool() {
     fun applyEdit(label: String, operation: (PcmAudio) -> PcmAudio) {
         val current = audio ?: return
         try {
-            audio = operation(current)
+            val edited = operation(current)
+            undoAudio = current
+            audio = edited
             trimStart = "0"
             trimEnd = String.format(java.util.Locale.US, "%.2f", audio!!.durationSeconds)
             splitFirst = null
@@ -215,6 +221,36 @@ private fun AudioEditorTool() {
             }
             Button(onClick = { export(current, "pixelbox-audio.wav") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                 Text("Guardar / exportar WAV")
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    val previous = undoAudio
+                    if (previous != null) {
+                        audio = previous
+                        undoAudio = null
+                        trimStart = "0"
+                        trimEnd = String.format(java.util.Locale.US, "%.2f", previous.durationSeconds)
+                        splitFirst = null
+                        splitSecond = null
+                        status = "Última edición deshecha."
+                    }
+                }, enabled = undoAudio != null && !busy, modifier = Modifier.weight(1f)) {
+                    Text("Deshacer")
+                }
+                OutlinedButton(onClick = {
+                    val original = originalAudio
+                    if (original != null) {
+                        undoAudio = current
+                        audio = original
+                        trimStart = "0"
+                        trimEnd = String.format(java.util.Locale.US, "%.2f", original.durationSeconds)
+                        splitFirst = null
+                        splitSecond = null
+                        status = "Audio original restaurado."
+                    }
+                }, enabled = originalAudio != null && current !== originalAudio && !busy, modifier = Modifier.weight(1f)) {
+                    Text("Restaurar original")
+                }
             }
         }
     }
