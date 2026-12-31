@@ -995,7 +995,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         Text(if (isVoiceRecording) "● Grabando" else "Grabación local", color = if (isVoiceRecording) Color(0xFFFF8B82) else Color.LightGray, fontSize = 10.sp)
                     }
                     Text("La grabación solo empieza al pulsar el botón y se guarda localmente. Al salir del editor se detiene.", color = Color.LightGray, fontSize = 10.sp)
-                    Text("La vista previa reproduce el audio original del clip; las pistas externas se mezclan al exportar.", color = Color.LightGray, fontSize = 10.sp)
+                    Text("La vista previa mezcla el audio original y las pistas externas sincronizadas; la exportación conserva esa mezcla.", color = Color.LightGray, fontSize = 10.sp)
                     Text("Volumen del audio original: ${(originalAudioGain * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = originalAudioGain, onValueChange = { originalAudioGain = it }, valueRange = 0f..1f)
                     if (current != null) {
