@@ -748,7 +748,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         val pointArray = key.optJSONArray("points") ?: JSONArray()
                         val points = mutableListOf<Offset>()
                         for (j in 0 until pointArray.length()) { val p = pointArray.getJSONArray(j); points.add(Offset(p.optDouble(0).toFloat(), p.optDouble(1).toFloat())) }
-                        maskKeyframes.add(MaskKeyframe(key.optLong("timeMs", 0L), points))
+                        maskKeyframes.add(MaskKeyframe(key.optLong("timeMs", 0L), resampleMaskPoints(points)))
                     }
                     if (clips.isNotEmpty()) { selected = selected.coerceIn(0, clips.lastIndex); speed = clips[selected].speed; loadClipAdjustments(clips[selected]); player.setVideoEffects(buildPreviewEffects(clips[selected])); player.setMediaItem(previewMediaItem(clips[selected])); player.prepare(); player.setPlaybackSpeed(speed); status = "Borrador recuperado" }
                 }
@@ -1020,7 +1020,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             }
                         }
                     }
-                    Text("Interpolación entre rombos cuando ambos tienen la misma cantidad de puntos.", color = Color.LightGray, fontSize = 9.sp)
+                    Text("Las formas se normalizan para interpolar entre rombos de manera uniforme.", color = Color.LightGray, fontSize = 9.sp)
                 }
                 "Audio" -> {
                     Text("Pistas de audio", color = Color.White, fontSize = 12.sp)
