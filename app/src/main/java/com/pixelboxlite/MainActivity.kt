@@ -500,7 +500,7 @@ private fun formatNumber(value: Double): String {
     else String.format(Locale.US, "%.12g", value)
 }
 
-internal class ExpressionParser(private val source: String) {
+internal class ExpressionParser(private val source: String, private val variables: Map<String, Double> = emptyMap()) {
     private var pos = 0
     fun parse(): Double {
         val v = expression()
@@ -547,6 +547,7 @@ internal class ExpressionParser(private val source: String) {
         val word = source.substring(wordStart, pos).lowercase()
         if (word == "pi") return PI
         if (word == "e") return E
+        if (variables.containsKey(word)) return variables[word]!!
         require(word.isNotEmpty() && eat('('))
         val arg = expression()
         require(eat(')'))
