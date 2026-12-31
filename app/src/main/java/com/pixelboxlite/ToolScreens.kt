@@ -7461,7 +7461,7 @@ internal fun LcmTool() {
     val result = remember(values) {
         if (values.isEmpty() || values.any { it == null } || values.any { it == 0L }) null
         else try {
-            values.filterNotNull().map { BigInteger.valueOf(it) }.fold(BigInteger.ONE) { acc, n ->
+            values.filterNotNull().map { BigInteger.valueOf(it).abs() }.fold(BigInteger.ONE) { acc, n ->
                 acc.divide(acc.gcd(n)).multiply(n)
             }
         } catch (_: Exception) { null }
@@ -7536,6 +7536,7 @@ internal fun IntegerFactorTool() {
     val number = input.toLongOrNull()?.takeIf { it > 0 }
     val factors = remember(number) {
         if (number == null) null else {
+            if (number == 1L) return@remember "1"
             var n = number
             val result = mutableListOf<String>()
             var p = 2L
