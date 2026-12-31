@@ -1304,7 +1304,7 @@ private fun SettingsPage(
             } catch (e: Exception) { message = "Error al exportar: " + (e.message ?: "desconocido") }
         }
     }
-    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             try {
                 val json = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
@@ -1339,7 +1339,7 @@ private fun SettingsPage(
         Text("Configuración", color = Ink, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { export.launch("Pixelbox-configuracion.json") }) { Text("Exportar") }
-            OutlinedButton(onClick = { import.launch(arrayOf("application/json", "text/*")) }) { Text("Importar") }
+            OutlinedButton(onClick = { importPicker.launch(arrayOf("application/json", "text/*")) }) { Text("Importar") }
         }
         if (message.isNotEmpty()) Text(message, color = Color.Gray, fontSize = 12.sp)
         Divider()
