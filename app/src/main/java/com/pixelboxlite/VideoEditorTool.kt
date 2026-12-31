@@ -415,6 +415,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             trimStart = 0f
             trimEnd = 1f
             playheadMs = 0L
+            projectPlayheadMs = clips.take(selected).sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }
             status = "${clips.size} clip(s) en la línea de tiempo"
         }
     }
