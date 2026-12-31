@@ -10,6 +10,8 @@ import android.text.Spanned
 import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.BackgroundColorSpan
+import android.text.style.StyleSpan
+import android.graphics.Typeface
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -126,6 +128,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var textPositionX by remember { mutableFloatStateOf(0f) }
     var textPositionY by remember { mutableFloatStateOf(-0.75f) }
     var textBackground by remember { mutableStateOf(false) }
+    var textBold by remember { mutableStateOf(false) }
+    var textItalic by remember { mutableStateOf(false) }
     var brightness by remember { mutableFloatStateOf(0f) }
     var contrast by remember { mutableFloatStateOf(1f) }
     var saturation by remember { mutableFloatStateOf(1f) }
@@ -255,6 +259,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             styledText.setSpan(AbsoluteSizeSpan(textSize.toInt(), true), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                             styledText.setSpan(ForegroundColorSpan(overlayColor), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                             if (textBackground) styledText.setSpan(BackgroundColorSpan(android.graphics.Color.argb(190, 0, 0, 0)), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            if (textBold || textItalic) styledText.setSpan(StyleSpan(if (textBold && textItalic) Typeface.BOLD_ITALIC else if (textBold) Typeface.BOLD else Typeface.ITALIC), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                             overlays.add(TextOverlay.createStaticTextOverlay(styledText, StaticOverlaySettings.Builder().setAlphaScale(textAlpha).setBackgroundFrameAnchor(textPositionX, textPositionY).setOverlayFrameAnchor(0f, 0f).build()))
                         }
                         imageOverlayUri?.let { imageUri ->
@@ -389,6 +394,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("textPositionX", textPositionX.toDouble())
             root.put("textPositionY", textPositionY.toDouble())
             root.put("textBackground", textBackground)
+            root.put("textBold", textBold)
+            root.put("textItalic", textItalic)
             root.put("musicGain", musicGain.toDouble())
             root.put("originalAudioGain", originalAudioGain.toDouble())
             root.put("musicFadeInMs", musicFadeInMs.toDouble())
@@ -462,6 +469,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     textPositionX = root.optDouble("textPositionX", 0.0).toFloat().coerceIn(-1f, 1f)
                     textPositionY = root.optDouble("textPositionY", -0.75).toFloat().coerceIn(-1f, 1f)
                     textBackground = root.optBoolean("textBackground", false)
+                    textBold = root.optBoolean("textBold", false)
+                    textItalic = root.optBoolean("textItalic", false)
                     musicGain = root.optDouble("musicGain", 0.8).toFloat().coerceIn(0f, 1f)
                     originalAudioGain = root.optDouble("originalAudioGain", 1.0).toFloat().coerceIn(0f, 1f)
                     musicFadeInMs = root.optDouble("musicFadeInMs", 0.0).toFloat().coerceIn(0f, 10000f)
@@ -532,6 +541,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             text = overlayText,
                             color = Color(overlayColor),
                             fontSize = (textSize * 0.45f).sp,
+                            fontWeight = if (textBold) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
+                            fontStyle = if (textItalic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
                             modifier = Modifier.align(Alignment.Center).offset(x = (textPositionX * 35f).dp, y = (-textPositionY * 35f).dp).background(if (textBackground) Color(0xBB000000) else Color.Transparent, RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 2.dp).alpha(textAlpha)
                         )
                     }
@@ -745,6 +756,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     OutlinedTextField(value = overlayText, onValueChange = { overlayText = it }, label = { Text("Contenido del texto") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Text("Color del texto", color = Color.LightGray, fontSize = 10.sp)
                     FilterChip(selected = textBackground, onClick = { textBackground = !textBackground }, label = { Text("Fondo oscuro") })
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(selected = textBold, onClick = { textBold = !textBold }, label = { Text("Negrita") })
+                        FilterChip(selected = textItalic, onClick = { textItalic = !textItalic }, label = { Text("Cursiva") })
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                         listOf(android.graphics.Color.WHITE, android.graphics.Color.BLACK, android.graphics.Color.YELLOW, android.graphics.Color.RED, android.graphics.Color.CYAN).forEach { colorValue ->
                             Surface(color = Color(colorValue), shape = RoundedCornerShape(50), modifier = Modifier.size(30.dp).clickable { overlayColor = colorValue }, border = if (overlayColor == colorValue) androidx.compose.foundation.BorderStroke(3.dp, accent) else null) {}
