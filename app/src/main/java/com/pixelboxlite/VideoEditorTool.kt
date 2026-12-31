@@ -88,7 +88,18 @@ import java.util.Locale
 
 private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs, val audioGain: Float = 1f, val audioMuted: Boolean = false, val brightness: Float = 0f, val contrast: Float = 1f, val saturation: Float = 1f, val rotation: Int = 0, val cropH: Float = 0f, val cropV: Float = 0f, val zoom: Float = 1f, val fadeInMs: Float = 0f, val fadeOutMs: Float = 0f, val trimStart: Float = 0f, val trimEnd: Float = 1f, val audioFadeInMs: Float = 0f, val audioFadeOutMs: Float = 0f) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
 private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long, val gain: Float = 0.8f, val muted: Boolean = false, val trimStartMs: Long = 0L, val trimEndMs: Long = durationMs, val fadeInMs: Float = 0f, val fadeOutMs: Float = 0f, val timelineStartMs: Long = 0L)
-private data class EditorSnapshot(val clips: List<VideoClip>, val audioTracks: List<AudioTrackClip>, val maskPoints: List<Offset>, val maskKeyframes: List<MaskKeyframe>, val overlayKeyframes: List<OverlayKeyframe>, val maskEnabled: Boolean, val maskShape: String, val maskOpacity: Float)
+private data class EditorSnapshot(
+    val clips: List<VideoClip>, val audioTracks: List<AudioTrackClip>,
+    val maskPoints: List<Offset>, val maskKeyframes: List<MaskKeyframe>, val overlayKeyframes: List<OverlayKeyframe>,
+    val maskEnabled: Boolean, val maskShape: String, val maskOpacity: Float,
+    val overlayText: String, val overlayColor: Int, val textSize: Float, val textAlpha: Float,
+    val textPositionX: Float, val textPositionY: Float, val textBold: Boolean, val textItalic: Boolean,
+    val textBackground: Boolean, val textAlignment: String, val textFontFamily: String, val textRotation: Float,
+    val imageOverlayUri: Uri?, val imageOverlayScale: Float, val imageOverlayAlpha: Float,
+    val imageOverlayX: Float, val imageOverlayY: Float, val imageOverlayRotation: Float,
+    val outputRatio: String, val outputHeight: Int, val musicGain: Float,
+    val musicFadeInMs: Float, val musicFadeOutMs: Float, val originalAudioGain: Float
+)
 internal data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
 internal data class OverlayKeyframe(val timeMs: Long, val textX: Float, val textY: Float, val textSize: Float, val textAlpha: Float, val imageX: Float, val imageY: Float, val imageScale: Float, val imageAlpha: Float, val textRotation: Float = 0f, val imageRotation: Float = 0f)
 
