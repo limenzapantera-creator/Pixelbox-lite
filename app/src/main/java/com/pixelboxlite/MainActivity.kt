@@ -154,6 +154,13 @@ private fun PixelboxApp() {
                     onPalette = { palette = it; prefs.edit().putString("palette", it).apply() },
                     favorites = favorites.toList(),
                     onImportFavorites = { favorites.clear(); favorites.addAll(it); prefs.edit().putStringSet("favorites", it.toSet()).apply() },
+                    onClearData = {
+                        favorites.clear()
+                        prefs.edit().clear().apply()
+                        context.getSharedPreferences("pixelbox_files", 0).edit().clear().apply()
+                        fontScale = 1f
+                        palette = "soft"
+                    },
                     onBack = { settingsOpen = false }
                 )
             } else {
@@ -1289,11 +1296,13 @@ private fun SettingsPage(
     onPalette: (String) -> Unit,
     favorites: List<String>,
     onImportFavorites: (List<String>) -> Unit,
+    onClearData: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
     var message by remember { mutableStateOf("") }
     var customHex by remember { mutableStateOf("#B8756E") }
+    var confirmClear by remember { mutableStateOf(false) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
             try {
@@ -1359,5 +1368,23 @@ private fun SettingsPage(
         Text("Herramientas registradas: ${catalog.size}", color = Ink, fontSize = 13.sp)
         Text("Favoritos guardados: ${favorites.size}", color = Ink, fontSize = 13.sp)
         Text("Pixelbox Lite procesa las herramientas compatibles en el dispositivo. No necesita una cuenta.", color = Color.Gray, fontSize = 12.sp)
+        Divider()
+        OutlinedButton(onClick = { confirmClear = true }) { Text("Borrar configuración y favoritos") }
+        Text("Los documentos que guardaste fuera de la aplicación no se borran.", color = Color.Gray, fontSize = 12.sp)
+    }
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("Borrar datos de Pixelbox Lite") },
+            text = { Text("Se borrarán favoritos, ajustes y el acceso guardado a la carpeta. Los archivos que guardaste fuera de la app permanecerán intactos.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onClearData()
+                    confirmClear = false
+                    message = "Configuración y favoritos borrados."
+                }) { Text("Borrar") }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancelar") } }
+        )
     }
 }
