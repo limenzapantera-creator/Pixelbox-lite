@@ -228,6 +228,16 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "momentum" -> MomentumTool()
             "wave" -> WaveTool()
             "heat" -> SpecificHeatTool()
+            "kinetic" -> KineticEnergyTool()
+            "potential" -> PotentialEnergyTool()
+            "hooke" -> HookeTool()
+            "buoyancy" -> BuoyancyTool()
+            "pressure" -> PressureTool()
+            "electricpower" -> ElectricPowerTool()
+            "resistors" -> ResistorsTool()
+            "lens" -> LensTool()
+            "magnification" -> MagnificationTool()
+            "halflife" -> HalfLifeTool()
             "pomodoro" -> PomodoroTool()
             "unicode" -> UnicodeTool()
             "querybuilder" -> QueryBuilderTool()
@@ -1560,6 +1570,16 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "kinetic" to listOf("10001", "11011", "10101", "11011", "10001"),
+    "potential" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "hooke" to listOf("10001", "11011", "10101", "11011", "10001"),
+    "buoyancy" to listOf("00100", "01110", "10101", "11111", "00100"),
+    "pressure" to listOf("11111", "10001", "10001", "10001", "11111"),
+    "electricpower" to listOf("00100", "01110", "11111", "01110", "00100"),
+    "resistors" to listOf("11111", "10101", "11111", "10101", "11111"),
+    "lens" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "magnification" to listOf("10001", "11011", "11111", "11011", "10001"),
+    "halflife" to listOf("11111", "10001", "10101", "10001", "11111"),
     "regexreplace" to listOf("11111", "10001", "10111", "10001", "11111"),
     "htmlescape" to listOf("11111", "00000", "00001", "01000", "11111"),
     "jsonstring" to listOf("11111", "00000", "00001", "01001", "11111"),
