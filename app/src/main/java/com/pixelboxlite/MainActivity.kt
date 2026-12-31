@@ -204,6 +204,12 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "units" -> UnitConverterTool()
             "text" -> TextAnalyzerTool()
             "base" -> BaseConverterTool()
+            "calc" -> ScientificCalculatorTool()
+            "json" -> JsonFormatterTool()
+            "color" -> ColorTool()
+            "hash" -> HashTool()
+            "base64" -> Base64Tool()
+            "url" -> UrlTool()
             else -> {
                 Text("Este módulo todavía no está implementado.", color = Ink)
                 Spacer(Modifier.height(8.dp))
