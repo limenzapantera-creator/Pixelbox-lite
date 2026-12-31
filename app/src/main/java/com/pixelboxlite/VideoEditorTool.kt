@@ -695,9 +695,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         modifier = Modifier.width((clip.segmentDurationMs / 2500f).coerceIn(76f, 210f).dp).height(55.dp).clickable {
                             selected = index
                             speed = clip.speed
+                            loadClipAdjustments(clip)
                             player.setMediaItem(previewMediaItem(clip)); player.prepare(); player.setPlaybackSpeed(clip.speed)
                             trimStart = 0f; trimEnd = 1f
-                            playheadMs = 0L; maskPoints = emptyList(); maskKeyframes = emptyList()
+                            playheadMs = 0L
                         }
                     ) {
                         Box(Modifier.fillMaxSize()) {
