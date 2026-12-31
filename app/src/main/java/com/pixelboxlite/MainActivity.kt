@@ -6,6 +6,12 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -77,7 +83,7 @@ private val catalog = listOf(
     Tool("html", "Editor HTML/CSS/JS", "Desarrollo", "HT", false),
     Tool("files", "Explorador de archivos", "Archivos", "FM", false),
     Tool("pdf", "Visor PDF", "Archivos", "PDF", true),
-    Tool("image", "Editor de imágenes", "Imágenes", "IMG", false),
+    Tool("image", "Editor de imágenes", "Imágenes", "IMG", true),
     Tool("layers", "Editor por capas", "Imágenes", "LY", false),
     Tool("svg", "Herramientas SVG", "Imágenes", "SVG", false),
     Tool("audio", "Herramientas de audio", "Audio y vídeo", "AU", false),
@@ -241,6 +247,7 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "pdf" -> PdfViewerTool()
             "qr" -> QrGeneratorTool()
             "network" -> NetworkDiagnosticTool()
+            "image" -> ImageEditorTool()
             else -> {
                 Text("Este módulo todavía no está implementado.", color = Ink)
                 Spacer(Modifier.height(8.dp))
@@ -998,4 +1005,75 @@ private fun readNetworkDetails(context: Context): List<String> {
         "Conexión medida: " + if (manager.isActiveNetworkMetered) "sí" else "no",
         "Red restringida: " + if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)) "no" else "sí"
     )
+}
+
+
+@Composable
+private fun ImageEditorTool() {
+    val context = LocalContext.current
+    var image by remember { mutableStateOf<Bitmap?>(null) }
+    var original by remember { mutableStateOf<Bitmap?>(null) }
+    var status by remember { mutableStateOf("Selecciona una imagen para editarla.") }
+    val openPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                var sample = 1
+                while (bounds.outWidth / sample > 1800 || bounds.outHeight / sample > 1800) sample *= 2
+                val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                    ?: error("No se pudo leer la imagen.")
+                image = decoded
+                original = decoded
+                status = "Imagen cargada: ${decoded.width} × ${decoded.height}"
+            } catch (e: Exception) {
+                status = "Error al abrir la imagen: " + (e.message ?: "formato no compatible")
+            }
+        }
+    }
+    val savePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        val current = image
+        if (uri != null && current != null) {
+            status = try {
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    if (!current.compress(Bitmap.CompressFormat.PNG, 100, stream)) error("No se pudo exportar.")
+                } ?: error("No se pudo crear el archivo.")
+                "Imagen PNG guardada."
+            } catch (e: Exception) { "Error al guardar: " + (e.message ?: "desconocido") }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { openPicker.launch(arrayOf("image/*")) }) { Text("Abrir imagen") }
+        if (image != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = {
+                    image = image?.let { source ->
+                        val matrix = Matrix().apply { postRotate(90f) }
+                        Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
+                    }
+                }) { Text("Girar 90°") }
+                OutlinedButton(onClick = {
+                    image = image?.let { source ->
+                        val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+                        val paint = Paint().apply {
+                            colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+                        }
+                        Canvas(output).drawBitmap(source, 0f, 0f, paint)
+                        output
+                    }
+                }) { Text("Blanco y negro") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { image = original }) { Text("Restaurar") }
+                Button(onClick = { savePicker.launch("Pixelbox-imagen.png") }) { Text("Guardar PNG") }
+            }
+            image?.let { current ->
+                Image(current.asImageBitmap(), contentDescription = "Vista previa de imagen",
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp))
+                Text("${current.width} × ${current.height} px", color = Color.Gray, fontSize = 12.sp)
+            }
+        }
+        Text(status, color = Color.Gray, fontSize = 12.sp)
+    }
 }
