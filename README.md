@@ -1,32 +1,41 @@
 # Pixelbox Lite
 
-Aplicación Android nativa desarrollada con Kotlin y Jetpack Compose. No usa WebView ni requiere cuenta.
+Aplicación Android nativa en Kotlin + Jetpack Compose. No es una web empaquetada, no utiliza WebView para su interfaz y no requiere cuenta.
 
-## Estado del desarrollo
+## Funciones implementadas
 
-La aplicación ya tiene navegación por categorías, búsqueda y favoritos persistentes en el dispositivo. Las herramientas funcionales se ejecutan localmente y no envían el contenido a servidores.
-
-### Herramientas implementadas
+Todas estas herramientas se procesan localmente:
 
 - Cronómetro con inicio, pausa y reinicio.
-- Conversor de longitud, masa, temperatura y volumen.
+- Conversor de longitud, área, masa, temperatura, volumen, velocidad y tiempo.
 - Analizador de texto: caracteres, palabras, líneas y oraciones.
-- Conversor numérico entre bases 2, 8, 10 y 16.
-- Calculadora con operaciones, paréntesis, potencias, trigonometría en grados, raíz cuadrada y logaritmos.
+- Conversor entre bases numéricas 2, 8, 10 y 16.
+- Calculadora con paréntesis, potencias, trigonometría en grados, raíz cuadrada, logaritmos, pi y e.
 - Formateador y validador JSON.
 - Inspector de color HEX, RGB y HSL.
-- Huella SHA-256 de texto.
+- Huella SHA-256 para texto y archivos.
 - Codificador y decodificador Base64.
-- Codificador y decodificador de componentes URL.
+- Codificador y decodificador URL.
+- Bloc de notas con guardado mediante el selector de documentos de Android.
+- Visor PDF sin conexión con navegación por páginas.
+- Generador de códigos QR sin conexión.
 
-Las herramientas que todavía no tienen implementación real se mantienen identificadas como pendientes y no se presentan como terminadas.
+La aplicación incluye búsqueda, categorías y favoritos persistentes. Los módulos todavía no implementados no se anuncian como funcionales.
 
-## Construcción
+## Arquitectura y compatibilidad
 
-- Android nativo: Kotlin + Jetpack Compose.
-- JDK 17.
-- Android SDK 35.
+- Kotlin + Jetpack Compose.
 - Min SDK 23.
-- Compilación de depuración: `gradle :app:assembleDebug`.
+- Android SDK 35 / JDK 17.
+- Sin registro ni envío de documentos a servidores.
+- Acceso a archivos mediante selectores del sistema, solicitando acceso solo cuando se utiliza la función.
+- GitHub Actions manual para evitar compilar APK en cada commit de desarrollo.
 
-El flujo de GitHub Actions está configurado para ejecución manual durante el desarrollo. No se generan APK automáticamente con cada cambio.
+## Compilar y probar
+
+```bash
+gradle :app:testDebugUnitTest
+gradle :app:assembleDebug
+```
+
+El APK final se generará cuando termine el desarrollo y se hayan revisado las pruebas y la compilación.
