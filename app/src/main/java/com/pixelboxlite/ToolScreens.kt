@@ -7242,7 +7242,7 @@ internal fun CssMinifyTool() {
     var input by remember { mutableStateOf(".card {\n  padding: 12px;\n  color: #333;\n}") }
     val output = remember(input) {
         input.replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "")
-            .replace(Regex("\\s*([{}:;,])\\s*"), "\\$1")
+            .replace(Regex("\\s*([{}:;,])\\s*")) { it.groupValues[1] }
             .replace(Regex("\\s+"), " ")
             .trim()
     }
