@@ -138,6 +138,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var textBold by remember { mutableStateOf(false) }
     var textItalic by remember { mutableStateOf(false) }
     var textAlignment by remember { mutableStateOf("Centro") }
+    var textFontFamily by remember { mutableStateOf("sans-serif") }
     var brightness by remember { mutableFloatStateOf(0f) }
     var contrast by remember { mutableFloatStateOf(1f) }
     var saturation by remember { mutableFloatStateOf(1f) }
@@ -287,7 +288,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             videoEffects.add(HslAdjustment.Builder().adjustSaturation(((video.saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
                         }
                         val overlays = mutableListOf<TextureOverlay>()
-                        if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, overlayKeyframes, video.speed))
+                        if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, textFontFamily, overlayKeyframes, video.speed))
                         if (maskEnabled && maskKeyframes.isNotEmpty()) overlays.add(AnimatedMaskOutlineOverlay(maskKeyframes, video.speed))
                         loadedOverlayBitmap?.let { bitmap -> overlays.add(AnimatedBitmapOverlay(bitmap, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, overlayKeyframes, video.speed)) }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
@@ -424,6 +425,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("textBold", textBold)
             root.put("textItalic", textItalic)
             root.put("textAlignment", textAlignment)
+            root.put("textFontFamily", textFontFamily)
             root.put("musicGain", musicGain.toDouble())
             root.put("originalAudioGain", originalAudioGain.toDouble())
             root.put("musicFadeInMs", musicFadeInMs.toDouble())
@@ -525,6 +527,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     textBold = root.optBoolean("textBold", false)
                     textItalic = root.optBoolean("textItalic", false)
                     textAlignment = root.optString("textAlignment", "Centro").takeIf { it == "Izquierda" || it == "Centro" || it == "Derecha" } ?: "Centro"
+                    textFontFamily = root.optString("textFontFamily", "sans-serif").takeIf { it in listOf("sans-serif", "serif", "monospace", "cursive") } ?: "sans-serif"
                     musicGain = root.optDouble("musicGain", 0.8).toFloat().coerceIn(0f, 1f)
                     originalAudioGain = root.optDouble("originalAudioGain", 1.0).toFloat().coerceIn(0f, 1f)
                     musicFadeInMs = root.optDouble("musicFadeInMs", 0.0).toFloat().coerceIn(0f, 10000f)
@@ -638,6 +641,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             fontSize = (textSize * 0.45f).sp,
                             fontWeight = if (textBold) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
                             fontStyle = if (textItalic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
+                            fontFamily = when (textFontFamily) { "serif" -> androidx.compose.ui.text.font.FontFamily.Serif; "monospace" -> androidx.compose.ui.text.font.FontFamily.Monospace; "cursive" -> androidx.compose.ui.text.font.FontFamily.Cursive; else -> androidx.compose.ui.text.font.FontFamily.SansSerif },
                             textAlign = when (textAlignment) { "Izquierda" -> androidx.compose.ui.text.style.TextAlign.Start; "Derecha" -> androidx.compose.ui.text.style.TextAlign.End; else -> androidx.compose.ui.text.style.TextAlign.Center },
                             modifier = Modifier.align(Alignment.Center).offset(x = (textPositionX * 35f).dp, y = (-textPositionY * 35f).dp).background(if (textBackground) Color(0xBB000000) else Color.Transparent, RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 2.dp).alpha(textAlpha)
                         )
@@ -869,6 +873,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     OutlinedTextField(value = overlayText, onValueChange = { overlayText = it }, label = { Text("Contenido del texto") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Text("Color del texto", color = Color.LightGray, fontSize = 10.sp)
                     FilterChip(selected = textBackground, onClick = { textBackground = !textBackground }, label = { Text("Fondo oscuro") })
+                    Text("Tipografía", color = Color.LightGray, fontSize = 10.sp)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf("sans-serif" to "Simple", "serif" to "Serif", "monospace" to "Mono", "cursive" to "Manuscrita").forEach { (font, label) ->
+                            FilterChip(selected = textFontFamily == font, onClick = { textFontFamily = font }, label = { Text(label) })
+                        }
+                    }
                     Text("Alineación", color = Color.LightGray, fontSize = 10.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("Izquierda", "Centro", "Derecha").forEach { alignment ->
@@ -1083,6 +1093,7 @@ private class AnimatedTextCanvasOverlay(
     private val bold: Boolean,
     private val italic: Boolean,
     private val alignment: String,
+    private val fontFamily: String,
     private val keyframes: List<OverlayKeyframe>,
     private val timeScale: Float
 ) : CanvasOverlay(true) {
@@ -1093,7 +1104,7 @@ private class AnimatedTextCanvasOverlay(
             this.color = color
             this.alpha = (((key?.textAlpha ?: alpha).coerceIn(0f, 1f)) * 255f).toInt()
             textSize = (scale * canvas.width / 720f).coerceAtLeast(12f)
-            typeface = android.graphics.Typeface.create("sans-serif", if (bold && italic) android.graphics.Typeface.BOLD_ITALIC else if (bold) android.graphics.Typeface.BOLD else if (italic) android.graphics.Typeface.ITALIC else android.graphics.Typeface.NORMAL)
+            typeface = android.graphics.Typeface.create(fontFamily, if (bold && italic) android.graphics.Typeface.BOLD_ITALIC else if (bold) android.graphics.Typeface.BOLD else if (italic) android.graphics.Typeface.ITALIC else android.graphics.Typeface.NORMAL)
             textAlign = when (alignment) { "Izquierda" -> android.graphics.Paint.Align.LEFT; "Derecha" -> android.graphics.Paint.Align.RIGHT; else -> android.graphics.Paint.Align.CENTER }
         }
         val px = ((((key?.textX ?: x) + 1f) / 2f) * canvas.width).coerceIn(0f, canvas.width.toFloat())
