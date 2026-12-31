@@ -104,7 +104,9 @@ internal val catalog = listOf(
     Tool("reverse", "Invertir texto", "Texto", "↶", true),
     Tool("wordfreq", "Frecuencia de palabras", "Texto", "W", true),
     Tool("base", "Conversor de bases", "Matemáticas", "010", true),
-    Tool("calc", "Calculadora científica", "Matemáticas", "∑", true),
+    Tool("calc", "Calculadora científica", "Special", "∑", true),
+    Tool("audioeditor", "Editor de audio", "Special", "AU+", true),
+    Tool("translator", "Traductor", "Special", "TR", true),
     Tool("percent", "Calculadora de porcentajes", "Matemáticas", "%", true),
     Tool("ratio", "Simplificador de razones", "Matemáticas", "a:b", true),
     Tool("roman", "Números romanos", "Matemáticas", "IV", true),
@@ -440,7 +442,11 @@ private fun PixelboxApp() {
     )) {
         Surface(Modifier.fillMaxSize(), color = Page) {
             if (opened != null) {
-                ToolPage(tool = opened!!, onBack = { opened = null })
+                when (opened!!.id) {
+                    "audioeditor" -> AudioEditorScreen(onBack = { opened = null })
+                    "translator" -> TranslatorScreen(onBack = { opened = null })
+                    else -> ToolPage(tool = opened!!, onBack = { opened = null })
+                }
             } else if (settingsOpen) {
                 SettingsPage(
                     fontScale = fontScale,
