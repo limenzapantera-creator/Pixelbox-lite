@@ -1580,6 +1580,16 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "macformat" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "ipv4binary" to listOf("10001", "11011", "10101", "11011", "10001"),
+    "ipv4hex" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "ipclass" to listOf("11111", "10001", "10001", "10001", "11111"),
+    "wildcard" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "iprange" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "urlparts" to listOf("10001", "11011", "00100", "11011", "10001"),
+    "portrange" to listOf("11111", "10001", "10111", "10001", "11111"),
+    "bandwidth" to listOf("10001", "11011", "11111", "11011", "10001"),
+    "urlcodec" to listOf("11111", "10001", "11111", "10001", "11111"),
     "sortlines" to listOf("11111", "00000", "00001", "11001", "11111"),
     "reverselines" to listOf("10001", "01010", "00100", "01010", "10001"),
     "removeblank" to listOf("11111", "00000", "00001", "11010", "11111"),
@@ -5405,7 +5415,7 @@ private fun parseIpv4Long(text: String): Long? {
     val parts = text.trim().split(".")
     if (parts.size != 4) return null
     val numbers = parts.map { it.toIntOrNull() }
-    if (numbers.any { it == null || it !in 0..255 }) return null
+    if (numbers.any { part -> part == null || part < 0 || part > 255 }) return null
     return numbers.fold(0L) { acc, part -> (acc shl 8) or part!!.toLong() }
 }
 
