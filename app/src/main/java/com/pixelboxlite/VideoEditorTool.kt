@@ -447,7 +447,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             trimEnd = 1f
             playheadMs = 0L
             projectPlayheadMs = clips.take(selected).sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }
-            status = "${imported.size} clip(s) añadidos" + if (skipped > 0) "; $skipped archivo(s) omitido(s)" else " a la línea de tiempo"
+            status = "${imported.size} clip(s) añadidos a la línea de tiempo" + if (skipped > 0) "; $skipped archivo(s) omitido(s)" else ""
         } else if (skipped > 0) status = "No se pudieron leer los archivos seleccionados"
     }
 
