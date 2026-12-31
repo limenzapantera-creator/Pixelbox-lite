@@ -528,7 +528,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                     status = "Vídeo exportado correctamente"
                 } catch (e: Exception) {
-                    status = "Error al exportar: ${e.message ?: "formato no compatible"}"
+                    status = if (exportCancelled) "Exportación cancelada" else "Error al exportar: ${e.message ?: "formato no compatible"}"
                 } finally {
                     tempFile?.let { runCatching { it.delete() } }
                     activeTransformer = null
