@@ -6515,6 +6515,7 @@ internal fun TimeZoneTool() {
     val output = remember(seconds, zone) {
         try {
             val value = seconds ?: error("Timestamp no válido.")
+            require(value <= Long.MAX_VALUE / 1000L && value >= Long.MIN_VALUE / 1000L) { "Timestamp fuera de rango." }
             val tz = TimeZone.getTimeZone(zone.trim())
             require(zone.trim().isNotEmpty() && (tz.id == zone.trim() || zone.trim() == "GMT")) { "Zona horaria no reconocida." }
             SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US).apply { timeZone = tz }.format(Date(value * 1000L))
@@ -6568,7 +6569,7 @@ internal fun WorkDaysCountTool() {
     val first = remember(start) { parseIsoDate(start) }
     val last = remember(end) { parseIsoDate(end) }
     val count = remember(first, last) {
-        if (first == null || last == null || last.before(first)) null
+        if (first == null || last == null || last.before(first) || (last.time - first.time) / 86_400_000L > 100_000L) null
         else {
             val cal = Calendar.getInstance().apply { time = first }
             var total = 0
