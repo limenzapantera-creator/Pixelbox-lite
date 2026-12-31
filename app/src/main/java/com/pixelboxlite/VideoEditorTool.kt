@@ -44,6 +44,10 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.Effects
+import androidx.media3.effect.Brightness
+import androidx.media3.effect.Contrast
+import androidx.media3.effect.HslAdjustment
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -153,7 +157,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                     .build()
                             )
                         }
-                        EditedMediaItem.Builder(mediaBuilder.build()).build()
+                        val videoEffects = mutableListOf<androidx.media3.common.Effect>()
+                        if (brightness != 0f) videoEffects.add(Brightness(brightness.coerceIn(-1f, 1f)))
+                        if (contrast != 1f) videoEffects.add(Contrast((contrast - 1f).coerceIn(-1f, 1f)))
+                        if (saturation != 1f) {
+                            videoEffects.add(HslAdjustment.Builder().adjustSaturation(((saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
+                        }
+                        val effects = Effects(emptyList(), videoEffects)
+                        EditedMediaItem.Builder(mediaBuilder.build()).setEffects(effects).build()
                     }
                     val sequences = mutableListOf(EditedMediaItemSequence.withAudioAndVideoFrom(videoItems))
                     audioTracks.firstOrNull()?.let { audio ->
@@ -453,7 +464,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Slider(value = contrast, onValueChange = { contrast = it }, valueRange = 0f..2f)
                     Text("Saturación: ${String.format(Locale.US, "%.1f", saturation)}", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..2f)
-                    Text("Ajustes de interfaz; falta aplicarlos al render de exportación.", color = Color(0xFFFFD18A), fontSize = 10.sp)
+                    Text("Estos ajustes se aplican al render final al exportar.", color = Color(0xFFFFD18A), fontSize = 10.sp)
                 }
                 "Velocidad" -> {
                     Text("Velocidad de reproducción", color = Color.White, fontSize = 12.sp)
