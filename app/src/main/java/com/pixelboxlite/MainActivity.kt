@@ -28,6 +28,9 @@ import android.util.Xml
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.UUID
+import java.text.Normalizer
 import java.io.StringReader
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -117,6 +120,14 @@ private val catalog = listOf(
     Tool("datediff", "Días entre fechas", "Productividad", "D", true),
     Tool("timestamp", "Conversor Unix", "Desarrollo", "TS", true),
     Tool("transfer", "Tiempo de transferencia", "Redes", "MB", true),
+    Tool("uuid", "Generador UUID", "Desarrollo", "ID", true),
+    Tool("random", "Número aleatorio", "Matemáticas", "RND", true),
+    Tool("slug", "Generador de slug", "Texto", "SL", true),
+    Tool("textsort", "Ordenador de líneas", "Texto", "AZ", true),
+    Tool("regex", "Probador de expresiones regulares", "Desarrollo", ".*", true),
+    Tool("contrast", "Comprobador de contraste", "Diseño", "WC", true),
+    Tool("jsonminify", "Minificador JSON", "Desarrollo", "J", true),
+    Tool("password", "Generador de contraseñas", "Seguridad", "KEY", true),
     Tool("stats", "Estadística descriptiva", "Matemáticas", "μ", true),
     Tool("vector", "Calculadora de vectores 3D", "Matemáticas", "V", true),
     Tool("matrix", "Matrices 2×2", "Matemáticas", "M", true),
@@ -325,6 +336,14 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "datediff" -> DateDifferenceTool()
             "timestamp" -> TimestampTool()
             "transfer" -> TransferTimeTool()
+            "uuid" -> UuidTool()
+            "random" -> RandomNumberTool()
+            "slug" -> SlugTool()
+            "textsort" -> TextSortTool()
+            "regex" -> RegexTool()
+            "contrast" -> ContrastTool()
+            "jsonminify" -> JsonMinifyTool()
+            "password" -> PasswordTool()
             "stats" -> StatisticsTool()
             "vector" -> VectorTool()
             "matrix" -> MatrixTool()
@@ -2101,5 +2120,177 @@ private fun TransferTimeTool() {
             Text("Tiempo teórico: ${formatNumber(seconds)} segundos", color = Ink, fontSize = 19.sp)
             Text("No incluye latencia ni pérdidas de red.", color = Color.Gray, fontSize = 12.sp)
         } else Text("Introduce valores válidos.", color = Color.Gray)
+    }
+}
+
+
+@Composable
+private fun UuidTool() {
+    var value by remember { mutableStateOf(UUID.randomUUID().toString()) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Identificador único universal (UUID v4)", color = Color.Gray, fontSize = 12.sp)
+        Text(value, color = Ink, fontSize = 17.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { value = UUID.randomUUID().toString() }) { Text("Generar otro") }
+            OutlinedButton(onClick = { CopyTextButton(value) }) { Text("Copiar") }
+        }
+    }
+}
+
+@Composable
+private fun RandomNumberTool() {
+    var minimum by remember { mutableStateOf("1") }
+    var maximum by remember { mutableStateOf("100") }
+    var result by remember { mutableStateOf<Long?>(null) }
+    val min = minimum.toLongOrNull()
+    val max = maximum.toLongOrNull()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(minimum, { minimum = it; result = null }, Modifier.fillMaxWidth(), label = { Text("Mínimo") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(maximum, { maximum = it; result = null }, Modifier.fillMaxWidth(), label = { Text("Máximo") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Button(onClick = {
+            if (min != null && max != null && max >= min && max - min < Int.MAX_VALUE) {
+                result = min + SecureRandom().nextInt((max - min + 1).toInt())
+            }
+        }, enabled = min != null && max != null && max >= min && max - min < Int.MAX_VALUE) { Text("Generar") }
+        result?.let { Text("Resultado: $it", color = Ink, fontSize = 23.sp) }
+    }
+}
+
+@Composable
+private fun SlugTool() {
+    var input by remember { mutableStateOf("") }
+    val slug = remember(input) {
+        Normalizer.normalize(input.lowercase(), Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .replace(Regex("[^a-z0-9]+"), "-")
+            .trim('-')
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto original") }, minLines = 3)
+        Text("Slug", color = Color.Gray, fontSize = 12.sp)
+        Text(slug, color = Ink, fontSize = 17.sp)
+        if (slug.isNotEmpty()) CopyTextButton(slug)
+    }
+}
+
+@Composable
+private fun TextSortTool() {
+    var input by remember { mutableStateOf("") }
+    var descending by remember { mutableStateOf(false) }
+    var unique by remember { mutableStateOf(false) }
+    val lines = remember(input, descending, unique) {
+        val list = input.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val prepared = if (unique) list.distinct() else list
+        if (descending) prepared.sortedDescending() else prepared.sorted()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Una entrada por línea") }, minLines = 5)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(descending, { descending = it }); Text("Z → A", color = Ink)
+            Spacer(Modifier.width(12.dp))
+            Checkbox(unique, { unique = it }); Text("Quitar duplicados", color = Ink, fontSize = 12.sp)
+        }
+        Text(lines.joinToString("\n"), color = Ink)
+        if (lines.isNotEmpty()) CopyTextButton(lines.joinToString("\n"))
+    }
+}
+
+@Composable
+private fun RegexTool() {
+    var pattern by remember { mutableStateOf("[A-Z]+") }
+    var input by remember { mutableStateOf("ABC 123 DEF") }
+    val matches = remember(pattern, input) {
+        try { Regex(pattern).findAll(input).take(100).map { it.value }.toList() to "" }
+        catch (e: Exception) { emptyList<String>() to (e.message ?: "Patrón inválido") }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(pattern, { pattern = it }, Modifier.fillMaxWidth(), label = { Text("Expresión regular") }, singleLine = true)
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto de prueba") }, minLines = 3)
+        if (matches.second.isNotEmpty()) Text("Error: ${matches.second}", color = Color(0xFFB04D45))
+        else {
+            Text("Coincidencias: ${matches.first.size}", color = Ink, fontWeight = FontWeight.SemiBold)
+            Text(matches.first.joinToString("\n").ifEmpty { "Sin coincidencias." }, color = Ink)
+        }
+    }
+}
+
+@Composable
+private fun ContrastTool() {
+    var foreground by remember { mutableStateOf("#34383E") }
+    var background by remember { mutableStateOf("#FFFFFF") }
+    val ratio = remember(foreground, background) {
+        try {
+            fun luminance(hex: String): Double {
+                val color = AndroidColor.parseColor(hex)
+                val channels = listOf((color shr 16 and 255), (color shr 8 and 255), (color and 255)).map { channel ->
+                    val value = channel / 255.0
+                    if (value <= .04045) value / 12.92 else ((value + .055) / 1.055).pow(2.4)
+                }
+                return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2]
+            }
+            val a = luminance(foreground); val b = luminance(background)
+            val high = maxOf(a, b); val low = minOf(a, b)
+            (high + .05) / (low + .05)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(foreground, { foreground = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color de texto HEX") })
+        OutlinedTextField(background, { background = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color de fondo HEX") })
+        Text(ratio?.let { "Contraste: ${String.format(Locale.US, "%.2f:1", it)}" } ?: "Uno de los colores no es válido.", color = Ink, fontSize = 19.sp)
+        ratio?.let {
+            Text(if (it >= 7.0) "Cumple AAA para texto normal." else if (it >= 4.5) "Cumple AA para texto normal." else "No alcanza AA para texto normal.", color = Ink)
+        }
+    }
+}
+
+@Composable
+private fun JsonMinifyTool() {
+    var source by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(source, { source = it }, Modifier.fillMaxWidth(), label = { Text("JSON") }, minLines = 5)
+        Button(onClick = {
+            try {
+                val trimmed = source.trim()
+                result = when {
+                    trimmed.startsWith("{") -> org.json.JSONObject(trimmed).toString()
+                    trimmed.startsWith("[") -> org.json.JSONArray(trimmed).toString()
+                    else -> error("El JSON debe comenzar con { o [")
+                }
+                error = ""
+            } catch (e: Exception) { result = ""; error = e.message ?: "JSON inválido" }
+        }, enabled = source.isNotBlank()) { Text("Minificar") }
+        if (error.isNotEmpty()) Text(error, color = Color(0xFFB04D45))
+        if (result.isNotEmpty()) { Text(result, color = Ink, fontSize = 12.sp); CopyTextButton(result) }
+    }
+}
+
+@Composable
+private fun PasswordTool() {
+    var length by remember { mutableIntStateOf(16) }
+    var includeSymbols by remember { mutableStateOf(true) }
+    var generated by remember { mutableStateOf("") }
+    val upper = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+    val lower = "abcdefghijkmnopqrstuvwxyz"
+    val digits = "23456789"
+    val symbols = "!@#$%&*+-=?_"
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Longitud: $length", color = Ink)
+        Slider(value = length.toFloat(), onValueChange = { length = it.toInt(); generated = "" }, valueRange = 8f..64f, steps = 55)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(includeSymbols, { includeSymbols = it; generated = "" })
+            Text("Incluir símbolos", color = Ink)
+        }
+        Button(onClick = {
+            val pool = upper + lower + digits + if (includeSymbols) symbols else ""
+            val random = SecureRandom()
+            generated = buildString { repeat(length) { append(pool[random.nextInt(pool.length)]) } }
+        }) { Text("Generar contraseña") }
+        if (generated.isNotEmpty()) {
+            Text(generated, color = Ink, fontSize = 17.sp)
+            CopyTextButton(generated)
+        }
+        Text("No se guarda en la aplicación. Cópiala solo en un lugar seguro.", color = Color.Gray, fontSize = 12.sp)
     }
 }
