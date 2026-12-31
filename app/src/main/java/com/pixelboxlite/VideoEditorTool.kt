@@ -34,6 +34,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -500,7 +502,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                         val overlays = mutableListOf<TextureOverlay>()
                         if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, textFontFamily, textRotation, overlayKeyframes, video.speed))
-                        if (maskEnabled && (maskKeyframes.isNotEmpty() || maskPoints.size >= 2)) overlays.add(AnimatedMaskOutlineOverlay(maskKeyframes.ifEmpty { listOf(MaskKeyframe(0L, resampleMaskPoints(maskPoints))) }, video.speed, maskOpacity))
+                        if (maskEnabled && (maskKeyframes.isNotEmpty() || maskPoints.size >= 2)) overlays.add(AnimatedMaskMatteOverlay(maskKeyframes.ifEmpty { listOf(MaskKeyframe(0L, resampleMaskPoints(maskPoints))) }, video.speed, maskOpacity))
                         loadedOverlayBitmap?.let { bitmap -> overlays.add(AnimatedBitmapOverlay(bitmap, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, imageOverlayRotation, overlayKeyframes, video.speed)) }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
@@ -1144,7 +1146,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 )
             }
             when (tool) {                "Máscara" -> {
-                    Text("Máscara personalizada · dibujo y fotogramas clave", color = Color.White, fontSize = 12.sp)
+                    Text("Máscara personalizada · recorte con fondo negro", color = Color.White, fontSize = 12.sp)
                     Text("Posición: ${formatVideoTime(playheadMs)}", color = Color.LightGray, fontSize = 10.sp)
                     if (current != null) {
                         Slider(
@@ -1167,7 +1169,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         )
                     }
                     Text("Forma de máscara", color = Color.LightGray, fontSize = 10.sp)
-                    Text("Opacidad de máscara: ${(maskOpacity * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
+                    Text("Opacidad del contorno: ${(maskOpacity * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = maskOpacity, onValueChange = { maskOpacity = it }, valueRange = 0f..1f)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("Libre", "Rectángulo", "Elipse").forEach { shape -> FilterChip(selected = maskShape == shape, onClick = { checkpointTimeline(); maskShape = shape; maskPoints = emptyList() }, label = { Text(shape) }) }
@@ -1183,7 +1185,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }) { Text("◆ Añadir rombo") }
                         OutlinedButton(onClick = { maskPoints = emptyList() }) { Text("Limpiar") }
                     }
-                    Text("Dibuja la forma y guarda rombos. El contorno animado se incorpora al render como capa visual; todavía no recorta el vídeo ni crea transparencia real.", color = Color.LightGray, fontSize = 10.sp)
+                    Text("El exterior de la forma se oscurece y el interior conserva el vídeo. El MP4 resultante usa negro fuera de la máscara; no guarda transparencia real.", color = Color.LightGray, fontSize = 10.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         maskKeyframes.forEach { key ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1499,7 +1501,7 @@ private class AnimatedBitmapOverlay(
 }
 
 @UnstableApi
-private class AnimatedMaskOutlineOverlay(private val keyframes: List<MaskKeyframe>, private val timeScale: Float, private val opacity: Float) : CanvasOverlay(true) {
+private class AnimatedMaskMatteOverlay(private val keyframes: List<MaskKeyframe>, private val timeScale: Float, private val opacity: Float) : CanvasOverlay(true) {
     override fun onDraw(canvas: android.graphics.Canvas, presentationTimeUs: Long) {
         val timeMs = (presentationTimeUs / 1000f * timeScale).toLong()
         val ordered = keyframes.sortedBy { it.timeMs }
@@ -1510,13 +1512,20 @@ private class AnimatedMaskOutlineOverlay(private val keyframes: List<MaskKeyfram
             before.points.zip(after.points).map { (a, b) -> Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) }
         } else before.points
         if (points.size < 2) return
-        val path = android.graphics.Path().apply {
+        canvas.drawColor(android.graphics.Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
+        val mattePath = android.graphics.Path().apply {
+            fillType = android.graphics.Path.FillType.INVERSE_WINDING
             moveTo(points.first().x * canvas.width, points.first().y * canvas.height)
             points.drop(1).forEach { lineTo(it.x * canvas.width, it.y * canvas.height) }
             close()
         }
-        canvas.drawPath(path, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb((55 * opacity).toInt(), 255, 211, 106); style = android.graphics.Paint.Style.FILL })
-        canvas.drawPath(path, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb((255 * opacity).toInt(), 255, 211, 106); style = android.graphics.Paint.Style.STROKE; strokeWidth = 4f })
+        canvas.drawPath(mattePath, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; style = android.graphics.Paint.Style.FILL })
+        val outlinePath = android.graphics.Path().apply {
+            moveTo(points.first().x * canvas.width, points.first().y * canvas.height)
+            points.drop(1).forEach { lineTo(it.x * canvas.width, it.y * canvas.height) }
+            close()
+        }
+        canvas.drawPath(outlinePath, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb((255 * opacity).toInt(), 255, 211, 106); style = android.graphics.Paint.Style.STROKE; strokeWidth = 4f })
     }
 }
 
@@ -1619,7 +1628,7 @@ private fun AndroidViewPlayer(player: ExoPlayer, modifier: Modifier = Modifier) 
 @Composable
 private fun AnimatedMaskCanvas(points: List<Offset>, opacity: Float, modifier: Modifier = Modifier, onPoint: (Offset, Boolean) -> Unit) {
     Canvas(
-        modifier.pointerInput(Unit) {
+        modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.pointerInput(Unit) {
             detectDragGestures(
                 onDragStart = { start ->
                     // A new stroke begins at the user's touch position.
@@ -1640,7 +1649,8 @@ private fun AnimatedMaskCanvas(points: List<Offset>, opacity: Float, modifier: M
                 points.drop(1).forEach { lineTo(it.x * size.width, it.y * size.height) }
                 close()
             }
-            drawPath(path, Color(0xFFFFD36A).copy(alpha = 0.25f * opacity))
+            drawRect(Color.Black.copy(alpha = 0.92f))
+            drawPath(path, Color.Transparent, blendMode = BlendMode.Clear)
             drawPath(path, Color(0xFFFFD36A).copy(alpha = opacity), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
         }
     }
