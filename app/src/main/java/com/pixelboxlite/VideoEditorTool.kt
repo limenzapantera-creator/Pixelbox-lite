@@ -641,7 +641,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 Text("Tu vídeo aparecerá aquí", color = Color.Gray)
             } else {
                 Box(Modifier.fillMaxSize()) {
-                    AndroidViewPlayer(player, Modifier.fillMaxSize().graphicsLayer(rotationZ = rotationDegrees.toFloat(), scaleX = zoom / (1f - cropHorizontal).coerceAtLeast(0.2f), scaleY = zoom / (1f - cropVertical).coerceAtLeast(0.2f))
+                    AndroidViewPlayer(player, Modifier.fillMaxSize())
                     if (tool == "Máscara" && maskEnabled) {
                         AnimatedMaskCanvas(maskPoints, Modifier.fillMaxSize()) { point, isStart ->
                             maskPoints = if (isStart) listOf(point) else maskPoints + point
