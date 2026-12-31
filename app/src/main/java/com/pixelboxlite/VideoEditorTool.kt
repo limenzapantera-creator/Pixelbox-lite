@@ -879,6 +879,18 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         Text("Posición vertical", color = Color.LightGray, fontSize = 10.sp)
                         Slider(value = imageOverlayY, onValueChange = { imageOverlayY = it }, valueRange = -1f..1f)
                     }
+                    Text("Animación de capas", color = Color.White, fontSize = 12.sp)
+                    Button(onClick = {
+                        val key = OverlayKeyframe(playheadMs, textPositionX, textPositionY, textSize, textAlpha, imageOverlayX, imageOverlayY, imageOverlayScale, imageOverlayAlpha)
+                        overlayKeyframes = (overlayKeyframes.filterNot { it.timeMs == playheadMs } + key).sortedBy { it.timeMs }
+                        status = "Rombo de animación guardado"
+                    }) { Text("◆ Añadir rombo en " + formatVideoTime(playheadMs)) }
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        overlayKeyframes.forEach { key ->
+                            AssistChip(onClick = { playheadMs = key.timeMs }, label = { Text("◆ " + formatVideoTime(key.timeMs), fontSize = 10.sp) })
+                        }
+                    }
+                    Text("Los rombos animan posición, tamaño y opacidad del texto y la imagen entre puntos.", color = Color.LightGray, fontSize = 10.sp)
                     Text("El texto y la imagen se incorporan al vídeo exportado.", color = Color.LightGray, fontSize = 10.sp)
                 }
                 "Filtros" -> {
