@@ -192,6 +192,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         if (clips.isNotEmpty()) {
             selected = clips.lastIndex
             speed = clips[selected].speed
+            loadClipAdjustments(clips[selected])
             player.setMediaItem(previewMediaItem(clips[selected]))
             player.prepare()
             trimStart = 0f
@@ -273,8 +274,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                         if (video.brightness != 0f) videoEffects.add(Brightness(video.brightness.coerceIn(-1f, 1f)))
                         if (video.contrast != 1f) videoEffects.add(Contrast((video.contrast - 1f).coerceIn(-1f, 1f)))
-                        if (saturation != 1f) {
-                            videoEffects.add(HslAdjustment.Builder().adjustSaturation(((saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
+                        if (video.saturation != 1f) {
+                            videoEffects.add(HslAdjustment.Builder().adjustSaturation(((video.saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
                         }
                         val overlays = mutableListOf<TextureOverlay>()
                         if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, overlayKeyframes, video.speed))
@@ -555,7 +556,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         for (j in 0 until pointArray.length()) { val p = pointArray.getJSONArray(j); points.add(Offset(p.optDouble(0).toFloat(), p.optDouble(1).toFloat())) }
                         maskKeyframes.add(MaskKeyframe(key.optLong("timeMs", 0L), points))
                     }
-                    if (clips.isNotEmpty()) { selected = selected.coerceIn(0, clips.lastIndex); speed = clips[selected].speed; player.setMediaItem(previewMediaItem(clips[selected])); player.prepare(); player.setPlaybackSpeed(speed); status = "Borrador recuperado" }
+                    if (clips.isNotEmpty()) { selected = selected.coerceIn(0, clips.lastIndex); speed = clips[selected].speed; loadClipAdjustments(clips[selected]); player.setMediaItem(previewMediaItem(clips[selected])); player.prepare(); player.setPlaybackSpeed(speed); status = "Borrador recuperado" }
                 }
             }.onFailure { status = "No se pudo recuperar el borrador anterior" }
         }
@@ -590,6 +591,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
 
     val current = clips.getOrNull(selected)
+    fun updateSelectedClip(transform: (VideoClip) -> VideoClip) {
+        val clip = clips.getOrNull(selected) ?: return
+        clips[selected] = transform(clip)
+    }
+    fun loadClipAdjustments(clip: VideoClip) {
+        brightness = clip.brightness; contrast = clip.contrast; saturation = clip.saturation
+        rotationDegrees = clip.rotation; cropHorizontal = clip.cropH; cropVertical = clip.cropV; zoom = clip.zoom
+    }
     val bg = Color(0xFF17191D)
     val panel = Color(0xFF24272D)
     val accent = Color(0xFFE5B7AD)
