@@ -4481,7 +4481,7 @@ internal fun VectorAngleTool() {
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Vector A; Vector B (x,y,z)") })
         if (values.size != 6) Text("Introduce seis valores.", color = Color.Gray)
         else {
-            val (ax, ay, az, bx, by, bz) = values
+            val ax = values[0]; val ay = values[1]; val az = values[2]; val bx = values[3]; val by = values[4]; val bz = values[5]
             val dot = ax * bx + ay * by + az * bz
             val magA = sqrt(ax * ax + ay * ay + az * az)
             val magB = sqrt(bx * bx + by * by + bz * bz)
@@ -4982,7 +4982,7 @@ internal fun Midpoint3dTool() {
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Punto A (x,y,z); Punto B (x,y,z)") })
         if (values.size != 6) Text("Introduce seis coordenadas.", color = Color.Gray)
         else {
-            val (x1,y1,z1,x2,y2,z2) = values
+            val x1 = values[0]; val y1 = values[1]; val z1 = values[2]; val x2 = values[3]; val y2 = values[4]; val z2 = values[5]
             Text("Punto medio: (${formatNumber((x1+x2)/2)}, ${formatNumber((y1+y2)/2)}, ${formatNumber((z1+z2)/2)})", color = Ink)
         }
     }
@@ -6029,7 +6029,7 @@ internal fun VectorProjectionTool() {
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Vector A; Vector B (x,y,z)") })
         if (v.size != 6) Text("Introduce seis componentes.", color = Color.Gray)
         else {
-            val (a,b,c,d,e,f) = v
+            val a = v[0]; val b = v[1]; val c = v[2]; val d = v[3]; val e = v[4]; val f = v[5]
             val denominator = d*d + e*e + f*f
             if (denominator == 0.0) Text("El vector B no puede ser cero.", color = Ink)
             else {
