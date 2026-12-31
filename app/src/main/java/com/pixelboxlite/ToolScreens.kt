@@ -1284,6 +1284,7 @@ internal fun SvgTool() {
     val context = LocalContext.current
     var source by remember { mutableStateOf("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"240\" height=\"160\" viewBox=\"0 0 240 160\">\n  <rect x=\"20\" y=\"20\" width=\"200\" height=\"120\" rx=\"16\" fill=\"#D5E1ED\"/>\n</svg>") }
     var report by remember { mutableStateOf("") }
+    var preview by remember { mutableStateOf(false) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/svg+xml")) { uri ->
         if (uri != null) {
             report = try {
@@ -1315,9 +1316,24 @@ internal fun SvgTool() {
                 } catch (e: Exception) { "SVG no válido: " + (e.message ?: "error de sintaxis") }
             }, enabled = source.isNotBlank()) { Text("Validar SVG") }
             OutlinedButton(onClick = { save.launch("Pixelbox-dibujo.svg") }, enabled = source.isNotBlank()) { Text("Guardar SVG") }
+            OutlinedButton(onClick = { preview = !preview }, enabled = source.isNotBlank()) { Text(if (preview) "Ocultar vista" else "Vista previa") }
         }
         if (report.isNotEmpty()) Text(report, color = Ink, fontSize = 12.sp)
-        Text("Editor de código SVG y validador XML básico. La vista previa vectorial se añadirá en el módulo gráfico.", color = Color.Gray, fontSize = 12.sp)
+        if (preview) {
+            AndroidView(
+                modifier = Modifier.fillMaxWidth().height(240.dp).background(Color.White, RoundedCornerShape(10.dp)),
+                factory = { viewContext ->
+                    WebView(viewContext).apply {
+                        settings.javaScriptEnabled = false
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
+                        settings.blockNetworkLoads = true
+                    }
+                },
+                update = { it.loadDataWithBaseURL(null, "<html><body style='margin:0;padding:8px'>$source</body></html>", "text/html", "UTF-8", null) }
+            )
+        }
+        Text("Editor SVG con validación y vista previa local sin acceso a la red.", color = Color.Gray, fontSize = 12.sp)
     }
 }
 
