@@ -224,6 +224,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
 
     val importVideos = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) checkpointTimeline()
         uris.forEach { uri ->
             runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
