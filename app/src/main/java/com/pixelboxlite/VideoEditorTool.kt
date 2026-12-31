@@ -935,13 +935,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
 
     LaunchedEffect(playheadMs, maskKeyframes) {
-        val ordered = maskKeyframes.sortedBy { it.timeMs }
-        val before = ordered.lastOrNull { it.timeMs <= playheadMs }
-        val after = ordered.firstOrNull { it.timeMs >= playheadMs }
-        if (before != null && after != null && before != after && before.points.size == after.points.size && after.timeMs > before.timeMs) {
-            val t = (playheadMs - before.timeMs).toFloat() / (after.timeMs - before.timeMs)
-            maskPoints = before.points.zip(after.points).map { (a, b) -> Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) }
-        } else if (before != null) maskPoints = before.points else if (after != null) maskPoints = after.points
+        val interpolatedMask = interpolateMaskKeyframe(playheadMs, maskKeyframes)
+        if (interpolatedMask.isNotEmpty()) maskPoints = interpolatedMask
     }
 
     val current = clips.getOrNull(selected)
@@ -1479,6 +1474,17 @@ fun VideoEditorScreen(onBack: () -> Unit) {
 }
 }
 
+internal fun interpolateMaskKeyframe(timeMs: Long, keyframes: List<MaskKeyframe>): List<Offset> {
+    if (keyframes.isEmpty()) return emptyList()
+    val ordered = keyframes.sortedBy { it.timeMs }
+    val before = ordered.lastOrNull { it.timeMs <= timeMs } ?: ordered.first()
+    val after = ordered.firstOrNull { it.timeMs >= timeMs } ?: before
+    if (before.timeMs == after.timeMs) return resampleMaskPoints(before.points)
+    val progress = ((timeMs - before.timeMs).toFloat() / (after.timeMs - before.timeMs)).coerceIn(0f, 1f)
+    val start = resampleMaskPoints(before.points)
+    val end = resampleMaskPoints(after.points)
+    return start.zip(end).map { (a, b) -> Offset(a.x + (b.x - a.x) * progress, a.y + (b.y - a.y) * progress) }
+}
 internal fun resampleMaskPoints(points: List<Offset>, count: Int = 64): List<Offset> {
     if (points.size < 2 || count < 2) return points
     val closed = points + points.first()
@@ -1559,13 +1565,7 @@ private class AnimatedBitmapOverlay(
 private class AnimatedMaskMatteOverlay(private val keyframes: List<MaskKeyframe>, private val timeScale: Float, private val opacity: Float, private val timeOffsetMs: Long) : CanvasOverlay(true) {
     override fun onDraw(canvas: android.graphics.Canvas, presentationTimeUs: Long) {
         val timeMs = (presentationTimeUs / 1000f * timeScale).toLong() + timeOffsetMs
-        val ordered = keyframes.sortedBy { it.timeMs }
-        val before = ordered.lastOrNull { it.timeMs <= timeMs } ?: ordered.firstOrNull() ?: return
-        val after = ordered.firstOrNull { it.timeMs >= timeMs } ?: before
-        val points = if (before != after && before.points.size == after.points.size && after.timeMs > before.timeMs) {
-            val t = (timeMs - before.timeMs).toFloat() / (after.timeMs - before.timeMs)
-            before.points.zip(after.points).map { (a, b) -> Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) }
-        } else before.points
+        val points = interpolateMaskKeyframe(timeMs, keyframes)
         canvas.drawColor(android.graphics.Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
         if (points.size < 2) return
         val mattePath = android.graphics.Path().apply {
