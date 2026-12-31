@@ -42,6 +42,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -99,7 +103,7 @@ private val catalog = listOf(
     Tool("files", "Explorador de archivos", "Archivos", "FM", true),
     Tool("pdf", "Visor PDF", "Archivos", "PDF", true),
     Tool("image", "Editor de imágenes", "Imágenes", "IMG", true),
-    Tool("layers", "Editor por capas", "Imágenes", "LY", false),
+    Tool("layers", "Dibujo por capas", "Imágenes", "LY", true),
     Tool("svg", "Editor y validador SVG", "Imágenes", "SVG", true),
     Tool("audio", "Reproductor de audio", "Audio y vídeo", "AU", true),
     Tool("network", "Diagnóstico de red", "Redes", "NET", true),
@@ -296,6 +300,7 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "network" -> NetworkDiagnosticTool()
             "html" -> HtmlExecutorTool()
             "image" -> ImageEditorTool()
+            "layers" -> LayerDrawingTool()
             "svg" -> SvgTool()
             "audio" -> AudioPlayerTool()
             else -> {
@@ -1504,5 +1509,114 @@ private fun HtmlExecutorTool() {
             )
         }
         if (status.isNotEmpty()) Text(status, color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+private data class PaintStroke(
+    val points: SnapshotStateList<Offset>,
+    val color: Color,
+    val layer: Int
+)
+
+@Composable
+private fun LayerDrawingTool() {
+    val strokes = remember { mutableStateListOf<PaintStroke>() }
+    val visibility = remember { mutableStateListOf(true) }
+    var activeLayer by remember { mutableIntStateOf(0) }
+    var activeColor by remember { mutableStateOf(Color(0xFF34383E)) }
+    var currentStroke by remember { mutableStateOf<PaintStroke?>(null) }
+    val colors = listOf(Color(0xFF34383E), Color(0xFFB8756E), Color(0xFF718CA8), Color(0xFF718E7A))
+    val context = LocalContext.current
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        if (uri != null) {
+            try {
+                val width = 1000
+                val height = 700
+                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                bitmap.eraseColor(AndroidColor.WHITE)
+                val canvas = AndroidCanvas(bitmap)
+                val scaleX = width / 360f
+                val scaleY = height / 350f
+                strokes.filter { visibility.getOrElse(it.layer) { true } }.forEach { stroke ->
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = stroke.color.toArgb()
+                        strokeWidth = 5f * scaleX
+                        strokeCap = Paint.Cap.ROUND
+                        strokeJoin = Paint.Join.ROUND
+                    }
+                    stroke.points.zipWithNext().forEach { (a, b) ->
+                        canvas.drawLine(a.x * scaleX, a.y * scaleY, b.x * scaleX, b.y * scaleY, paint)
+                    }
+                    if (stroke.points.size == 1) {
+                        val p = stroke.points.first()
+                        canvas.drawCircle(p.x * scaleX, p.y * scaleY, 3f * scaleX, paint)
+                    }
+                }
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) error("No se pudo exportar.")
+                } ?: error("No se pudo crear el archivo.")
+                bitmap.recycle()
+            } catch (e: Exception) { }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Capa ${activeLayer + 1}", color = Ink, fontWeight = FontWeight.SemiBold)
+            OutlinedButton(onClick = {
+                if (visibility.size < 5) {
+                    visibility.add(true)
+                    activeLayer = visibility.lastIndex
+                }
+            }, enabled = visibility.size < 5) { Text("Añadir capa") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            visibility.indices.forEach { index ->
+                FilterChip(selected = activeLayer == index, onClick = { activeLayer = index },
+                    label = { Text("Capa ${index + 1}") })
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            colors.forEach { color ->
+                Box(Modifier.size(28.dp).background(color, RoundedCornerShape(6.dp)).clickable { activeColor = color })
+            }
+            OutlinedButton(onClick = { visibility[activeLayer] = !visibility[activeLayer] }) {
+                Text(if (visibility[activeLayer]) "Ocultar" else "Mostrar")
+            }
+        }
+        Canvas(
+            Modifier.fillMaxWidth().height(350.dp).background(Color.White, RoundedCornerShape(10.dp))
+                .pointerInput(activeLayer, activeColor) {
+                    detectDragGestures(
+                        onDragStart = { position ->
+                            val stroke = PaintStroke(mutableStateListOf(position), activeColor, activeLayer)
+                            strokes.add(stroke)
+                            currentStroke = stroke
+                        },
+                        onDrag = { change, _ ->
+                            currentStroke?.points?.add(change.position)
+                            change.consume()
+                        },
+                        onDragEnd = { currentStroke = null },
+                        onDragCancel = { currentStroke = null }
+                    )
+                }
+        ) {
+            strokes.filter { visibility.getOrElse(it.layer) { true } }.forEach { stroke ->
+                if (stroke.points.size == 1) {
+                    drawCircle(stroke.color, 3.dp.toPx(), stroke.points.first())
+                } else {
+                    stroke.points.zipWithNext().forEach { (a, b) ->
+                        drawLine(stroke.color, a, b, strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round)
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { strokes.removeAll { it.layer == activeLayer } }) { Text("Limpiar capa") }
+            OutlinedButton(onClick = { strokes.lastOrNull { it.layer == activeLayer }?.let { strokes.remove(it) } }) { Text("Deshacer") }
+            Button(onClick = { save.launch("Pixelbox-dibujo.png") }, enabled = strokes.isNotEmpty()) { Text("Exportar PNG") }
+        }
+        Text("Dibujo multicapa básico. Puedes mostrar, ocultar, limpiar y exportar cada composición.", color = Color.Gray, fontSize = 12.sp)
     }
 }
