@@ -118,6 +118,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var voiceRecordingFile by remember { mutableStateOf<File?>(null) }
     var isVoiceRecording by remember { mutableStateOf(false) }
     val voiceRecordingFinalized = remember { java.util.concurrent.atomic.AtomicBoolean(true) }
+    val voiceRecorderRef = remember { java.util.concurrent.atomic.AtomicReference<MediaRecorder?>(null) }
+    val voiceFileRef = remember { java.util.concurrent.atomic.AtomicReference<File?>(null) }
     var exportOverlayBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var activeTransformer by remember { mutableStateOf<Transformer?>(null) }
     var trimStart by remember { mutableFloatStateOf(0f) }
@@ -203,6 +205,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             recorder.prepare()
             recorder.start()
             voiceRecorder = recorder
+            voiceRecorderRef.set(recorder)
+            voiceFileRef.set(file)
             voiceRecordingFinalized.set(false)
             pendingRecorder = null
             voiceRecordingFile = file
@@ -220,6 +224,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         runCatching { recorder.reset(); recorder.release() }
         voiceRecordingFinalized.set(true)
         voiceRecorder = null
+        voiceRecorderRef.set(null)
+        voiceFileRef.set(null)
         isVoiceRecording = false
         val file = voiceRecordingFile
         voiceRecordingFile = null
@@ -262,14 +268,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val latestVoiceRecorder by rememberUpdatedState(voiceRecorder)
-    val latestVoiceFile by rememberUpdatedState(voiceRecordingFile)
     DisposableEffect(Unit) {
         onDispose {
             if (!voiceRecordingFinalized.get()) {
-                runCatching { latestVoiceRecorder?.stop() }
-                runCatching { latestVoiceRecorder?.release() }
-                runCatching { latestVoiceFile?.delete() }
+                val recorder = voiceRecorderRef.getAndSet(null)
+                runCatching { recorder?.stop() }
+                runCatching { recorder?.release() }
+                runCatching { voiceFileRef.getAndSet(null)?.delete() }
                 voiceRecordingFinalized.set(true)
             }
         }
@@ -1120,7 +1125,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             IconButton(onClick = { checkpointTimeline(); audioTracks.removeAt(index); status = "Pista de audio eliminada" }) { Icon(Icons.Filled.Delete, null, tint = Color(0xFFFFA69D)) }
                         }
                         Text("Inicio en línea de tiempo: ${formatVideoTime(audio.timelineStartMs)}", color = Color.LightGray, fontSize = 9.sp)
-                        Slider(value = audio.timelineStartMs.toFloat(), onValueChange = { value -> beginClipEdit(); audioTracks[index] = audio.copy(timelineStartMs = value.toLong().coerceIn(0L, 600000L)) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..3600000f)
+                        Slider(value = audio.timelineStartMs.toFloat(), onValueChange = { value -> beginClipEdit(); audioTracks[index] = audio.copy(timelineStartMs = value.toLong().coerceIn(0L, 3600000L)) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..3600000f)
                         Text("Volumen individual: " + (audio.gain * 100).toInt() + "%", color = Color.LightGray, fontSize = 9.sp)
                         Slider(value = audio.gain, onValueChange = { value -> beginClipEdit(); audioTracks[index] = audio.copy(gain = value) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..1f)
                         Text("Fundido entrada: " + audio.fadeInMs.toInt() + " ms", color = Color.LightGray, fontSize = 9.sp)
