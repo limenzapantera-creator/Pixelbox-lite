@@ -8,6 +8,8 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -531,18 +533,49 @@ private fun rgbToHsl(red: Int, green: Int, blue: Int): DoubleArray {
 
 @Composable
 private fun HashTool() {
+    val context = LocalContext.current
     var input by remember { mutableStateOf("") }
+    var fileResult by remember { mutableStateOf("") }
+    var fileName by remember { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                val digest = MessageDigest.getInstance("SHA-256")
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = stream.read(buffer)
+                        if (count < 0) break
+                        digest.update(buffer, 0, count)
+                    }
+                } ?: error("No se pudo abrir el archivo")
+                fileResult = digest.digest().joinToString("") { "%02x".format(it) }
+                fileName = uri.lastPathSegment ?: "Archivo seleccionado"
+            } catch (e: Exception) {
+                fileResult = "Error: ${e.message ?: "no se pudo leer el archivo"}"
+                fileName = ""
+            }
+        }
+    }
     val digest = remember(input) {
         if (input.isEmpty()) "" else MessageDigest.getInstance("SHA-256")
             .digest(input.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Calcular la huella de un texto o archivo sin subirlo a internet.", fontSize = 12.sp, color = Color.Gray)
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto de entrada") }, minLines = 4)
-        Text("SHA-256", color = Color.Gray, fontSize = 12.sp)
-        if (digest.isNotEmpty()) Text(digest, color = Ink, fontSize = 13.sp)
-        else Text("El resultado aparecerá aquí.", color = Color.Gray)
-        OutlinedButton(onClick = { input = "" }, enabled = input.isNotEmpty()) { Text("Limpiar") }
-        Text("El cálculo se realiza localmente. SHA-256 genera una huella, no cifra el texto.", fontSize = 12.sp, color = Color.Gray)
+        Text("SHA-256 del texto", color = Color.Gray, fontSize = 12.sp)
+        if (digest.isNotEmpty()) {
+            Text(digest, color = Ink, fontSize = 13.sp)
+            CopyTextButton(digest)
+        }
+        OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Seleccionar archivo") }
+        if (fileName.isNotEmpty()) {
+            Text(fileName, color = Color.Gray, fontSize = 12.sp)
+            Text(fileResult, color = Ink, fontSize = 13.sp)
+            if (fileResult.startsWith("Error:").not()) CopyTextButton(fileResult)
+        }
+        Text("SHA-256 genera una huella de verificación, no cifra el contenido.", fontSize = 12.sp, color = Color.Gray)
     }
 }
 
