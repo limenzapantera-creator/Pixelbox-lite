@@ -869,7 +869,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(bg)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = Color.White) }
+            IconButton(onClick = { if (isVoiceRecording) stopVoiceRecording(); saveDraft(showStatus = false); onBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = Color.White) }
             Column(Modifier.weight(1f)) {
                 Text("Pixelbox Studio", color = Color.White, fontSize = 17.sp)
                 Text("Las copias guardan la edición, no los archivos multimedia.", color = Color.LightGray, fontSize = 8.sp)
