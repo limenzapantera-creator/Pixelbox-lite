@@ -74,6 +74,8 @@ import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.effect.TextOverlay
 import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.CanvasOverlay
+import androidx.media3.common.OverlaySettings
 import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.common.util.UnstableApi
@@ -89,6 +91,7 @@ import java.util.Locale
 private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs, val audioGain: Float = 1f, val audioMuted: Boolean = false) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
 private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long, val gain: Float = 0.8f, val muted: Boolean = false, val trimStartMs: Long = 0L, val trimEndMs: Long = durationMs)
 private data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
+private data class OverlayKeyframe(val timeMs: Long, val textX: Float, val textY: Float, val textSize: Float, val textAlpha: Float, val imageX: Float, val imageY: Float, val imageScale: Float, val imageAlpha: Float)
 private data class OverlayKeyframe(val timeMs: Long, val textX: Float, val textY: Float, val textSize: Float, val textAlpha: Float, val imageX: Float, val imageY: Float, val imageScale: Float, val imageAlpha: Float)
 
 @OptIn(UnstableApi::class)
@@ -111,6 +114,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var exportUri by remember { mutableStateOf<Uri?>(null) }
     var maskPoints by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var maskKeyframes by remember { mutableStateOf<List<MaskKeyframe>>(emptyList()) }
+    var overlayKeyframes by remember { mutableStateOf<List<OverlayKeyframe>>(emptyList()) }
     var overlayKeyframes by remember { mutableStateOf<List<OverlayKeyframe>>(emptyList()) }
     var maskEnabled by remember { mutableStateOf(true) }
     var playheadMs by remember { mutableLongStateOf(0L) }
