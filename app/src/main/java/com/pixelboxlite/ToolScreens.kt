@@ -295,6 +295,16 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "zindex" -> ZIndexTool()
             "cssposition" -> CssPositionTool()
             "cssvariables" -> CssVariablesTool()
+            "fontstyle" -> FontStyleTool()
+            "lineheight" -> LineHeightTool()
+            "letterspacing" -> LetterSpacingTool()
+            "textdecoration" -> TextDecorationTool()
+            "borderradius" -> BorderRadiusTool()
+            "spacingcss" -> SpacingCssTool()
+            "dimensionscss" -> DimensionsCssTool()
+            "flexgrow" -> FlexGrowTool()
+            "gridareas" -> GridAreasTool()
+            "cursorcss" -> CursorCssTool()
             "sortlines" -> SortLinesTool()
             "reverselines" -> ReverseLinesTool()
             "removeblank" -> RemoveBlankLinesTool()
@@ -1628,6 +1638,16 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "fontstyle" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "lineheight" to listOf("10001", "11011", "10101", "11011", "10001"),
+    "letterspacing" to listOf("11111", "10001", "10001", "10001", "11111"),
+    "textdecoration" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "borderradius" to listOf("01110", "10001", "10000", "10001", "01110"),
+    "spacingcss" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "dimensionscss" to listOf("11111", "10001", "10001", "10001", "11111"),
+    "flexgrow" to listOf("10000", "11000", "11100", "11110", "11111"),
+    "gridareas" to listOf("11111", "10101", "11111", "10101", "11111"),
+    "cursorcss" to listOf("10000", "11000", "11100", "11110", "11111"),
     "textrepeat" to listOf("11111", "00000", "00011", "11011", "11111"),
     "lineprefix" to listOf("11111", "00000", "00011", "11100", "11111"),
     "extractemail" to listOf("11111", "00000", "00011", "11101", "11111"),
