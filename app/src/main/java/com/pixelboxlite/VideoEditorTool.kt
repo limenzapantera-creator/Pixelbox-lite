@@ -147,6 +147,42 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
 
+    var undoHistory by remember { mutableStateOf<List<List<VideoClip>>>(emptyList()) }
+    var redoHistory by remember { mutableStateOf<List<List<VideoClip>>>(emptyList()) }
+
+    fun checkpointTimeline() {
+        undoHistory = (undoHistory + listOf(clips.toList())).takeLast(40)
+        redoHistory = emptyList()
+    }
+    fun restoreTimeline(snapshot: List<VideoClip>) {
+        clips.clear()
+        clips.addAll(snapshot)
+        selected = selected.coerceIn(0, (clips.size - 1).coerceAtLeast(0))
+        val restored = clips.getOrNull(selected)
+        if (restored != null) {
+            player.setMediaItem(MediaItem.fromUri(restored.uri))
+            player.prepare()
+            player.setPlaybackSpeed(speed)
+        } else { player.stop(); playheadMs = 0L }
+    }
+    fun undoTimeline() {
+        if (undoHistory.isNotEmpty()) {
+            redoHistory = redoHistory + listOf(clips.toList())
+            val previous = undoHistory.last()
+            undoHistory = undoHistory.dropLast(1)
+            restoreTimeline(previous)
+            status = "Cambio deshecho"
+        }
+    }
+    fun redoTimeline() {
+        if (redoHistory.isNotEmpty()) {
+            undoHistory = (undoHistory + listOf(clips.toList())).takeLast(40)
+            val next = redoHistory.last()
+            redoHistory = redoHistory.dropLast(1)
+            restoreTimeline(next)
+            status = "Cambio restaurado"
+        }
+    }
     val current = clips.getOrNull(selected)
     val bg = Color(0xFF17191D)
     val panel = Color(0xFF24272D)
@@ -195,6 +231,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 Text("Línea de tiempo", color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = { importVideos.launch(arrayOf("video/*")) }) { Text("＋ Añadir", color = accent) }
             }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Pista principal", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { undoTimeline() }, enabled = undoHistory.isNotEmpty()) { Text("↶ Deshacer", fontSize = 10.sp, color = Color.White) }
+                TextButton(onClick = { redoTimeline() }, enabled = redoHistory.isNotEmpty()) { Text("↷ Rehacer", fontSize = 10.sp, color = Color.White) }
+            }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 clips.forEachIndexed { index, clip ->
                     Surface(
@@ -202,7 +243,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.width(112.dp).height(55.dp).clickable {
                             selected = index
-                            player.setMediaItem(MediaItem.fromUri(clip.uri)); player.prepare()
+                            player.setMediaItem(MediaItem.fromUri(clip.uri)); player.prepare(); player.setPlaybackSpeed(speed)
                             trimStart = 0f; trimEnd = 1f
                             playheadMs = 0L; maskPoints = emptyList(); maskKeyframes = emptyList()
                         }
@@ -212,6 +253,20 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             Text(formatVideoTime(clip.durationMs), color = if (index == selected) bg else Color.LightGray, fontSize = 9.sp)
                         }
                     }
+                }
+            }
+            if (current != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    OutlinedButton(onClick = {
+                        if (selected > 0) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected - 1, item); selected--; player.setMediaItem(MediaItem.fromUri(item.uri)); player.prepare(); player.setPlaybackSpeed(speed); status = "Clip movido hacia la izquierda" }
+                    }, enabled = selected > 0, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("← Mover", fontSize = 10.sp) }
+                    OutlinedButton(onClick = {
+                        if (selected < clips.lastIndex) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected + 1, item); selected++; player.setMediaItem(MediaItem.fromUri(item.uri)); player.prepare(); player.setPlaybackSpeed(speed); status = "Clip movido hacia la derecha" }
+                    }, enabled = selected < clips.lastIndex, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Mover →", fontSize = 10.sp) }
+                    OutlinedButton(onClick = { checkpointTimeline(); val copy = current.copy(name = current.name.take(18) + " copia"); clips.add(selected + 1, copy); selected++; player.setMediaItem(MediaItem.fromUri(copy.uri)); player.prepare(); player.setPlaybackSpeed(speed); status = "Clip duplicado" }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Duplicar", fontSize = 10.sp) }
+                    OutlinedButton(onClick = {
+                        checkpointTimeline(); clips.removeAt(selected); selected = selected.coerceAtMost(clips.lastIndex).coerceAtLeast(0); val next = clips.getOrNull(selected); if (next != null) { player.setMediaItem(MediaItem.fromUri(next.uri)); player.prepare() } else { player.stop(); playheadMs = 0L }; status = "Clip eliminado"
+                    }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Eliminar", fontSize = 10.sp, color = Color(0xFFFFA69D)) }
                 }
             }
             Spacer(Modifier.height(12.dp))
