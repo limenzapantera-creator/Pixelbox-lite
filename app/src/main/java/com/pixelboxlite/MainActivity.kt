@@ -1,5 +1,8 @@
 package com.pixelboxlite
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Base64
@@ -620,4 +623,14 @@ private fun UrlTool() {
         Text("Resultado", color = Color.Gray, fontSize = 12.sp)
         Text(result ?: "No se pudo procesar la entrada.", color = Ink, fontSize = 13.sp)
     }
+}
+
+ 
+@Composable
+private fun CopyTextButton(value: String) {
+    val context = LocalContext.current
+    OutlinedButton(onClick = {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("Pixelbox Lite", value))
+    }) { Text("Copiar resultado") }
 }
