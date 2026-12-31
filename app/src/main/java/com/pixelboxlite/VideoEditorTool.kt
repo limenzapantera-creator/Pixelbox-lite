@@ -872,6 +872,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = Color.White) }
             Column(Modifier.weight(1f)) {
                 Text("Pixelbox Studio", color = Color.White, fontSize = 17.sp)
+                Text("Las copias guardan la edición, no los archivos multimedia.", color = Color.LightGray, fontSize = 8.sp)
                 OutlinedTextField(value = projectName, onValueChange = { projectName = it.take(48) }, modifier = Modifier.width(160.dp), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.LightGray, fontSize = 11.sp), placeholder = { Text("Nombre del proyecto", fontSize = 10.sp) })
             }
             TextButton(onClick = { saveDraft() }, enabled = !importingProject) { Text("Guardar", color = accent) }
