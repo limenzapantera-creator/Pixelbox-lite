@@ -657,6 +657,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     fun saveDraft(showStatus: Boolean = true) {
         runCatching {
             val root = JSONObject()
+            root.put("schemaVersion", 2)
             root.put("projectName", projectName)
             root.put("overlayText", overlayText)
             root.put("imageOverlayUri", imageOverlayUri?.toString() ?: "")
@@ -769,6 +770,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("No se pudo leer la copia")
                     }
                     val parsed = JSONObject(json)
+                    val schemaVersion = parsed.optInt("schemaVersion", 1)
+                    require(schemaVersion in 1..2) { "Versión de copia no compatible" }
                     require(parsed.has("clips") || parsed.has("audioTracks")) { "El archivo no parece una copia de Pixelbox Studio" }
                     withContext(Dispatchers.IO) { File(context.filesDir, "pixelbox_video_project.json").writeText(json) }
                     player.stop()
