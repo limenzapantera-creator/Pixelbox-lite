@@ -88,7 +88,7 @@ import org.json.JSONObject
 import java.io.FileOutputStream
 import java.util.Locale
 
-private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs, val audioGain: Float = 1f, val audioMuted: Boolean = false) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
+private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs, val audioGain: Float = 1f, val audioMuted: Boolean = false, val brightness: Float = 0f, val contrast: Float = 1f, val saturation: Float = 1f, val rotation: Int = 0, val cropH: Float = 0f, val cropV: Float = 0f, val zoom: Float = 1f) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
 private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long, val gain: Float = 0.8f, val muted: Boolean = false, val trimStartMs: Long = 0L, val trimEndMs: Long = durationMs)
 private data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
 private data class OverlayKeyframe(val timeMs: Long, val textX: Float, val textY: Float, val textSize: Float, val textAlpha: Float, val imageX: Float, val imageY: Float, val imageScale: Float, val imageAlpha: Float)
@@ -457,7 +457,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("savedAt", System.currentTimeMillis())
             val items = JSONArray()
             clips.forEach { clip ->
-                items.put(JSONObject().put("uri", clip.uri.toString()).put("name", clip.name).put("durationMs", clip.durationMs).put("speed", clip.speed.toDouble()).put("sourceStartMs", clip.sourceStartMs).put("sourceEndMs", clip.sourceEndMs).put("audioGain", clip.audioGain.toDouble()).put("audioMuted", clip.audioMuted))
+                items.put(JSONObject().put("uri", clip.uri.toString()).put("name", clip.name).put("durationMs", clip.durationMs).put("speed", clip.speed.toDouble()).put("sourceStartMs", clip.sourceStartMs).put("sourceEndMs", clip.sourceEndMs).put("audioGain", clip.audioGain.toDouble()).put("audioMuted", clip.audioMuted).put("brightness", clip.brightness.toDouble()).put("contrast", clip.contrast.toDouble()).put("saturation", clip.saturation.toDouble()).put("rotation", clip.rotation).put("cropH", clip.cropH.toDouble()).put("cropV", clip.cropV.toDouble()).put("zoom", clip.zoom.toDouble()))
             }
             root.put("clips", items)
             val audioItems = JSONArray()
@@ -494,7 +494,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     for (i in 0 until savedClips.length()) {
                         val item = savedClips.getJSONObject(i)
                         val uri = Uri.parse(item.getString("uri"))
-                        restored.add(VideoClip(uri, item.optString("name", "Clip"), item.optLong("durationMs", 0L), item.optDouble("speed", 1.0).toFloat().coerceIn(.25f, 3f), item.optLong("sourceStartMs", 0L), item.optLong("sourceEndMs", item.optLong("durationMs", 0L)), item.optDouble("audioGain", 1.0).toFloat().coerceIn(0f, 1f), item.optBoolean("audioMuted", false)))
+                        restored.add(VideoClip(uri, item.optString("name", "Clip"), item.optLong("durationMs", 0L), item.optDouble("speed", 1.0).toFloat().coerceIn(.25f, 3f), item.optLong("sourceStartMs", 0L), item.optLong("sourceEndMs", item.optLong("durationMs", 0L)), item.optDouble("audioGain", 1.0).toFloat().coerceIn(0f, 1f), item.optBoolean("audioMuted", false), item.optDouble("brightness", 0.0).toFloat().coerceIn(-1f, 1f), item.optDouble("contrast", 1.0).toFloat().coerceIn(0f, 2f), item.optDouble("saturation", 1.0).toFloat().coerceIn(0f, 2f), item.optInt("rotation", 0), item.optDouble("cropH", 0.0).toFloat().coerceIn(0f, 0.8f), item.optDouble("cropV", 0.0).toFloat().coerceIn(0f, 0.8f), item.optDouble("zoom", 1.0).toFloat().coerceIn(1f, 2.5f)))
                     }
                     clips.addAll(restored)
                     val savedAudio = root.optJSONArray("audioTracks") ?: JSONArray()
