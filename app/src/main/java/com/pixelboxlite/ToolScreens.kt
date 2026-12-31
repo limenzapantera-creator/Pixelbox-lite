@@ -33,6 +33,11 @@ import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 import java.util.UUID
 import java.text.Normalizer
 import java.util.zip.ZipInputStream
@@ -136,6 +141,7 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "contrast" -> ContrastTool()
             "jsonminify" -> JsonMinifyTool()
             "password" -> PasswordTool()
+            "aes" -> AesTool()
             "morse" -> MorseTool()
             "caesar" -> CaesarTool()
             "charfreq" -> CharacterFrequencyTool()
@@ -2459,5 +2465,61 @@ internal fun PaletteTool() {
                 Text(if (index == 0) "Base $hex" else "Variación $index $hex", color = Ink)
             }
         }
+    }
+}
+
+
+@Composable
+internal fun AesTool() {
+    var input by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var decrypt by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !decrypt, onClick = { decrypt = false; result = ""; error = "" }, label = { Text("Cifrar") })
+            FilterChip(selected = decrypt, onClick = { decrypt = true; result = ""; error = "" }, label = { Text("Descifrar") })
+        }
+        OutlinedTextField(input, { input = it; result = ""; error = "" }, Modifier.fillMaxWidth(), label = { Text(if (decrypt) "Texto cifrado Base64" else "Texto que quieres cifrar") }, minLines = 4)
+        OutlinedTextField(password, { password = it; result = ""; error = "" }, Modifier.fillMaxWidth(), label = { Text("Contraseña") }, singleLine = true)
+        Button(onClick = {
+            try {
+                require(password.length >= 8) { "Usa una contraseña de al menos 8 caracteres." }
+                if (!decrypt) {
+                    val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+                    val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+                    val spec = PBEKeySpec(password.toCharArray(), salt, 150_000, 256)
+                    val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).encoded
+                    spec.clearPassword()
+                    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                    cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
+                    val encrypted = cipher.doFinal(input.toByteArray(Charsets.UTF_8))
+                    result = Base64.encodeToString(salt + iv + encrypted, Base64.NO_WRAP)
+                } else {
+                    val packed = Base64.decode(input.trim(), Base64.DEFAULT)
+                    require(packed.size >= 44) { "El contenido cifrado está incompleto." }
+                    val salt = packed.copyOfRange(0, 16)
+                    val iv = packed.copyOfRange(16, 28)
+                    val encrypted = packed.copyOfRange(28, packed.size)
+                    val spec = PBEKeySpec(password.toCharArray(), salt, 150_000, 256)
+                    val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).encoded
+                    spec.clearPassword()
+                    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                    cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
+                    result = String(cipher.doFinal(encrypted), Charsets.UTF_8)
+                }
+                error = ""
+            } catch (e: Exception) {
+                result = ""
+                error = if (decrypt) "No se pudo descifrar: contraseña incorrecta o contenido dañado." else (e.message ?: "Error al cifrar.")
+            }
+        }, enabled = input.isNotEmpty() && password.length >= 8) { Text(if (decrypt) "Descifrar" else "Cifrar") }
+        if (error.isNotEmpty()) Text(error, color = Color(0xFFB04D45), fontSize = 12.sp)
+        if (result.isNotEmpty()) {
+            Text(result, color = Ink, fontSize = 13.sp)
+            CopyTextButton(result)
+        }
+        Text("AES-GCM con derivación PBKDF2. Guarda la contraseña: sin ella no podrás recuperar el texto.", color = Color.Gray, fontSize = 12.sp)
     }
 }
