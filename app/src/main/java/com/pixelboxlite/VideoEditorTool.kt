@@ -56,6 +56,7 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -199,6 +200,18 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
 
     val current = clips.getOrNull(selected)
+    LaunchedEffect(player, current, tool, maskKeyframes) {
+        while (true) {
+            if (current != null && player.isPlaying) {
+                playheadMs = player.currentPosition.coerceIn(0L, current.durationMs)
+                if (tool == "Máscara" && maskKeyframes.isNotEmpty()) {
+                    val interpolated = interpolateMask(maskKeyframes, playheadMs)
+                    if (interpolated != null && interpolated != maskPoints) maskPoints = interpolated
+                }
+            }
+            delay(120)
+        }
+    }
     val bg = Color(0xFF17191D)
     val panel = Color(0xFF24272D)
     val accent = Color(0xFFE5B7AD)
@@ -233,7 +246,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = {
                 if (current != null) {
                     if (player.isPlaying) player.pause() else player.play()
@@ -244,6 +257,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Text(if (current == null) "Sin clip" else formatVideoTime(current.durationMs), color = Color.LightGray, fontSize = 12.sp)
             IconButton(onClick = { importVideos.launch(arrayOf("video/*")) }) { Icon(Icons.Filled.Add, "Añadir vídeo", tint = accent) }
+        }
+        if (current != null) {
+            Slider(value = playheadMs.toFloat().coerceIn(0f, current.durationMs.toFloat().coerceAtLeast(1f)),
+                onValueChange = { value -> playheadMs = value.toLong(); player.seekTo(value.toLong()) },
+                valueRange = 0f..current.durationMs.toFloat().coerceAtLeast(1f),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
         }
         Column(Modifier.fillMaxWidth().weight(0.58f).background(panel, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -459,6 +478,18 @@ private fun AnimatedMaskCanvas(points: List<Offset>, modifier: Modifier = Modifi
     }
 }
 
+
+private fun interpolateMask(keyframes: List<MaskKeyframe>, timeMs: Long): List<Offset>? {
+    val ordered = keyframes.sortedBy { it.timeMs }
+    val before = ordered.lastOrNull { it.timeMs <= timeMs }
+    val after = ordered.firstOrNull { it.timeMs >= timeMs }
+    if (before == null) return after?.points
+    if (after == null || before == after || before.points.size != after.points.size || after.timeMs <= before.timeMs) return before.points
+    val t = (timeMs - before.timeMs).toFloat() / (after.timeMs - before.timeMs).toFloat()
+    return before.points.zip(after.points).map { (a, b) ->
+        Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+    }
+}
 
 private fun clippedMediaItem(clip: VideoClip): MediaItem = MediaItem.Builder().setUri(clip.uri)
     .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder()
