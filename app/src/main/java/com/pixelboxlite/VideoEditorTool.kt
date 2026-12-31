@@ -811,7 +811,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         maskKeyframes.forEach { key ->
                             AssistChip(
-                                onClick = { playheadMs = key.timeMs; maskPoints = key.points },
+                                onClick = { playheadMs = key.timeMs; player.seekTo(key.timeMs); maskPoints = key.points },
                                 label = { Text("◆ ${formatVideoTime(key.timeMs)}", fontSize = 10.sp) }
                             )
                         }
@@ -916,7 +916,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }) { Text("◆ Añadir rombo en " + formatVideoTime(playheadMs)) }
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         overlayKeyframes.forEach { key ->
-                            AssistChip(onClick = { playheadMs = key.timeMs }, label = { Text("◆ " + formatVideoTime(key.timeMs), fontSize = 10.sp) })
+                            AssistChip(onClick = { playheadMs = key.timeMs; player.seekTo(key.timeMs) }, label = { Text("◆ " + formatVideoTime(key.timeMs), fontSize = 10.sp) })
                         }
                     }
                     Text("Los rombos animan posición, tamaño y opacidad del texto y la imagen entre puntos.", color = Color.LightGray, fontSize = 10.sp)
