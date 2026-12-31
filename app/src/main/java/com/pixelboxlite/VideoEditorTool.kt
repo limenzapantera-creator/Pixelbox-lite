@@ -300,6 +300,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     fun updateProjectPlayheadForSelected() {
         projectPlayheadMs = clips.take(selected).sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }
     }
+    fun updateProjectPlayheadFromLocalTime(localTimeMs: Long) {
+        val clip = clips.getOrNull(selected) ?: return
+        val previousDuration = clips.take(selected).sumOf { item -> (item.segmentDurationMs * (item.trimEnd - item.trimStart).coerceAtLeast(0f) / item.speed).toLong() }
+        val trimIn = (clip.segmentDurationMs * clip.trimStart).toLong()
+        projectPlayheadMs = previousDuration + ((localTimeMs - trimIn).coerceAtLeast(0L) / clip.speed).toLong()
+    }
     fun seekProjectTimeline(targetMs: Long) {
         if (clips.isEmpty()) return
         val totalDuration = clips.sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }
@@ -1195,7 +1201,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         maskKeyframes.forEach { key ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                AssistChip(onClick = { playheadMs = key.timeMs; player.seekTo(key.timeMs); maskPoints = key.points }, label = { Text("◆ ${formatVideoTime(key.timeMs)}", fontSize = 10.sp) })
+                                AssistChip(onClick = { playheadMs = key.timeMs; player.seekTo(key.timeMs); updateProjectPlayheadFromLocalTime(key.timeMs); maskPoints = key.points }, label = { Text("◆ ${formatVideoTime(key.timeMs)}", fontSize = 10.sp) })
                                 IconButton(onClick = { checkpointTimeline(); maskKeyframes = maskKeyframes.filterNot { it.timeMs == key.timeMs } }) { Icon(Icons.Filled.Delete, "Eliminar rombo", tint = Color(0xFFFFA69D)) }
                             }
                         }
@@ -1321,6 +1327,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                     Text("Animación de capas", color = Color.White, fontSize = 12.sp)
                     Button(onClick = {
+                        checkpointTimeline()
                         val key = OverlayKeyframe(playheadMs, textPositionX, textPositionY, textSize, textAlpha, imageOverlayX, imageOverlayY, imageOverlayScale, imageOverlayAlpha, textRotation, imageOverlayRotation)
                         overlayKeyframes = (overlayKeyframes.filterNot { it.timeMs == playheadMs } + key).sortedBy { it.timeMs }
                         status = "Rombo de animación guardado"
@@ -1328,7 +1335,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         overlayKeyframes.forEach { key ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                AssistChip(onClick = { playheadMs = key.timeMs; player.seekTo(key.timeMs) }, label = { Text("◆ " + formatVideoTime(key.timeMs), fontSize = 10.sp) })
+                                AssistChip(onClick = { playheadMs = key.timeMs; player.seekTo(key.timeMs); updateProjectPlayheadFromLocalTime(key.timeMs) }, label = { Text("◆ " + formatVideoTime(key.timeMs), fontSize = 10.sp) })
                                 IconButton(onClick = { checkpointTimeline(); overlayKeyframes = overlayKeyframes.filterNot { it.timeMs == key.timeMs } }) { Icon(Icons.Filled.Delete, "Eliminar rombo", tint = Color(0xFFFFA69D)) }
                             }
                         }
