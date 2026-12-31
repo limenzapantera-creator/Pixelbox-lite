@@ -882,6 +882,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
                 "Audio" -> {
                     Text("Pistas de audio", color = Color.White, fontSize = 12.sp)
+                    Text("La vista previa reproduce el audio original del clip; las pistas externas se mezclan al exportar.", color = Color.LightGray, fontSize = 10.sp)
                     Text("Volumen del audio original: ${(originalAudioGain * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = originalAudioGain, onValueChange = { originalAudioGain = it }, valueRange = 0f..1f)
                     if (current != null) {
