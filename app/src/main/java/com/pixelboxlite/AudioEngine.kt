@@ -86,7 +86,11 @@ internal object AudioEngine {
         require(targetPeak.isFinite() && targetPeak in 0.1..1.0)
         val peak = audio.samples.maxOf { abs(it.toInt()).toDouble() }
         if (peak == 0.0) return audio
-        return gain(audio, targetPeak * 32767.0 / peak)
+        val multiplier = targetPeak * 32767.0 / peak
+        return audio.copy(samples = ShortArray(audio.samples.size) { index ->
+            (audio.samples[index] * multiplier).roundToInt()
+                .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+        })
     }
 
     fun speed(audio: PcmAudio, factor: Double): PcmAudio {
