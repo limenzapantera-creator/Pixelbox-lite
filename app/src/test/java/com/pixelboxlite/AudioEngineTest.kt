@@ -49,6 +49,27 @@ class AudioEngineTest {
         assertEquals(0.98, normalized.samples.maxOf { kotlin.math.abs(it.toInt()) } / 32767.0, 0.001)
     }
 
+    @Test fun mixesTracksAndClipsTheCombinedSignal() {
+        val first = PcmAudio(8_000, 1, shortArrayOf(20_000, 1_000, -20_000))
+        val second = PcmAudio(8_000, 1, shortArrayOf(20_000, 2_000))
+        assertArrayEquals(
+            shortArrayOf(Short.MAX_VALUE, 3_000, -20_000),
+            AudioEngine.mix(first, second).samples
+        )
+    }
+
+    @Test fun lowPassReducesAHighAmplitudeTransientOverTime() {
+        val filtered = AudioEngine.lowPass(PcmAudio(8_000, 1, shortArrayOf(10_000, 0, 0)), 200.0)
+        org.junit.Assert.assertTrue(filtered.samples[0] in 0..10_000)
+        org.junit.Assert.assertTrue(filtered.samples[1] in 0..filtered.samples[0])
+        org.junit.Assert.assertTrue(filtered.samples[2] in 0..filtered.samples[1])
+    }
+
+    @Test fun highPassRejectsAConstantSignalAfterItsInitialTransient() {
+        val filtered = AudioEngine.highPass(PcmAudio(8_000, 1, shortArrayOf(1_000, 1_000, 1_000, 1_000)), 200.0)
+        org.junit.Assert.assertTrue(kotlin.math.abs(filtered.samples.last().toInt()) < kotlin.math.abs(filtered.samples.first().toInt()))
+    }
+
     @Test fun echoAddsAQuietDelayedCopy() {
         val echoed = AudioEngine.echo(PcmAudio(8_000, 1, shortArrayOf(10_000, 0, 0)), 0.000125, 0.5)
         assertArrayEquals(shortArrayOf(10_000, 5_000, 2_500), echoed.samples)
