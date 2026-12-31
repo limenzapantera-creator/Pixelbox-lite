@@ -438,17 +438,17 @@ internal class ExpressionParser(private val source: String) {
         while (true) x = when { eat('+') -> x + term(); eat('-') -> x - term(); else -> return x }
     }
     private fun term(): Double {
-        var x = power()
-        while (true) x = when { eat('*') -> x * power(); eat('/') -> x / power(); else -> return x }
+        var x = unary()
+        while (true) x = when { eat('*') -> x * unary(); eat('/') -> x / unary(); else -> return x }
     }
     private fun power(): Double {
-        val x = unary()
-        return if (eat('^')) x.pow(power()) else x
+        val x = primary()
+        return if (eat('^')) x.pow(unary()) else x
     }
     private fun unary(): Double {
         if (eat('+')) return unary()
         if (eat('-')) return -unary()
-        return primary()
+        return power()
     }
     private fun primary(): Double {
         skip()
