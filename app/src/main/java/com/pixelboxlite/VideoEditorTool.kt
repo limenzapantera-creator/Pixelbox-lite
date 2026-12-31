@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
@@ -62,6 +63,7 @@ import androidx.media3.effect.Contrast
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.effect.TextOverlay
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.StaticOverlaySettings
@@ -115,6 +117,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var saturation by remember { mutableFloatStateOf(1f) }
     var outputHeight by remember { mutableIntStateOf(720) }
     var outputRatio by remember { mutableStateOf("Original") }
+    var rotationDegrees by remember { mutableIntStateOf(0) }
 
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
@@ -197,6 +200,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 .build()
                         )
                         val videoEffects = mutableListOf<androidx.media3.common.Effect>()
+                        if (rotationDegrees != 0) videoEffects.add(ScaleAndRotateTransformation.Builder().setRotationDegrees(rotationDegrees.toFloat()).build())
                         val targetRatio = when (outputRatio) {
                             "16:9" -> 16f / 9f
                             "9:16" -> 9f / 16f
@@ -355,6 +359,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("saturation", saturation.toDouble())
             root.put("outputHeight", outputHeight)
             root.put("outputRatio", outputRatio)
+            root.put("rotationDegrees", rotationDegrees)
             root.put("speed", speed.toDouble())
             val keyframesJson = JSONArray()
             maskKeyframes.forEach { key ->
@@ -414,6 +419,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     saturation = root.optDouble("saturation", 1.0).toFloat().coerceIn(0f, 2f)
                     outputHeight = root.optInt("outputHeight", 720).coerceIn(480, 1080)
                     outputRatio = root.optString("outputRatio", "Original").takeIf { it == "Original" || it == "16:9" || it == "9:16" || it == "1:1" } ?: "Original"
+                    rotationDegrees = root.optInt("rotationDegrees", 0).let { if (it == 0 || it == 90 || it == 180 || it == 270) it else 0 }
                     speed = root.optDouble("speed", 1.0).toFloat().coerceIn(0.25f, 3f)
                     maskEnabled = root.optBoolean("maskEnabled", true)
                     val savedPoints = root.optJSONArray("maskPoints") ?: JSONArray()
@@ -454,7 +460,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 Text("Tu vídeo aparecerá aquí", color = Color.Gray)
             } else {
                 Box(Modifier.fillMaxSize()) {
-                    AndroidViewPlayer(player, Modifier.fillMaxSize())
+                    AndroidViewPlayer(player, Modifier.fillMaxSize().graphicsLayer(rotationZ = rotationDegrees.toFloat()))
                     if (tool == "Máscara" && maskEnabled) {
                         AnimatedMaskCanvas(maskPoints, Modifier.fillMaxSize()) { point, isStart ->
                             maskPoints = if (isStart) listOf(point) else maskPoints + point
@@ -719,6 +725,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf(480, 720, 1080).forEach { value ->
                             FilterChip(selected = outputHeight == value, onClick = { outputHeight = value }, label = { Text(value.toString() + "p") })
+                        }
+                    }
+                    Text("Rotación", color = Color.LightGray, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf(0, 90, 180, 270).forEach { degrees ->
+                            FilterChip(selected = rotationDegrees == degrees, onClick = { rotationDegrees = degrees }, label = { Text(degrees.toString() + "°") })
                         }
                     }
                     Text("Relación de aspecto", color = Color.LightGray, fontSize = 10.sp)
