@@ -64,6 +64,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -1526,6 +1528,8 @@ private fun LayerDrawingTool() {
     var activeLayer by remember { mutableIntStateOf(0) }
     var activeColor by remember { mutableStateOf(Color(0xFF34383E)) }
     var currentStroke by remember { mutableStateOf<PaintStroke?>(null) }
+    var canvasWidth by remember { mutableFloatStateOf(1f) }
+    var canvasHeight by remember { mutableFloatStateOf(1f) }
     val colors = listOf(Color(0xFF34383E), Color(0xFFB8756E), Color(0xFF718CA8), Color(0xFF718E7A))
     val context = LocalContext.current
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
@@ -1536,8 +1540,8 @@ private fun LayerDrawingTool() {
                 val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                 bitmap.eraseColor(AndroidColor.WHITE)
                 val canvas = AndroidCanvas(bitmap)
-                val scaleX = width / 360f
-                val scaleY = height / 350f
+                val scaleX = width / canvasWidth.coerceAtLeast(1f)
+                val scaleY = height / canvasHeight.coerceAtLeast(1f)
                 strokes.filter { visibility.getOrElse(it.layer) { true } }.forEach { stroke ->
                     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         color = stroke.color.toArgb()
@@ -1586,6 +1590,7 @@ private fun LayerDrawingTool() {
         }
         Canvas(
             Modifier.fillMaxWidth().height(350.dp).background(Color.White, RoundedCornerShape(10.dp))
+                .onSizeChanged { canvasWidth = it.width.toFloat(); canvasHeight = it.height.toFloat() }
                 .pointerInput(activeLayer, activeColor) {
                     detectDragGestures(
                         onDragStart = { position ->
