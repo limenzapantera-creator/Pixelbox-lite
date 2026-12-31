@@ -175,6 +175,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         trimStart = clip.trimStart; trimEnd = clip.trimEnd
         clipAudioFadeInMs = clip.audioFadeInMs; clipAudioFadeOutMs = clip.audioFadeOutMs
     }
+    fun checkpointTimeline() {
+        undoHistory = (undoHistory + EditorSnapshot(clips.toList(), audioTracks.toList())).takeLast(40)
+        redoHistory = emptyList()
+    }
     fun startVoiceRecording() {
         if (isVoiceRecording) return
         val file = File(context.filesDir, "voice_${System.currentTimeMillis()}.m4a")
@@ -477,10 +481,6 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var redoHistory by remember { mutableStateOf<List<EditorSnapshot>>(emptyList()) }
     var clipEditActive by remember { mutableStateOf(false) }
 
-    fun checkpointTimeline() {
-        undoHistory = (undoHistory + EditorSnapshot(clips.toList(), audioTracks.toList())).takeLast(40)
-        redoHistory = emptyList()
-    }
     fun beginClipEdit() { if (!clipEditActive) { checkpointTimeline(); clipEditActive = true } }
     fun finishClipEdit() { clipEditActive = false }
     fun restoreTimeline(snapshot: EditorSnapshot) {
