@@ -848,10 +848,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Dibuja la forma y guarda rombos. El contorno animado se incorpora al render como capa visual; todavía no recorta el vídeo ni crea transparencia real.", color = Color.LightGray, fontSize = 10.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         maskKeyframes.forEach { key ->
-                            AssistChip(
-                                onClick = { playheadMs = key.timeMs; player.seekTo(key.timeMs); maskPoints = key.points },
-                                label = { Text("◆ ${formatVideoTime(key.timeMs)}", fontSize = 10.sp) }
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AssistChip(onClick = { playheadMs = key.timeMs; player.seekTo(key.timeMs); maskPoints = key.points }, label = { Text("◆ ${formatVideoTime(key.timeMs)}", fontSize = 10.sp) })
+                                IconButton(onClick = { maskKeyframes = maskKeyframes.filterNot { it.timeMs == key.timeMs } }) { Icon(Icons.Filled.Delete, "Eliminar rombo", tint = Color(0xFFFFA69D)) }
+                            }
                         }
                     }
                     Text("Interpolación entre rombos cuando ambos tienen la misma cantidad de puntos.", color = Color.LightGray, fontSize = 9.sp)
@@ -964,7 +964,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }) { Text("◆ Añadir rombo en " + formatVideoTime(playheadMs)) }
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         overlayKeyframes.forEach { key ->
-                            AssistChip(onClick = { playheadMs = key.timeMs; player.seekTo(key.timeMs) }, label = { Text("◆ " + formatVideoTime(key.timeMs), fontSize = 10.sp) })
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AssistChip(onClick = { playheadMs = key.timeMs; player.seekTo(key.timeMs) }, label = { Text("◆ " + formatVideoTime(key.timeMs), fontSize = 10.sp) })
+                                IconButton(onClick = { overlayKeyframes = overlayKeyframes.filterNot { it.timeMs == key.timeMs } }) { Icon(Icons.Filled.Delete, "Eliminar rombo", tint = Color(0xFFFFA69D)) }
+                            }
                         }
                     }
                     Text("Los rombos animan posición, tamaño y opacidad del texto y la imagen entre puntos.", color = Color.LightGray, fontSize = 10.sp)
