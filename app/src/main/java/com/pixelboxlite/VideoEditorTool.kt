@@ -859,7 +859,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             FilterChip(selected = current.audioMuted, onClick = { clips[selected] = current.copy(audioMuted = !current.audioMuted) }, label = { Text(if (current.audioMuted) "Silenciado" else "Activo") })
                         }
                         Text("Volumen del clip: ${(current.audioGain * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
-                        Slider(value = current.audioGain, onValueChange = { clips[selected] = current.copy(audioGain = it) }, valueRange = 0f..1f)
+                        Slider(value = current.audioGain, onValueChange = { value -> beginClipEdit(); clips[selected] = current.copy(audioGain = value) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..1f)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Añade música o una pista sonora externa.", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
@@ -967,11 +967,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Ajustes de imagen", color = Color.White, fontSize = 12.sp)
                     Text("Preajustes", color = Color.LightGray, fontSize = 10.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        FilterChip(selected = brightness == 0f && contrast == 1f && saturation == 1f, onClick = { brightness = 0f; contrast = 1f; saturation = 1f; updateSelectedClip { it.copy(brightness = 0f, contrast = 1f, saturation = 1f) } }, label = { Text("Original") })
-                        FilterChip(selected = brightness == 0.08f && contrast == 1.08f && saturation == 1.18f, onClick = { brightness = 0.08f; contrast = 1.08f; saturation = 1.18f; updateSelectedClip { it.copy(brightness = 0.08f, contrast = 1.08f, saturation = 1.18f) } }, label = { Text("Vívido") })
-                        FilterChip(selected = saturation == 0f, onClick = { brightness = 0f; contrast = 1f; saturation = 0f; updateSelectedClip { it.copy(brightness = 0f, contrast = 1f, saturation = 0f) } }, label = { Text("B/N") })
-                        FilterChip(selected = brightness == -0.08f && contrast == 1.18f && saturation == 0.72f, onClick = { brightness = -0.08f; contrast = 1.18f; saturation = 0.72f; updateSelectedClip { it.copy(brightness = -0.08f, contrast = 1.18f, saturation = 0.72f) } }, label = { Text("Cine") })
-                        FilterChip(selected = brightness == 0.12f && contrast == 0.92f && saturation == 0.82f, onClick = { brightness = 0.12f; contrast = 0.92f; saturation = 0.82f; updateSelectedClip { it.copy(brightness = 0.12f, contrast = 0.92f, saturation = 0.82f) } }, label = { Text("Suave") })
+                        FilterChip(selected = brightness == 0f && contrast == 1f && saturation == 1f, onClick = { checkpointTimeline(); brightness = 0f; contrast = 1f; saturation = 1f; updateSelectedClip { it.copy(brightness = 0f, contrast = 1f, saturation = 1f) } }, label = { Text("Original") })
+                        FilterChip(selected = brightness == 0.08f && contrast == 1.08f && saturation == 1.18f, onClick = { checkpointTimeline(); brightness = 0.08f; contrast = 1.08f; saturation = 1.18f; updateSelectedClip { it.copy(brightness = 0.08f, contrast = 1.08f, saturation = 1.18f) } }, label = { Text("Vívido") })
+                        FilterChip(selected = saturation == 0f, onClick = { checkpointTimeline(); brightness = 0f; contrast = 1f; saturation = 0f; updateSelectedClip { it.copy(brightness = 0f, contrast = 1f, saturation = 0f) } }, label = { Text("B/N") })
+                        FilterChip(selected = brightness == -0.08f && contrast == 1.18f && saturation == 0.72f, onClick = { checkpointTimeline(); brightness = -0.08f; contrast = 1.18f; saturation = 0.72f; updateSelectedClip { it.copy(brightness = -0.08f, contrast = 1.18f, saturation = 0.72f) } }, label = { Text("Cine") })
+                        FilterChip(selected = brightness == 0.12f && contrast == 0.92f && saturation == 0.82f, onClick = { checkpointTimeline(); brightness = 0.12f; contrast = 0.92f; saturation = 0.82f; updateSelectedClip { it.copy(brightness = 0.12f, contrast = 0.92f, saturation = 0.82f) } }, label = { Text("Suave") })
                     }
                     Text("Brillo: ${(brightness * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = brightness, onValueChange = { value -> beginClipEdit(); brightness = value; updateSelectedClip { clip -> clip.copy(brightness = value) } }, onValueChangeFinished = { finishClipEdit() }, valueRange = -1f..1f)
@@ -1007,7 +1007,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Rotación", color = Color.LightGray, fontSize = 10.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf(0, 90, 180, 270).forEach { degrees ->
-                            FilterChip(selected = rotationDegrees == degrees, onClick = { rotationDegrees = degrees; updateSelectedClip { it.copy(rotation = degrees) } }, label = { Text(degrees.toString() + "°") })
+                            FilterChip(selected = rotationDegrees == degrees, onClick = { checkpointTimeline(); rotationDegrees = degrees; updateSelectedClip { it.copy(rotation = degrees) } }, label = { Text(degrees.toString() + "°") })
                         }
                     }
                     Text("Recorte horizontal: ${(cropHorizontal * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
