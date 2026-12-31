@@ -12,6 +12,10 @@ class MathEngineTest {
         assertEquals(25.0, ExpressionParser("(2 + 3)^2").parse(), 0.000001)
     }
 
+    @Test fun evaluatesExpressionsWithVariables() {
+        assertEquals(7.0, ExpressionParser("x^2 + 3*x", mapOf("x" to 2.0)).parse(), 0.000001)
+    }
+
     @Test fun unaryMinusHasCorrectPrecedence() {
         assertEquals(-4.0, ExpressionParser("-2^2").parse(), 0.000001)
         assertEquals(0.25, ExpressionParser("2^-2").parse(), 0.000001)
