@@ -128,12 +128,15 @@ private fun PixelboxApp() {
     var fontScale by remember { mutableFloatStateOf(prefs.getFloat("font_scale", 1f)) }
     var palette by remember { mutableStateOf(prefs.getString("palette", "soft") ?: "soft") }
     val density = LocalDensity.current
-    val accent = when (palette) {
-        "lavender" -> Color(0xFF8B7DAF)
-        "sage" -> Color(0xFF718E7A)
-        "sand" -> Color(0xFFAD8A68)
-        else -> Color(0xFFB8756E)
-    }
+    val accent = try {
+        if (palette.startsWith("#")) Color(AndroidColor.parseColor(palette))
+        else when (palette) {
+            "lavender" -> Color(0xFF8B7DAF)
+            "sage" -> Color(0xFF718E7A)
+            "sand" -> Color(0xFFAD8A68)
+            else -> Color(0xFFB8756E)
+        }
+    } catch (_: Exception) { Color(0xFFB8756E) }
 
     CompositionLocalProvider(LocalDensity provides density.copy(fontScale = fontScale)) {
     MaterialTheme(colorScheme = lightColorScheme(
@@ -1290,6 +1293,7 @@ private fun SettingsPage(
 ) {
     val context = LocalContext.current
     var message by remember { mutableStateOf("") }
+    var customHex by remember { mutableStateOf("#B8756E") }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
             try {
@@ -1311,7 +1315,8 @@ private fun SettingsPage(
                     ?: error("No se pudo leer el archivo.")
                 val data = org.json.JSONObject(json)
                 val scale = data.optDouble("fontScale", 1.0).toFloat().coerceIn(.85f, 1.3f)
-                val selectedPalette = data.optString("palette", "soft").takeIf { it in listOf("soft", "lavender", "sage", "sand") } ?: "soft"
+                val rawPalette = data.optString("palette", "soft")
+                val selectedPalette = if (rawPalette in listOf("soft", "lavender", "sage", "sand")) rawPalette else try { AndroidColor.parseColor(rawPalette); rawPalette } catch (_: Exception) { "soft" }
                 val array = data.optJSONArray("favorites") ?: org.json.JSONArray()
                 val imported = buildList {
                     for (i in 0 until array.length()) {
@@ -1335,6 +1340,11 @@ private fun SettingsPage(
         listOf("soft" to "Rojo y azul suave", "lavender" to "Lavanda", "sage" to "Salvia", "sand" to "Arena").forEach { option ->
             FilterChip(selected = palette == option.first, onClick = { onPalette(option.first) }, label = { Text(option.second) })
         }
+        OutlinedTextField(customHex, { customHex = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color personalizado HEX") }, singleLine = true)
+        OutlinedButton(onClick = {
+            try { AndroidColor.parseColor(customHex); onPalette(customHex) ; message = "Color personalizado aplicado." }
+            catch (_: Exception) { message = "Formato HEX no válido." }
+        }) { Text("Aplicar color") }
         Divider()
         Text("Configuración", color = Ink, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
