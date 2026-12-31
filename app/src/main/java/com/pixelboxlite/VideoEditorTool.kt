@@ -445,6 +445,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 overlayKeysJson.put(JSONObject().put("timeMs", key.timeMs).put("textX", key.textX.toDouble()).put("textY", key.textY.toDouble()).put("textSize", key.textSize.toDouble()).put("textAlpha", key.textAlpha.toDouble()).put("imageX", key.imageX.toDouble()).put("imageY", key.imageY.toDouble()).put("imageScale", key.imageScale.toDouble()).put("imageAlpha", key.imageAlpha.toDouble()))
             }
             root.put("overlayKeyframes", overlayKeysJson)
+            val overlayKeysJson = JSONArray()
+            overlayKeyframes.forEach { key ->
+                overlayKeysJson.put(JSONObject().put("timeMs", key.timeMs).put("textX", key.textX.toDouble()).put("textY", key.textY.toDouble()).put("textSize", key.textSize.toDouble()).put("textAlpha", key.textAlpha.toDouble()).put("imageX", key.imageX.toDouble()).put("imageY", key.imageY.toDouble()).put("imageScale", key.imageScale.toDouble()).put("imageAlpha", key.imageAlpha.toDouble()))
+            }
+            root.put("overlayKeyframes", overlayKeysJson)
             root.put("maskEnabled", maskEnabled)
             val currentMask = JSONArray()
             maskPoints.forEach { point -> currentMask.put(JSONArray().put(point.x.toDouble()).put(point.y.toDouble())) }
@@ -538,6 +543,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         val key = savedOverlayKeys.getJSONObject(i)
                         overlayKeyframes = overlayKeyframes + OverlayKeyframe(key.optLong("timeMs", 0L), key.optDouble("textX", 0.0).toFloat(), key.optDouble("textY", -0.75).toFloat(), key.optDouble("textSize", 28.0).toFloat(), key.optDouble("textAlpha", 1.0).toFloat(), key.optDouble("imageX", 0.75).toFloat(), key.optDouble("imageY", 0.75).toFloat(), key.optDouble("imageScale", 0.35).toFloat(), key.optDouble("imageAlpha", 1.0).toFloat())
                     }
+                    val savedOverlayKeys = root.optJSONArray("overlayKeyframes") ?: JSONArray()
+                    for (i in 0 until savedOverlayKeys.length()) {
+                        val key = savedOverlayKeys.getJSONObject(i)
+                        overlayKeyframes = overlayKeyframes + OverlayKeyframe(key.optLong("timeMs", 0L), key.optDouble("textX", 0.0).toFloat(), key.optDouble("textY", -0.75).toFloat(), key.optDouble("textSize", 28.0).toFloat(), key.optDouble("textAlpha", 1.0).toFloat(), key.optDouble("imageX", 0.75).toFloat(), key.optDouble("imageY", 0.75).toFloat(), key.optDouble("imageScale", 0.35).toFloat(), key.optDouble("imageAlpha", 1.0).toFloat())
+                    }
                     for (i in 0 until savedKeys.length()) {
                         val key = savedKeys.getJSONObject(i)
                         val pointArray = key.optJSONArray("points") ?: JSONArray()
@@ -568,6 +578,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         } else if (before != null) {
             textPositionX = before.textX; textPositionY = before.textY; textSize = before.textSize; textAlpha = before.textAlpha
             imageOverlayX = before.imageX; imageOverlayY = before.imageY; imageOverlayScale = before.imageScale; imageOverlayAlpha = before.imageAlpha
+        }
+    }
+
+    LaunchedEffect(playheadMs, overlayKeyframes) {
+        val key = interpolateOverlayKeyframe(playheadMs, overlayKeyframes)
+        if (key != null) {
+            textPositionX = key.textX; textPositionY = key.textY; textSize = key.textSize; textAlpha = key.textAlpha
+            imageOverlayX = key.imageX; imageOverlayY = key.imageY; imageOverlayScale = key.imageScale; imageOverlayAlpha = key.imageAlpha
         }
     }
 
