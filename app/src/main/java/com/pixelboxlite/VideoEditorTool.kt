@@ -164,6 +164,17 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
     fun buildPreviewEffects(clip: VideoClip): List<androidx.media3.common.Effect> {
         val effects = mutableListOf<androidx.media3.common.Effect>()
+        if (clip.fadeInMs > 0f || clip.fadeOutMs > 0f) {
+            effects.add(object : RgbMatrix {
+                override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
+                    val timeMs = presentationTimeUs / 1000f
+                    val fadeIn = if (clip.fadeInMs > 0f) (timeMs / clip.fadeInMs).coerceIn(0f, 1f) else 1f
+                    val fadeOut = if (clip.fadeOutMs > 0f) ((clip.segmentDurationMs - timeMs) / clip.fadeOutMs).coerceIn(0f, 1f) else 1f
+                    val amount = minOf(fadeIn, fadeOut)
+                    return floatArrayOf(amount, 0f, 0f, 0f, 0f, amount, 0f, 0f, 0f, 0f, amount, 0f, 0f, 0f, 0f, 1f)
+                }
+            })
+        }
         if (clip.rotation != 0 || clip.zoom != 1f) effects.add(ScaleAndRotateTransformation.Builder().setRotationDegrees(clip.rotation.toFloat()).setScale(clip.zoom, clip.zoom).build())
         if (clip.cropH > 0f || clip.cropV > 0f) effects.add(Crop(-1f + clip.cropH, 1f - clip.cropH, -1f + clip.cropV, 1f - clip.cropV))
         if (clip.brightness != 0f) effects.add(Brightness(clip.brightness))
