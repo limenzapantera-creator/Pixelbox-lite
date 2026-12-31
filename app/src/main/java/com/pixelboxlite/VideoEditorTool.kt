@@ -162,6 +162,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         videoFadeInMs = clip.fadeInMs; videoFadeOutMs = clip.fadeOutMs
         trimStart = clip.trimStart; trimEnd = clip.trimEnd
     }
+    fun buildPreviewEffects(clip: VideoClip): List<androidx.media3.common.Effect> {
+        val effects = mutableListOf<androidx.media3.common.Effect>()
+        if (clip.rotation != 0 || clip.zoom != 1f) effects.add(ScaleAndRotateTransformation.Builder().setRotationDegrees(clip.rotation.toFloat()).setScale(clip.zoom, clip.zoom).build())
+        if (clip.cropH > 0f || clip.cropV > 0f) effects.add(Crop(-1f + clip.cropH, 1f - clip.cropH, -1f + clip.cropV, 1f - clip.cropV))
+        if (clip.brightness != 0f) effects.add(Brightness(clip.brightness))
+        if (clip.contrast != 1f) effects.add(Contrast((clip.contrast - 1f).coerceIn(-1f, 1f)))
+        if (clip.saturation != 1f) effects.add(HslAdjustment.Builder().adjustSaturation(((clip.saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
+        return effects
+    }
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
             repeatMode = Player.REPEAT_MODE_OFF
@@ -205,6 +214,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             selected = clips.lastIndex
             speed = clips[selected].speed
             loadClipAdjustments(clips[selected])
+            player.setVideoEffects(buildPreviewEffects(clips[selected]))
             player.setMediaItem(previewMediaItem(clips[selected]))
             player.prepare()
             trimStart = 0f
@@ -601,6 +611,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
 
+    LaunchedEffect(current?.brightness, current?.contrast, current?.saturation, current?.rotation, current?.cropH, current?.cropV, current?.zoom) {
+        current?.let { player.setVideoEffects(buildPreviewEffects(it)) }
+    }
     val current = clips.getOrNull(selected)
 
     val bg = Color(0xFF17191D)
@@ -701,6 +714,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             selected = index
                             speed = clip.speed
                             loadClipAdjustments(clip)
+                            player.setVideoEffects(buildPreviewEffects(clip))
                             player.setMediaItem(previewMediaItem(clip)); player.prepare(); player.setPlaybackSpeed(clip.speed)
                             trimStart = 0f; trimEnd = 1f
                             playheadMs = 0L
