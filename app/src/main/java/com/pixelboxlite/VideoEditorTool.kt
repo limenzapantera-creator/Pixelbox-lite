@@ -609,6 +609,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
                 "Filtros" -> {
                     Text("Ajustes de imagen", color = Color.White, fontSize = 12.sp)
+                    Text("Preajustes", color = Color.LightGray, fontSize = 10.sp)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        FilterChip(selected = brightness == 0f && contrast == 1f && saturation == 1f, onClick = { brightness = 0f; contrast = 1f; saturation = 1f }, label = { Text("Original") })
+                        FilterChip(selected = brightness == 0.08f && contrast == 1.08f && saturation == 1.18f, onClick = { brightness = 0.08f; contrast = 1.08f; saturation = 1.18f }, label = { Text("Vívido") })
+                        FilterChip(selected = saturation == 0f, onClick = { brightness = 0f; contrast = 1f; saturation = 0f }, label = { Text("B/N") })
+                        FilterChip(selected = brightness == -0.08f && contrast == 1.18f && saturation == 0.72f, onClick = { brightness = -0.08f; contrast = 1.18f; saturation = 0.72f }, label = { Text("Cine") })
+                        FilterChip(selected = brightness == 0.12f && contrast == 0.92f && saturation == 0.82f, onClick = { brightness = 0.12f; contrast = 0.92f; saturation = 0.82f }, label = { Text("Suave") })
+                    }
                     Text("Brillo: ${(brightness * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = brightness, onValueChange = { brightness = it }, valueRange = -1f..1f)
                     Text("Contraste: ${String.format(Locale.US, "%.1f", contrast)}", color = Color.LightGray, fontSize = 10.sp)
