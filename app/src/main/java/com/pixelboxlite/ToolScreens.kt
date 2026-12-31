@@ -994,6 +994,7 @@ internal fun readNetworkDetails(context: Context): List<String> {
 @Composable
 internal fun ImageEditorTool() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var image by remember { mutableStateOf<Bitmap?>(null) }
     var original by remember { mutableStateOf<Bitmap?>(null) }
     var resizeWidth by remember { mutableStateOf("") }
@@ -1001,21 +1002,29 @@ internal fun ImageEditorTool() {
     var status by remember { mutableStateOf("Selecciona una imagen para editarla.") }
     val openPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            try {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-                var sample = 1
-                while (bounds.outWidth / sample > 1800 || bounds.outHeight / sample > 1800) sample *= 2
-                val options = BitmapFactory.Options().apply { inSampleSize = sample }
-                val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-                    ?: error("No se pudo leer la imagen.")
-                image = decoded
-                original = decoded
-                resizeWidth = decoded.width.toString()
-                resizeHeight = decoded.height.toString()
-                status = "Imagen cargada: ${decoded.width} × ${decoded.height}"
-            } catch (e: Exception) {
-                status = "Error al abrir la imagen: " + (e.message ?: "formato no compatible")
+            scope.launch {
+                status = "Cargando imagen..."
+                val loaded = withContext(Dispatchers.IO) {
+                    try {
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                        var sample = 1
+                        while (bounds.outWidth / sample > 1800 || bounds.outHeight / sample > 1800) sample *= 2
+                        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                        val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                            ?: error("No se pudo leer la imagen.")
+                        Pair(decoded, "Imagen cargada: ${decoded.width} × ${decoded.height}")
+                    } catch (e: Exception) {
+                        Pair(null, "Error al abrir la imagen: " + (e.message ?: "formato no compatible"))
+                    }
+                }
+                loaded.first?.let {
+                    image = it
+                    original = it
+                    resizeWidth = it.width.toString()
+                    resizeHeight = it.height.toString()
+                }
+                status = loaded.second
             }
         }
     }
