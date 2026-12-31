@@ -53,6 +53,7 @@ import androidx.media3.effect.Contrast
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.RgbFilter
 import androidx.media3.effect.HslAdjustment
+import androidx.media3.effect.Presentation
 import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -97,6 +98,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var backgroundAudioName by remember { mutableStateOf<String?>(null) }
     var muteOriginalAudio by remember { mutableStateOf(false) }
     var filterMode by remember { mutableStateOf("Normal") }
+    var exportHeight by remember { mutableIntStateOf(720) }
+    var exportAspect by remember { mutableStateOf("Original") }
+    var cropToFill by remember { mutableStateOf(false) }
 
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
@@ -152,6 +156,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         a.put(org.json.JSONObject().put("time", k.timeMs).put("points",
                             org.json.JSONArray().also { pts -> k.points.forEach { p -> pts.put(org.json.JSONArray().put(p.x.toDouble()).put(p.y.toDouble())) } }))
                     } })
+                    .put("exportHeight", exportHeight)
+                    .put("exportAspect", exportAspect)
+                    .put("cropToFill", cropToFill)
                     .put("audioUri", backgroundAudioUri?.toString())
                 val clipArray = org.json.JSONArray()
                 clips.forEach { clip ->
@@ -197,6 +204,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 contrast = data.optDouble("contrast", 1.0).toFloat()
                 saturation = data.optDouble("saturation", 1.0).toFloat()
                 filterMode = data.optString("filter", "Normal")
+                exportHeight = data.optInt("exportHeight", 720).let { if (it in listOf(480, 720, 1080)) it else 720 }
+                exportAspect = data.optString("exportAspect", "Original").let { if (it in listOf("Original", "16:9", "9:16", "1:1")) it else "Original" }
+                cropToFill = data.optBoolean("cropToFill", false)
                 muteOriginalAudio = data.optBoolean("muteOriginal", false)
                 speed = data.optDouble("speed", 1.0).toFloat().coerceIn(.25f, 3f)
                 player.setPlaybackSpeed(speed)
@@ -234,6 +244,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 try {
                     val temp = File(context.cacheDir, "pixelbox_export_${System.currentTimeMillis()}.mp4")
                     val videoEffects = buildList<androidx.media3.common.Effect> {
+                        if (exportAspect != "Original") {
+                            val ratio = when (exportAspect) {
+                                "16:9" -> 16f / 9f
+                                "9:16" -> 9f / 16f
+                                else -> 1f
+                            }
+                            add(Presentation.createForAspectRatio(ratio, if (cropToFill) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT))
+                        }
+                        add(Presentation.createForHeight(exportHeight))
                         if (brightness != 0f) add(Brightness(brightness.coerceIn(-1f, 1f)))
                         if (contrast != 1f) add(Contrast((contrast - 1f).coerceIn(-1f, 1f)))
                         if (saturation != 1f) add(HslAdjustment.Builder().adjustSaturation(((saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
@@ -561,7 +580,16 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
                 "Formato" -> {
                     Text("Exportación MP4", color = Color.White, fontSize = 12.sp)
-                    Text("Exporta todos los clips en el orden de la línea de tiempo, aplica el recorte del clip seleccionado y mezcla la pista externa si existe. Resolución y códec usan el perfil compatible de Media3.", color = Color.LightGray, fontSize = 10.sp)
+                    Text("Resolución", color = Color.LightGray, fontSize = 10.sp)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf(480, 720, 1080).forEach { h -> FilterChip(selected = exportHeight == h, onClick = { exportHeight = h }, label = { Text("${h}p") }) }
+                    }
+                    Text("Relación de aspecto", color = Color.LightGray, fontSize = 10.sp)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf("Original", "16:9", "9:16", "1:1").forEach { ratio -> FilterChip(selected = exportAspect == ratio, onClick = { exportAspect = ratio }, label = { Text(ratio) }) }
+                    }
+                    FilterChip(selected = cropToFill, onClick = { cropToFill = !cropToFill }, label = { Text(if (cropToFill) "Rellenar recortando" else "Ajustar sin recortar") })
+                    Text("Exporta todos los clips en orden, aplica recortes, velocidad, filtros, texto, máscara animada y mezcla la pista externa si existe.", color = Color.LightGray, fontSize = 10.sp)
                 }
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.ContentCut, null, tint = accent)
