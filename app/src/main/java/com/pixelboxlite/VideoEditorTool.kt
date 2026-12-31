@@ -1423,7 +1423,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Slider(value = videoFadeOutMs, onValueChange = { value -> beginClipEdit(); videoFadeOutMs = value; updateSelectedClip { clip -> clip.copy(fadeOutMs = value) } }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..5000f)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf(480, 720, 1080).forEach { value ->
-                            FilterChip(selected = outputHeight == value, onClick = { outputHeight = value }, label = { Text(value.toString() + "p") })
+                            FilterChip(selected = outputHeight == value, onClick = { checkpointTimeline(); outputHeight = value }, label = { Text(value.toString() + "p") })
                         }
                     }
                     Text("Rotación", color = Color.LightGray, fontSize = 10.sp)
@@ -1439,7 +1439,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Relación de aspecto", color = Color.LightGray, fontSize = 10.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("Original", "16:9", "9:16", "1:1").forEach { value ->
-                            FilterChip(selected = outputRatio == value, onClick = { outputRatio = value }, label = { Text(value) })
+                            FilterChip(selected = outputRatio == value, onClick = { checkpointTimeline(); outputRatio = value }, label = { Text(value) })
                         }
                     }
                     Text("La salida se adapta con bandas cuando sea necesario, sin deformar la imagen.", color = Color.LightGray, fontSize = 10.sp)
