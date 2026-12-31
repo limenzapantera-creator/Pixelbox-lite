@@ -14,6 +14,8 @@ import android.graphics.Paint
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.media.MediaPlayer
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -64,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -92,7 +95,7 @@ private val catalog = listOf(
     Tool("ratio", "Simplificador de razones", "Matemáticas", "a:b", true),
     Tool("roman", "Números romanos", "Matemáticas", "IV", true),
     Tool("prime", "Factorización prima", "Matemáticas", "P", true),
-    Tool("html", "Editor HTML/CSS/JS", "Desarrollo", "HT", false),
+    Tool("html", "Ejecutor HTML/CSS/JS", "Desarrollo", "HT", true),
     Tool("files", "Explorador de archivos", "Archivos", "FM", true),
     Tool("pdf", "Visor PDF", "Archivos", "PDF", true),
     Tool("image", "Editor de imágenes", "Imágenes", "IMG", true),
@@ -291,6 +294,7 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "files" -> FileExplorerTool()
             "qr" -> QrGeneratorTool()
             "network" -> NetworkDiagnosticTool()
+            "html" -> HtmlExecutorTool()
             "image" -> ImageEditorTool()
             "svg" -> SvgTool()
             "audio" -> AudioPlayerTool()
@@ -1437,5 +1441,68 @@ private fun PixelIcon(id: String, background: Color) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun HtmlExecutorTool() {
+    val context = LocalContext.current
+    var html by remember { mutableStateOf("<h1>Hola, Pixelbox</h1>\n<p>Tu proyecto funciona sin conexión.</p>") }
+    var css by remember { mutableStateOf("body { font-family: sans-serif; padding: 20px; background: #f8f5f1; color: #34383e; }") }
+    var js by remember { mutableStateOf("console.log('Pixelbox Lite listo');") }
+    var tab by remember { mutableStateOf("HTML") }
+    var document by remember { mutableStateOf("") }
+    var preview by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/html")) { uri ->
+        if (uri != null) {
+            status = try {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(document) }
+                    ?: error("No se pudo crear el archivo.")
+                "Proyecto HTML guardado."
+            } catch (e: Exception) { "Error al guardar: " + (e.message ?: "desconocido") }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("HTML", "CSS", "JS").forEach { name ->
+                FilterChip(selected = tab == name, onClick = { tab = name }, label = { Text(name) })
+            }
+        }
+        when (tab) {
+            "HTML" -> OutlinedTextField(html, { html = it }, Modifier.fillMaxWidth().heightIn(min = 180.dp), label = { Text("HTML") }, minLines = 7)
+            "CSS" -> OutlinedTextField(css, { css = it }, Modifier.fillMaxWidth().heightIn(min = 180.dp), label = { Text("CSS") }, minLines = 7)
+            else -> OutlinedTextField(js, { js = it }, Modifier.fillMaxWidth().heightIn(min = 180.dp), label = { Text("JavaScript") }, minLines = 7)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                document = "<!doctype html><html><head><meta charset=\"utf-8\"><style>$css</style></head><body>$html<script>$js</script></body></html>"
+                preview = true
+                status = "Vista previa local. Las solicitudes de red están bloqueadas."
+            }) { Text("Ejecutar") }
+            OutlinedButton(onClick = {
+                document = "<!doctype html><html><head><meta charset=\"utf-8\"><style>$css</style></head><body>$html<script>$js</script></body></html>"
+                save.launch("Pixelbox-proyecto.html")
+            }) { Text("Guardar HTML") }
+        }
+        if (preview) {
+            Text("Vista previa", color = Ink, fontWeight = FontWeight.SemiBold)
+            AndroidView(
+                modifier = Modifier.fillMaxWidth().height(330.dp),
+                factory = { viewContext ->
+                    WebView(viewContext).apply {
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = false
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
+                        settings.blockNetworkLoads = true
+                        webViewClient = WebViewClient()
+                    }
+                },
+                update = { it.loadDataWithBaseURL(null, document, "text/html", "UTF-8", null) }
+            )
+        }
+        if (status.isNotEmpty()) Text(status, color = Color.Gray, fontSize = 12.sp)
     }
 }
