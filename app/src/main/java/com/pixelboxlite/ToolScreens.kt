@@ -208,6 +208,11 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "vectorangle" -> VectorAngleTool()
             "sector" -> SectorTool()
             "heron" -> HeronTool()
+            "distance2d" -> Distance2dTool()
+            "midpoint" -> MidpointTool()
+            "slope" -> SlopeTool()
+            "sphere" -> SphereTool()
+            "cylinder" -> CylinderTool()
             "force" -> ForceTool()
             "work" -> WorkTool()
             "power" -> PowerTool()
@@ -1536,6 +1541,11 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "distance2d" to listOf("11111", "10001", "10001", "10001", "11111"),
+    "midpoint" to listOf("10001", "11011", "00100", "11011", "10001"),
+    "slope" to listOf("10000", "10000", "10100", "10100", "11111"),
+    "sphere" to listOf("01110", "10001", "10001", "10001", "01110"),
+    "cylinder" to listOf("01110", "10001", "10001", "10001", "01110"),
     "force" to listOf("11111", "00000", "00000", "11000", "11111"),
     "work" to listOf("11111", "10001", "10111", "10001", "11111"),
     "power" to listOf("00100", "01110", "11111", "01110", "00100"),
