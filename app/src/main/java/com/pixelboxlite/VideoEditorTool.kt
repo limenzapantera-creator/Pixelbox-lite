@@ -309,7 +309,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     fun seekProjectTimeline(targetMs: Long) {
         if (clips.isEmpty()) return
         val totalDuration = clips.sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }
-        val target = targetMs.coerceIn(0L, (totalDuration - 1L).coerceAtLeast(0L))
+        val target = targetMs.coerceIn(0L, totalDuration.coerceAtLeast(0L))
         var elapsed = 0L
         for (index in clips.indices) {
             val clip = clips[index]
