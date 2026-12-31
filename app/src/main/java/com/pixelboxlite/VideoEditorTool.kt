@@ -89,6 +89,7 @@ import java.util.Locale
 private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs, val audioGain: Float = 1f, val audioMuted: Boolean = false) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
 private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long, val gain: Float = 0.8f, val muted: Boolean = false, val trimStartMs: Long = 0L, val trimEndMs: Long = durationMs)
 private data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
+private data class OverlayKeyframe(val timeMs: Long, val textX: Float, val textY: Float, val textSize: Float, val textAlpha: Float, val imageX: Float, val imageY: Float, val imageScale: Float, val imageAlpha: Float)
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -110,6 +111,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var exportUri by remember { mutableStateOf<Uri?>(null) }
     var maskPoints by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var maskKeyframes by remember { mutableStateOf<List<MaskKeyframe>>(emptyList()) }
+    var overlayKeyframes by remember { mutableStateOf<List<OverlayKeyframe>>(emptyList()) }
     var maskEnabled by remember { mutableStateOf(true) }
     var playheadMs by remember { mutableLongStateOf(0L) }
     var speed by remember { mutableFloatStateOf(1f) }
@@ -439,6 +441,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 keyframesJson.put(JSONObject().put("timeMs", key.timeMs).put("points", pointArray))
             }
             root.put("maskKeyframes", keyframesJson)
+            val overlayKeysJson = JSONArray()
+            overlayKeyframes.forEach { key ->
+                overlayKeysJson.put(JSONObject().put("timeMs", key.timeMs).put("textX", key.textX.toDouble()).put("textY", key.textY.toDouble()).put("textSize", key.textSize.toDouble()).put("textAlpha", key.textAlpha.toDouble()).put("imageX", key.imageX.toDouble()).put("imageY", key.imageY.toDouble()).put("imageScale", key.imageScale.toDouble()).put("imageAlpha", key.imageAlpha.toDouble()))
+            }
+            root.put("overlayKeyframes", overlayKeysJson)
             root.put("maskEnabled", maskEnabled)
             val currentMask = JSONArray()
             maskPoints.forEach { point -> currentMask.put(JSONArray().put(point.x.toDouble()).put(point.y.toDouble())) }
@@ -527,6 +534,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     val savedPoints = root.optJSONArray("maskPoints") ?: JSONArray()
                     for (j in 0 until savedPoints.length()) { val p = savedPoints.getJSONArray(j); maskPoints = maskPoints + Offset(p.optDouble(0).toFloat(), p.optDouble(1).toFloat()) }
                     val savedKeys = root.optJSONArray("maskKeyframes") ?: JSONArray()
+                    val savedOverlayKeys = root.optJSONArray("overlayKeyframes") ?: JSONArray()
+                    for (i in 0 until savedOverlayKeys.length()) {
+                        val key = savedOverlayKeys.getJSONObject(i)
+                        overlayKeyframes = overlayKeyframes + OverlayKeyframe(key.optLong("timeMs", 0L), key.optDouble("textX", 0.0).toFloat(), key.optDouble("textY", -0.75).toFloat(), key.optDouble("textSize", 28.0).toFloat(), key.optDouble("textAlpha", 1.0).toFloat(), key.optDouble("imageX", 0.75).toFloat(), key.optDouble("imageY", 0.75).toFloat(), key.optDouble("imageScale", 0.35).toFloat(), key.optDouble("imageAlpha", 1.0).toFloat())
+                    }
                     for (i in 0 until savedKeys.length()) {
                         val key = savedKeys.getJSONObject(i)
                         val pointArray = key.optJSONArray("points") ?: JSONArray()
@@ -539,6 +551,27 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             }.onFailure { status = "No se pudo recuperar el borrador anterior" }
         }
     }
+    LaunchedEffect(playheadMs, overlayKeyframes) {
+        val ordered = overlayKeyframes.sortedBy { it.timeMs }
+        val before = ordered.lastOrNull { it.timeMs <= playheadMs }
+        val after = ordered.firstOrNull { it.timeMs >= playheadMs }
+        if (before != null && after != null && before != after && after.timeMs > before.timeMs) {
+            val t = (playheadMs - before.timeMs).toFloat() / (after.timeMs - before.timeMs)
+            fun mix(a: Float, b: Float): Float = a + (b - a) * t
+            textPositionX = mix(before.textX, after.textX)
+            textPositionY = mix(before.textY, after.textY)
+            textSize = mix(before.textSize, after.textSize)
+            textAlpha = mix(before.textAlpha, after.textAlpha)
+            imageOverlayX = mix(before.imageX, after.imageX)
+            imageOverlayY = mix(before.imageY, after.imageY)
+            imageOverlayScale = mix(before.imageScale, after.imageScale)
+            imageOverlayAlpha = mix(before.imageAlpha, after.imageAlpha)
+        } else if (before != null) {
+            textPositionX = before.textX; textPositionY = before.textY; textSize = before.textSize; textAlpha = before.textAlpha
+            imageOverlayX = before.imageX; imageOverlayY = before.imageY; imageOverlayScale = before.imageScale; imageOverlayAlpha = before.imageAlpha
+        }
+    }
+
     val current = clips.getOrNull(selected)
     val bg = Color(0xFF17191D)
     val panel = Color(0xFF24272D)
