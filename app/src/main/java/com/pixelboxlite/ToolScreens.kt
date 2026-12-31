@@ -260,6 +260,7 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "flip" -> ImageFlipTool()
             "crop" -> ImageCropTool()
             "bgremove" -> BackgroundRemovalTool()
+            "vectorizer" -> RasterToSvgTool()
             "mediainfo" -> MediaInfoTool()
             "pdfinfo" -> PdfInfoTool()
             else -> {
@@ -4524,5 +4525,69 @@ internal fun CssTransitionTool() {
         }
         Text(css, color = Ink, fontSize = 13.sp)
         CopyTextButton(css)
+    }
+}
+
+
+@Composable
+internal fun RasterToSvgTool() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var image by remember { mutableStateOf<Bitmap?>(null) }
+    var threshold by remember { mutableIntStateOf(128) }
+    var svg by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Selecciona una imagen para vectorizar en monocromo.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                status = "Cargando imagen..."
+                image = withContext(Dispatchers.IO) { decodeSampledBitmap(context, uri, 64) }
+                svg = ""
+                status = if (image == null) "No se pudo abrir la imagen." else "Imagen cargada. Ajusta el umbral y genera el SVG."
+            }
+        }
+    }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/svg+xml")) { uri ->
+        if (uri != null && svg.isNotEmpty()) {
+            status = try {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(svg) }
+                    ?: error("No se pudo crear el archivo.")
+                "SVG guardado."
+            } catch (e: Exception) { "Error al guardar: " + (e.message ?: "desconocido") }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("image/*")) }) { Text("Seleccionar PNG o imagen") }
+        Text("Umbral: $threshold", color = Ink)
+        Slider(value = threshold.toFloat(), onValueChange = { threshold = it.toInt(); svg = "" }, valueRange = 0f..255f)
+        Button(onClick = {
+            val bitmap = image
+            if (bitmap != null) {
+                val pixels = IntArray(bitmap.width * bitmap.height)
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                val path = StringBuilder()
+                pixels.forEachIndexed { index, pixel ->
+                    val alpha = pixel ushr 24 and 255
+                    val red = pixel shr 16 and 255
+                    val green = pixel shr 8 and 255
+                    val blue = pixel and 255
+                    val luminance = (red * 299 + green * 587 + blue * 114) / 1000
+                    if (alpha > 10 && luminance < threshold) {
+                        val x = index % bitmap.width
+                        val y = index / bitmap.width
+                        path.append("M$x $y h1 v1 h-1 z ")
+                    }
+                }
+                svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"${bitmap.width}\" height=\"${bitmap.height}\" viewBox=\"0 0 ${bitmap.width} ${bitmap.height}\"><path d=\"$path\" fill=\"#000000\"/></svg>"
+                status = "SVG generado con ${path.length} caracteres de trazado."
+            }
+        }, enabled = image != null) { Text("Vectorizar") }
+        if (svg.isNotEmpty()) {
+            Text("Vista previa monocroma: ${svg.length} caracteres", color = Ink, fontSize = 12.sp)
+            Button(onClick = { save.launch("Pixelbox-vectorizado.svg") }) { Text("Guardar SVG") }
+            CopyTextButton(svg)
+        }
+        Text("Conversión por bloques de píxeles en blanco y negro. No realiza trazado curvo ni conserva todos los colores.", color = Color.Gray, fontSize = 12.sp)
+        Text(status, color = Color.Gray, fontSize = 12.sp)
     }
 }
