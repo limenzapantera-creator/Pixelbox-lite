@@ -1550,6 +1550,16 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "regexreplace" to listOf("11111", "10001", "10111", "10001", "11111"),
+    "htmlescape" to listOf("10001", "11011", "10101", "11011", "10001"),
+    "jsonstring" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "queryparse" to listOf("10001", "11111", "10001", "11111", "10001"),
+    "markdown" to listOf("11111", "10100", "11110", "10100", "10100"),
+    "mediaquery" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "fontstack" to listOf("11111", "00100", "00100", "00100", "00100"),
+    "opacity" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "cssborder" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "colorconvert" to listOf("10101", "01110", "11111", "01110", "10101"),
     "trapezoid" to listOf("11111", "10001", "10001", "01010", "00100"),
     "parallelogram" to listOf("01111", "10001", "10001", "10001", "11110"),
     "polygon" to listOf("11111", "00000", "00001", "00011", "11111"),
@@ -4873,7 +4883,7 @@ internal fun HtmlEscapeTool() {
     var decode by remember { mutableStateOf(false) }
     val output = remember(input, decode) {
         try {
-            if (decode) Html.fromHtml(input, Html.FROM_HTML_MODE_LEGACY).toString()
+            if (decode) (if (Build.VERSION.SDK_INT >= 24) Html.fromHtml(input, Html.FROM_HTML_MODE_LEGACY) else Html.fromHtml(input)).toString()
             else Html.escapeHtml(input)
         } catch (_: Exception) { null }
     }
