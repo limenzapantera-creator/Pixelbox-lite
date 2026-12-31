@@ -154,17 +154,18 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     LaunchedEffect(player) {
         while (true) {
             if (player.mediaItemCount > 0) {
-                val position = player.currentPosition.coerceAtLeast(0L)
+                var position = player.currentPosition.coerceAtLeast(0L)
                 val selectedClip = clips.getOrNull(selected)
                 if (selectedClip != null && player.isPlaying) {
+                    val trimIn = (selectedClip.segmentDurationMs * trimStart).toLong()
                     val trimLimit = (selectedClip.segmentDurationMs * trimEnd).toLong()
                     if (position >= trimLimit) {
                         player.pause()
-                        val restartAt = (selectedClip.segmentDurationMs * trimStart).toLong()
-                        player.seekTo(restartAt)
-                        playheadMs = restartAt
-                    } else if (position < (selectedClip.segmentDurationMs * trimStart).toLong()) {
-                        player.seekTo((selectedClip.segmentDurationMs * trimStart).toLong())
+                        position = trimIn
+                        player.seekTo(position)
+                    } else if (position < trimIn) {
+                        position = trimIn
+                        player.seekTo(position)
                     }
                 }
                 if (position != playheadMs) playheadMs = position
