@@ -1461,6 +1461,15 @@ private val pixelPatterns = mapOf(
     "fraction" to listOf("00010", "00100", "01110", "00100", "01000"),
     "equation" to listOf("10001", "00110", "01100", "00110", "10001"),
     "geometry" to listOf("00100", "01110", "10101", "11111", "10001"),
+    "ohm" to listOf("10001", "10001", "11111", "10001", "10001"),
+    "density" to listOf("00100", "01010", "10001", "11111", "00100"),
+    "motion" to listOf("10000", "11000", "11100", "11110", "11111"),
+    "energy" to listOf("00100", "01110", "11111", "01110", "00100"),
+    "pressure" to listOf("11111", "10101", "11111", "00100", "00100"),
+    "countdown" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "datediff" to listOf("11111", "10001", "10111", "10001", "11111"),
+    "timestamp" to listOf("00100", "01110", "10101", "00100", "00100"),
+    "transfer" to listOf("11000", "01100", "00110", "00011", "00001"),
     "stats" to listOf("11111", "10001", "11111", "10001", "11111"),
     "vector" to listOf("10001", "11011", "01110", "00100", "00100"),
     "matrix" to listOf("11111", "10101", "11011", "10101", "11111"),
@@ -2014,7 +2023,10 @@ private fun CountdownTool() {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedTextField(secondsInput, { secondsInput = it }, Modifier.fillMaxWidth(), label = { Text("Duración en segundos") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(secondsInput, {
+            secondsInput = it
+            if (!running) remaining = it.toLongOrNull()?.coerceIn(1L, 86_400L) ?: 0L
+        }, Modifier.fillMaxWidth(), label = { Text("Duración en segundos") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         Text("$remaining s", color = Ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
