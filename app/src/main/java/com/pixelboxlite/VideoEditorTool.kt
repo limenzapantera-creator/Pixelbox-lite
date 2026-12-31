@@ -296,7 +296,7 @@ private fun AndroidViewPlayer(player: ExoPlayer, modifier: Modifier = Modifier) 
 @Composable
 private fun AnimatedMaskCanvas(points: List<Offset>, modifier: Modifier = Modifier, onPoint: (Offset, Boolean) -> Unit) {
     Canvas(
-        modifier.pointerInput(points) {
+        modifier.pointerInput(Unit) {
             detectDragGestures(
                 onDragStart = { start ->
                     // A new stroke begins at the user's touch position.
