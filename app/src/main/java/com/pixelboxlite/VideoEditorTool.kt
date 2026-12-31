@@ -65,6 +65,7 @@ import androidx.media3.effect.Crop
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.effect.TextOverlay
 import androidx.media3.effect.BitmapOverlay
@@ -123,6 +124,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var cropHorizontal by remember { mutableFloatStateOf(0f) }
     var cropVertical by remember { mutableFloatStateOf(0f) }
     var zoom by remember { mutableFloatStateOf(1f) }
+    var videoFadeInMs by remember { mutableFloatStateOf(0f) }
+    var videoFadeOutMs by remember { mutableFloatStateOf(0f) }
 
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
@@ -205,6 +208,19 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 .build()
                         )
                         val videoEffects = mutableListOf<androidx.media3.common.Effect>()
+                        if (videoFadeInMs > 0f || videoFadeOutMs > 0f) {
+                            val clipOutputDurationUs = (video.segmentDurationMs / video.speed * 1000L).coerceAtLeast(1L)
+                            videoEffects.add(object : RgbMatrix {
+                                override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
+                                    val timeMs = presentationTimeUs / 1000f
+                                    val durationMs = clipOutputDurationUs / 1000f
+                                    val fadeIn = if (videoFadeInMs > 0f) (timeMs / videoFadeInMs).coerceIn(0f, 1f) else 1f
+                                    val fadeOut = if (videoFadeOutMs > 0f) ((durationMs - timeMs) / videoFadeOutMs).coerceIn(0f, 1f) else 1f
+                                    val amount = minOf(fadeIn, fadeOut)
+                                    return floatArrayOf(amount, 0f, 0f, 0f, 0f, amount, 0f, 0f, 0f, 0f, amount, 0f, 0f, 0f, 0f, 1f)
+                                }
+                            })
+                        }
                         if (rotationDegrees != 0 || zoom != 1f) videoEffects.add(ScaleAndRotateTransformation.Builder().setRotationDegrees(rotationDegrees.toFloat()).setScale(zoom, zoom).build())
                         if (cropHorizontal > 0f || cropVertical > 0f) videoEffects.add(Crop(-1f + cropHorizontal, 1f - cropHorizontal, -1f + cropVertical, 1f - cropVertical))
                         val targetRatio = when (outputRatio) {
@@ -369,6 +385,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("cropHorizontal", cropHorizontal.toDouble())
             root.put("cropVertical", cropVertical.toDouble())
             root.put("zoom", zoom.toDouble())
+            root.put("videoFadeInMs", videoFadeInMs.toDouble())
+            root.put("videoFadeOutMs", videoFadeOutMs.toDouble())
             root.put("speed", speed.toDouble())
             val keyframesJson = JSONArray()
             maskKeyframes.forEach { key ->
@@ -432,6 +450,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     cropHorizontal = root.optDouble("cropHorizontal", 0.0).toFloat().coerceIn(0f, 0.8f)
                     cropVertical = root.optDouble("cropVertical", 0.0).toFloat().coerceIn(0f, 0.8f)
                     zoom = root.optDouble("zoom", 1.0).toFloat().coerceIn(1f, 2.5f)
+                    videoFadeInMs = root.optDouble("videoFadeInMs", 0.0).toFloat().coerceIn(0f, 5000f)
+                    videoFadeOutMs = root.optDouble("videoFadeOutMs", 0.0).toFloat().coerceIn(0f, 5000f)
                     speed = root.optDouble("speed", 1.0).toFloat().coerceIn(0.25f, 3f)
                     maskEnabled = root.optBoolean("maskEnabled", true)
                     val savedPoints = root.optJSONArray("maskPoints") ?: JSONArray()
@@ -738,6 +758,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 "Formato" -> {
                     Text("Formato y resolución de salida", color = Color.White, fontSize = 12.sp)
                     Text("Resolución: " + outputHeight + "p", color = Color.LightGray, fontSize = 10.sp)
+                    Text("Fundido de vídeo al inicio: " + videoFadeInMs.toInt() + " ms", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = videoFadeInMs, onValueChange = { videoFadeInMs = it }, valueRange = 0f..5000f)
+                    Text("Fundido de vídeo al final: " + videoFadeOutMs.toInt() + " ms", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = videoFadeOutMs, onValueChange = { videoFadeOutMs = it }, valueRange = 0f..5000f)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf(480, 720, 1080).forEach { value ->
                             FilterChip(selected = outputHeight == value, onClick = { outputHeight = value }, label = { Text(value.toString() + "p") })
