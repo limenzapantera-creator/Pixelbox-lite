@@ -368,7 +368,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         val background = EditedMediaItem.Builder(audioItem)
                             .setEffects(Effects(listOf(gain), emptyList()))
                             .build()
-                        sequences.add(EditedMediaItemSequence.withAudioFrom(listOf(background)).buildUpon().setIsLooping(true).build())
+                        sequences.add(EditedMediaItemSequence.withAudioFrom(listOf(background)))
                     }
                     val composition = Composition.Builder(sequences).build()
                     val transformer = Transformer.Builder(context).build()
