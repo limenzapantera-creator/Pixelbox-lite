@@ -324,6 +324,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 keyframesJson.put(JSONObject().put("timeMs", key.timeMs).put("points", pointArray))
             }
             root.put("maskKeyframes", keyframesJson)
+            root.put("maskEnabled", maskEnabled)
+            val currentMask = JSONArray()
+            maskPoints.forEach { point -> currentMask.put(JSONArray().put(point.x.toDouble()).put(point.y.toDouble())) }
+            root.put("maskPoints", currentMask)
             root.put("savedAt", System.currentTimeMillis())
             val items = JSONArray()
             clips.forEach { clip ->
@@ -370,6 +374,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     contrast = root.optDouble("contrast", 1.0).toFloat().coerceIn(0f, 2f)
                     saturation = root.optDouble("saturation", 1.0).toFloat().coerceIn(0f, 2f)
                     speed = root.optDouble("speed", 1.0).toFloat().coerceIn(0.25f, 3f)
+                    maskEnabled = root.optBoolean("maskEnabled", true)
+                    val savedPoints = root.optJSONArray("maskPoints") ?: JSONArray()
+                    for (j in 0 until savedPoints.length()) { val p = savedPoints.getJSONArray(j); maskPoints = maskPoints + Offset(p.optDouble(0).toFloat(), p.optDouble(1).toFloat()) }
                     val savedKeys = root.optJSONArray("maskKeyframes") ?: JSONArray()
                     for (i in 0 until savedKeys.length()) {
                         val key = savedKeys.getJSONObject(i)
@@ -541,7 +548,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Posición: ${formatVideoTime(playheadMs)}", color = Color.LightGray, fontSize = 10.sp)
                     if (current != null) {
                         Slider(
-                            value = playheadMs.toFloat().coerceIn(0f, current.durationMs.toFloat().coerceAtLeast(1f)),
+                            value = playheadMs.toFloat().coerceIn(0f, current.segmentDurationMs.toFloat().coerceAtLeast(1f)),
                             onValueChange = { value ->
                                 playheadMs = value.toLong()
                                 val ordered = maskKeyframes.sortedBy { it.timeMs }
@@ -556,7 +563,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 } else if (before != null) maskPoints = before.points
                                 else if (after != null) maskPoints = after.points
                             },
-                            valueRange = 0f..current.durationMs.toFloat().coerceAtLeast(1f)
+                            valueRange = 0f..current.segmentDurationMs.toFloat().coerceAtLeast(1f)
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
