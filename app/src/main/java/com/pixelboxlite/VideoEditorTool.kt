@@ -825,6 +825,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     player.clearMediaItems()
                     clips.clear()
                     audioTracks.clear()
+                    undoHistory = emptyList()
+                    redoHistory = emptyList()
+                    clipEditActive = false
                     maskPoints = emptyList()
                     maskKeyframes = emptyList()
                     overlayKeyframes = emptyList()
