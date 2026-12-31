@@ -6045,3 +6045,35 @@ internal fun DistancePointLineTool() {
         }
     }
 }
+
+
+@Composable
+internal fun VectorAngle2dTool() {
+    var input by remember { mutableStateOf("1,0; 0,1") }
+    val v = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Vector A (x,y); Vector B (x,y)") })
+        if (v.size != 4) Text("Introduce cuatro componentes.", color = Color.Gray)
+        else {
+            val (ax, ay, bx, by) = v
+            val ma = sqrt(ax*ax + ay*ay)
+            val mb = sqrt(bx*bx + by*by)
+            if (ma == 0.0 || mb == 0.0) Text("Los vectores deben ser distintos de cero.", color = Ink)
+            else {
+                val cosine = ((ax*bx + ay*by)/(ma*mb)).coerceIn(-1.0,1.0)
+                Text("Ángulo: ${formatNumber(Math.toDegrees(acos(cosine)))}°", color = Ink, fontSize = 19.sp)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun TrianglePerimeterTool() {
+    var input by remember { mutableStateOf("3,4,5") }
+    val sides = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() && n > 0 } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Lados a,b,c") })
+        if (sides.size != 3 || sides[0]+sides[1] <= sides[2] || sides[0]+sides[2] <= sides[1] || sides[1]+sides[2] <= sides[0]) Text("Lados no válidos.", color = Color.Gray)
+        else Text("Perímetro: ${formatNumber(sides.sum())}\nSemiperímetro: ${formatNumber(sides.sum()/2)}", color = Ink, fontSize = 18.sp)
+    }
+}
