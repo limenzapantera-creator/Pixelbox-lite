@@ -64,6 +64,7 @@ import java.util.Locale
 private data class VideoClip(val uri: Uri, val name: String, val sourceDurationMs: Long, val startMs: Long = 0L, val endMs: Long = sourceDurationMs, val speed: Float = 1f) { val durationMs: Long get() = (endMs - startMs).coerceAtLeast(0L) }
 private data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
 
+@OptIn(UnstableApi::class)
 @Composable
 fun VideoEditorScreen(onBack: () -> Unit) {
     val context = LocalContext.current
