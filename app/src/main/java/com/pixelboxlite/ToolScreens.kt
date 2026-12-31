@@ -5296,14 +5296,15 @@ internal fun ElectricPowerTool() {
 internal fun ResistorsTool() {
     var input by remember { mutableStateOf("100, 220, 330") }
     var parallel by remember { mutableStateOf(false) }
-    val values = remember(input, parallel) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() && n > 0 } } }
+    val parts = remember(input) { input.split(",", ";", " ").filter { it.isNotBlank() } }
+    val values = remember(parts) { parts.mapNotNull { it.toDoubleOrNull()?.takeIf { n -> n.isFinite() && n > 0 } } }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = !parallel, onClick = { parallel = false }, label = { Text("Serie") })
             FilterChip(selected = parallel, onClick = { parallel = true }, label = { Text("Paralelo") })
         }
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Resistencias en ohmios separadas por coma") })
-        if (values.isEmpty()) Text("Introduce resistencias positivas.", color = Color.Gray)
+        if (values.isEmpty() || values.size != parts.size) Text("Introduce solo resistencias positivas.", color = Color.Gray)
         else {
             val equivalent = if (parallel) 1.0 / values.sumOf { 1.0 / it } else values.sum()
             Text("Resistencia equivalente: ${formatNumber(equivalent)} Ω", color = Ink, fontSize = 19.sp)
@@ -6063,7 +6064,7 @@ internal fun SineLawTool() {
         OutlinedTextField(side, { side = it }, Modifier.fillMaxWidth(), label = { Text("Lado a") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         OutlinedTextField(angleA, { angleA = it }, Modifier.fillMaxWidth(), label = { Text("Ángulo A (°)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         OutlinedTextField(angleB, { angleB = it }, Modifier.fillMaxWidth(), label = { Text("Ángulo B (°)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-        if (a == null || aa == null || ab == null || aa + ab >= 180) Text("Ángulos o lado no válidos.", color = Color.Gray)
+        if (a == null || aa == null || ab == null || aa <= 0 || ab <= 0 || aa + ab >= 180) Text("Ángulos o lado no válidos.", color = Color.Gray)
         else Text("Lado b: ${formatNumber(a * sin(Math.toRadians(ab)) / sin(Math.toRadians(aa)))}", color = Ink, fontSize = 19.sp)
     }
 }
