@@ -937,7 +937,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 Text(" Exportar", color = accent)
             }
         }
-        Box(Modifier.fillMaxWidth().weight(0.42f).padding(horizontal = 12.dp).background(Color.Black, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+        val previewAspectRatio = when (outputRatio) { "16:9" -> 16f / 9f; "9:16" -> 9f / 16f; "1:1" -> 1f; else -> 16f / 9f }
+        Box(Modifier.fillMaxWidth().weight(0.42f).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxHeight().aspectRatio(previewAspectRatio).background(Color.Black, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
             if (current == null) {
                 Text("Tu vídeo aparecerá aquí", color = Color.Gray)
             } else {
@@ -964,6 +966,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         VideoImageOverlayPreview(uri, Modifier.align(Alignment.TopEnd).fillMaxWidth(imageOverlayScale.coerceIn(0.1f, 1f)).padding(10.dp).offset(x = (imageOverlayX * 35f).dp, y = (-imageOverlayY * 35f).dp).graphicsLayer(rotationZ = imageOverlayRotation).alpha(imageOverlayAlpha))
                     }
                 }
+            }
             }
         }
         if (current != null) {
