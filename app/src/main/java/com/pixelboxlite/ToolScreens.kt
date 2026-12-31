@@ -264,6 +264,16 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "opacity" -> OpacityTool()
             "cssborder" -> CssBorderTool()
             "colorconvert" -> ColorConvertTool()
+            "gradient" -> GradientTool()
+            "boxshadow" -> BoxShadowTool()
+            "textshadow" -> TextShadowTool()
+            "outline" -> OutlineTool()
+            "cssfilter" -> CssFilterTool()
+            "aspectratio" -> AspectRatioTool()
+            "objectfit" -> ObjectFitTool()
+            "cssgap" -> CssGapTool()
+            "zindex" -> ZIndexTool()
+            "cssposition" -> CssPositionTool()
             "sortlines" -> SortLinesTool()
             "reverselines" -> ReverseLinesTool()
             "removeblank" -> RemoveBlankLinesTool()
@@ -1587,6 +1597,16 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "gradient" to listOf("11111", "10001", "01010", "00100", "11111"),
+    "boxshadow" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "textshadow" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "outline" to listOf("11111", "10001", "10001", "10001", "11111"),
+    "cssfilter" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "aspectratio" to listOf("11111", "10001", "10001", "10001", "11111"),
+    "objectfit" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "cssgap" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "zindex" to listOf("11111", "00010", "00100", "01000", "11111"),
+    "cssposition" to listOf("11111", "10001", "11111", "10001", "11111"),
     "vectorangle2d" to listOf("10001", "01010", "00100", "01010", "10001"),
     "triangleperimeter" to listOf("00100", "01110", "10101", "11111", "00100"),
     "dotproduct" to listOf("11111", "00000", "00010", "11101", "11111"),
