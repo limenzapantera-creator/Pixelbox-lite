@@ -645,6 +645,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     fun beginClipEdit() { if (!clipEditActive) { checkpointTimeline(); clipEditActive = true } }
     fun finishClipEdit() { clipEditActive = false }
     fun restoreTimeline(snapshot: EditorSnapshot) {
+        clipEditActive = false
         clips.clear()
         clips.addAll(snapshot.clips)
         audioTracks.clear()
