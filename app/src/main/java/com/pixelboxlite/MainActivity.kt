@@ -79,6 +79,7 @@ import kotlinx.coroutines.withContext
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import java.util.Locale
+import java.math.BigInteger
 import kotlin.math.*
 
 private val Ink = Color(0xFF34383E)
@@ -101,6 +102,16 @@ private val catalog = listOf(
     Tool("ratio", "Simplificador de razones", "Matemáticas", "a:b", true),
     Tool("roman", "Números romanos", "Matemáticas", "IV", true),
     Tool("prime", "Factorización prima", "Matemáticas", "P", true),
+    Tool("fraction", "Calculadora de fracciones", "Matemáticas", "½", true),
+    Tool("equation", "Solucionador de ecuaciones", "Matemáticas", "x²", true),
+    Tool("geometry", "Calculadora geométrica", "Ciencia", "△", true),
+    Tool("stats", "Estadística descriptiva", "Matemáticas", "μ", true),
+    Tool("vector", "Calculadora de vectores 3D", "Matemáticas", "V", true),
+    Tool("matrix", "Matrices 2×2", "Matemáticas", "M", true),
+    Tool("factorial", "Factorial", "Matemáticas", "n!", true),
+    Tool("fibonacci", "Sucesión de Fibonacci", "Matemáticas", "F", true),
+    Tool("derivative", "Derivada numérica", "Matemáticas", "dy", true),
+    Tool("integral", "Integral numérica", "Matemáticas", "∫", true),
     Tool("html", "Ejecutor HTML/CSS/JS", "Desarrollo", "HT", true),
     Tool("files", "Explorador de archivos", "Archivos", "FM", true),
     Tool("pdf", "Visor PDF", "Archivos", "PDF", true),
@@ -290,6 +301,16 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "ratio" -> RatioTool()
             "roman" -> RomanNumeralTool()
             "prime" -> PrimeFactorTool()
+            "fraction" -> FractionTool()
+            "equation" -> EquationTool()
+            "geometry" -> GeometryTool()
+            "stats" -> StatisticsTool()
+            "vector" -> VectorTool()
+            "matrix" -> MatrixTool()
+            "factorial" -> FactorialTool()
+            "fibonacci" -> FibonacciTool()
+            "derivative" -> DerivativeTool()
+            "integral" -> IntegralTool()
             "json" -> JsonFormatterTool()
             "color" -> ColorTool()
             "hash" -> HashTool()
@@ -1624,5 +1645,252 @@ private fun LayerDrawingTool() {
             Button(onClick = { save.launch("Pixelbox-dibujo.png") }, enabled = strokes.isNotEmpty()) { Text("Exportar PNG") }
         }
         Text("Dibujo multicapa básico. Puedes mostrar, ocultar, limpiar y exportar cada composición.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+private fun FractionTool() {
+    var a by remember { mutableStateOf("1") }
+    var b by remember { mutableStateOf("2") }
+    var c by remember { mutableStateOf("1") }
+    var d by remember { mutableStateOf("3") }
+    var operation by remember { mutableStateOf("+") }
+    val values = listOf(a, b, c, d).map { it.toLongOrNull() }
+    val result = remember(a, b, c, d, operation) {
+        try {
+            val (n1, d1, n2, d2) = values
+            if (listOf(n1, d1, n2, d2).any { it == null } || d1 == 0L || d2 == 0L) null
+            else {
+                val x = n1!!; val y = d1!!; val z = n2!!; val w = d2!!
+                val numerator = when (operation) { "+" -> x * w + z * y; "-" -> x * w - z * y; "×" -> x * z; else -> x * w }
+                val denominator = when (operation) { "+", "-" -> y * w; "×" -> y * w; else -> y * z }
+                if (denominator == 0L) null else {
+                    val divisor = gcdLong(kotlin.math.abs(numerator), kotlin.math.abs(denominator)).coerceAtLeast(1L)
+                    "${numerator / divisor}/${denominator / divisor}"
+                }
+            }
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Primera fracción", color = Ink, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(a, { a = it }, Modifier.weight(1f), label = { Text("Numerador") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            OutlinedTextField(b, { b = it }, Modifier.weight(1f), label = { Text("Denominador") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("+", "-", "×", "÷").forEach { op -> FilterChip(selected = operation == op, onClick = { operation = op }, label = { Text(op) }) }
+        }
+        Text("Segunda fracción", color = Ink, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(c, { c = it }, Modifier.weight(1f), label = { Text("Numerador") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            OutlinedTextField(d, { d = it }, Modifier.weight(1f), label = { Text("Denominador") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        }
+        Text("Resultado: ${result ?: "Revisa los valores y evita dividir por cero."}", color = Ink, fontSize = 20.sp)
+    }
+}
+
+@Composable
+private fun EquationTool() {
+    var a by remember { mutableStateOf("1") }
+    var b by remember { mutableStateOf("-3") }
+    var c by remember { mutableStateOf("2") }
+    val result = remember(a, b, c) {
+        val av = a.toDoubleOrNull()
+        val bv = b.toDoubleOrNull()
+        val cv = c.toDoubleOrNull()
+        if (av == null || bv == null || cv == null || !av.isFinite() || !bv.isFinite() || !cv.isFinite()) "Introduce coeficientes válidos."
+        else if (av == 0.0 && bv == 0.0) "No hay una ecuación lineal o cuadrática válida."
+        else if (av == 0.0) "x = ${formatNumber(-cv / bv)}"
+        else {
+            val discriminant = bv * bv - 4 * av * cv
+            if (discriminant >= 0) {
+                val root = sqrt(discriminant)
+                "x₁ = ${formatNumber((-bv + root) / (2 * av))}\nx₂ = ${formatNumber((-bv - root) / (2 * av))}"
+            } else {
+                val real = -bv / (2 * av)
+                val imaginary = sqrt(-discriminant) / abs(2 * av)
+                "x₁ = ${formatNumber(real)} + ${formatNumber(imaginary)}i\nx₂ = ${formatNumber(real)} - ${formatNumber(imaginary)}i"
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Resuelve ax² + bx + c = 0", color = Ink, fontWeight = FontWeight.SemiBold)
+        listOf("a" to a, "b" to b, "c" to c).forEach { (label, value) ->
+            OutlinedTextField(value, { new -> when (label) { "a" -> a = new; "b" -> b = new; else -> c = new } },
+                Modifier.fillMaxWidth(), label = { Text("Coeficiente $label") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+        }
+        Text(result, color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+private fun GeometryTool() {
+    var shape by remember { mutableStateOf("Círculo") }
+    var first by remember { mutableStateOf("5") }
+    var second by remember { mutableStateOf("8") }
+    val x = first.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val y = second.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Círculo", "Rectángulo", "Triángulo").forEach { item ->
+                FilterChip(selected = shape == item, onClick = { shape = item }, label = { Text(item) })
+            }
+        }
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text(if (shape == "Círculo") "Radio" else "Base o ancho") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (shape != "Círculo") OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text(if (shape == "Rectángulo") "Alto" else "Altura") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (x == null || (shape != "Círculo" && y == null)) Text("Introduce medidas positivas.", color = Color.Gray)
+        else if (shape == "Círculo") {
+            Text("Área: ${formatNumber(PI * x * x)}", color = Ink)
+            Text("Perímetro: ${formatNumber(2 * PI * x)}", color = Ink)
+        } else if (shape == "Rectángulo") {
+            Text("Área: ${formatNumber(x * y!!)}", color = Ink)
+            Text("Perímetro: ${formatNumber(2 * (x + y))}", color = Ink)
+        } else Text("Área: ${formatNumber(x * y!! / 2)}", color = Ink)
+    }
+}
+
+@Composable
+private fun StatisticsTool() {
+    var input by remember { mutableStateOf("4, 8, 6, 5, 3, 7, 9") }
+    val values = remember(input) {
+        input.split(",", ";", " ", "\n", "\t").mapNotNull { it.trim().replace(',', '.').toDoubleOrNull()?.takeIf { n -> n.isFinite() } }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Números separados por coma o espacio") }, minLines = 3)
+        if (values.isEmpty()) Text("No se detectaron números.", color = Color.Gray)
+        else {
+            val sorted = values.sorted()
+            val mean = values.average()
+            val median = if (sorted.size % 2 == 1) sorted[sorted.size / 2] else (sorted[sorted.size / 2 - 1] + sorted[sorted.size / 2]) / 2
+            val variance = values.map { (it - mean) * (it - mean) }.average()
+            listOf(
+                "Cantidad" to values.size.toString(),
+                "Media" to formatNumber(mean),
+                "Mediana" to formatNumber(median),
+                "Mínimo" to formatNumber(sorted.first()),
+                "Máximo" to formatNumber(sorted.last()),
+                "Desviación estándar poblacional" to formatNumber(sqrt(variance))
+            ).forEach { (label, value) -> Text("$label: $value", color = Ink) }
+        }
+    }
+}
+
+@Composable
+private fun VectorTool() {
+    var input by remember { mutableStateOf("1, 2, 3; 4, 5, 6") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Vector A; Vector B (x,y,z)") }, minLines = 2)
+        if (values.size != 6) Text("Introduce seis valores: x,y,z; x,y,z.", color = Color.Gray)
+        else {
+            val (ax, ay, az, bx, by, bz) = values
+            Text("A · B = ${formatNumber(ax * bx + ay * by + az * bz)}", color = Ink)
+            Text("A × B = (${formatNumber(ay * bz - az * by)}, ${formatNumber(az * bx - ax * bz)}, ${formatNumber(ax * by - ay * bx)})", color = Ink)
+            Text("|A| = ${formatNumber(sqrt(ax * ax + ay * ay + az * az))}", color = Ink)
+            Text("|B| = ${formatNumber(sqrt(bx * bx + by * by + bz * bz))}", color = Ink)
+        }
+    }
+}
+
+@Composable
+private fun MatrixTool() {
+    var input by remember { mutableStateOf("1,2,3,4; 5,6,7,8") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Matriz A (4 valores); Matriz B (4 valores)") }, minLines = 2)
+        if (values.size != 8) Text("Introduce 8 números para dos matrices 2×2.", color = Color.Gray)
+        else {
+            val a = values.take(4); val b = values.drop(4)
+            val detA = a[0] * a[3] - a[1] * a[2]
+            val detB = b[0] * b[3] - b[1] * b[2]
+            Text("det(A) = ${formatNumber(detA)}", color = Ink)
+            Text("det(B) = ${formatNumber(detB)}", color = Ink)
+            Text("A × B", color = Ink, fontWeight = FontWeight.SemiBold)
+            Text("${formatNumber(a[0]*b[0]+a[1]*b[2])}, ${formatNumber(a[0]*b[1]+a[1]*b[3])}\n${formatNumber(a[2]*b[0]+a[3]*b[2])}, ${formatNumber(a[2]*b[1]+a[3]*b[3])}", color = Ink)
+        }
+    }
+}
+
+@Composable
+private fun FactorialTool() {
+    var input by remember { mutableStateOf("10") }
+    val n = input.toIntOrNull()
+    val result = remember(n) {
+        if (n == null || n !in 0..20) null else (1L..n.toLong()).fold(1L) { acc, value -> acc * value }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entero de 0 a 20") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(result?.let { "$n! = $it" } ?: "Introduce un entero entre 0 y 20.", color = Ink, fontSize = 20.sp)
+    }
+}
+
+@Composable
+private fun FibonacciTool() {
+    var input by remember { mutableStateOf("20") }
+    val n = input.toIntOrNull()
+    val result = remember(n) {
+        if (n == null || n !in 0..100) null else {
+            var a = BigInteger.ZERO
+            var b = BigInteger.ONE
+            repeat(n) { val next = a + b; a = b; b = next }
+            a
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Posición (0 a 100)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(result?.let { "F($n) = $it" } ?: "Introduce una posición entre 0 y 100.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+private fun DerivativeTool() {
+    var expression by remember { mutableStateOf("x^2 + 3*x") }
+    var point by remember { mutableStateOf("2") }
+    val result = remember(expression, point) {
+        val x = point.toDoubleOrNull()
+        if (x == null || !x.isFinite()) null else try {
+            val h = 0.00001
+            val plus = ExpressionParser(expression, mapOf("x" to x + h)).parse()
+            val minus = ExpressionParser(expression, mapOf("x" to x - h)).parse()
+            formatNumber((plus - minus) / (2 * h))
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(expression, { expression = it }, Modifier.fillMaxWidth(), label = { Text("f(x)") })
+        OutlinedTextField(point, { point = it }, Modifier.fillMaxWidth(), label = { Text("Punto x") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text("f'(x) ≈ ${result ?: "Expresión no válida."}", color = Ink, fontSize = 19.sp)
+        Text("Aproximación numérica por diferencias centrales.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun IntegralTool() {
+    var expression by remember { mutableStateOf("x^2") }
+    var lower by remember { mutableStateOf("0") }
+    var upper by remember { mutableStateOf("3") }
+    val result = remember(expression, lower, upper) {
+        val a = lower.toDoubleOrNull()
+        val b = upper.toDoubleOrNull()
+        if (a == null || b == null || !a.isFinite() || !b.isFinite() || a == b) null else try {
+            val n = 200
+            val h = (b - a) / n
+            var sum = ExpressionParser(expression, mapOf("x" to a)).parse() + ExpressionParser(expression, mapOf("x" to b)).parse()
+            for (i in 1 until n) {
+                val x = a + i * h
+                val y = ExpressionParser(expression, mapOf("x" to x)).parse()
+                sum += if (i % 2 == 0) 2 * y else 4 * y
+            }
+            formatNumber(sum * h / 3.0)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(expression, { expression = it }, Modifier.fillMaxWidth(), label = { Text("f(x)") })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(lower, { lower = it }, Modifier.weight(1f), label = { Text("Límite inferior") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            OutlinedTextField(upper, { upper = it }, Modifier.weight(1f), label = { Text("Límite superior") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        }
+        Text("Integral ≈ ${result ?: "Expresión o límites no válidos."}", color = Ink, fontSize = 19.sp)
+        Text("Regla de Simpson compuesta con 200 subintervalos.", color = Color.Gray, fontSize = 12.sp)
     }
 }
