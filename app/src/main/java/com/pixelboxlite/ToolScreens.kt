@@ -7384,16 +7384,14 @@ internal fun BinaryArithmeticTool() {
     var first by remember { mutableStateOf("1010") }
     var second by remember { mutableStateOf("11") }
     var operation by remember { mutableStateOf("+") }
-    val a = first.toLongOrNull(2)
-    val b = second.toLongOrNull(2)
-    val output = try {
-        if (a == null || b == null) null else when (operation) {
-            "+" -> Math.addExact(a,b)
-            "-" -> Math.subtractExact(a,b)
-            "*" -> Math.multiplyExact(a,b)
-            else -> null
-        }?.toString(2)
-    } catch (_: Exception) { null }
+    val a = try { BigInteger(first, 2) } catch (_: Exception) { null }
+    val b = try { BigInteger(second, 2) } catch (_: Exception) { null }
+    val output = if (a == null || b == null) null else when (operation) {
+        "+" -> a.add(b).toString(2)
+        "-" -> a.subtract(b).toString(2)
+        "*" -> a.multiply(b).toString(2)
+        else -> null
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Primer binario") })
         OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("Segundo binario") })
@@ -7450,14 +7448,13 @@ internal fun PrimeRangeTool() {
 internal fun LcmTool() {
     var input by remember { mutableStateOf("12,18,30") }
     val values = remember(input) { input.split(",", ";", " ").filter { it.isNotBlank() }.map { it.toLongOrNull() } }
-    fun gcd(a: Long, b: Long): Long {
-        var x = abs(a); var y = abs(b)
-        while (y != 0L) { val t = x % y; x = y; y = t }
-        return x
-    }
     val result = remember(values) {
         if (values.isEmpty() || values.any { it == null } || values.any { it == 0L }) null
-        else try { values.filterNotNull().fold(1L) { acc, n -> Math.multiplyExact(acc / gcd(acc,n), n) } } catch (_: Exception) { null }
+        else try {
+            values.filterNotNull().map { BigInteger.valueOf(it) }.fold(BigInteger.ONE) { acc, n ->
+                acc.divide(acc.gcd(n)).multiply(n)
+            }
+        } catch (_: Exception) { null }
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Enteros separados por coma") })
