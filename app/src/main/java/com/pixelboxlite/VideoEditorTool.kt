@@ -120,6 +120,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
         if (clips.isNotEmpty()) {
             selected = clips.lastIndex
+            speed = clips[selected].speed
+            player.setPlaybackSpeed(speed)
             player.setMediaItem(clippedMediaItem(clips[selected]))
             player.prepare()
             trimStart = 0f
@@ -227,6 +229,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 backgroundAudioUri = data.optString("audioUri").takeIf { it.isNotBlank() && it != "null" }?.let(Uri::parse)
                 backgroundAudioName = backgroundAudioUri?.lastPathSegment?.substringAfterLast('/')
                 if (clips.isNotEmpty()) {
+                    speed = clips[selected].speed
+                    player.setPlaybackSpeed(speed)
                     player.setMediaItem(clippedMediaItem(clips[selected])); player.prepare()
                 }
                 status = "Proyecto cargado: ${clips.size} clip(s)"
@@ -462,7 +466,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     } else if (selected < clips.lastIndex) {
                         val item = clips.removeAt(selected); clips.add(selected + 1, item); selected += 1
                     }
-                    if (clips.isNotEmpty()) { player.setMediaItem(clippedMediaItem(clips[selected])); player.prepare() }
+                    if (clips.isNotEmpty()) { speed = clips[selected].speed; player.setPlaybackSpeed(speed); player.setMediaItem(clippedMediaItem(clips[selected])); player.prepare() }
                     status = "Orden de clips actualizado"
                 }, enabled = current != null && clips.size > 1) { Text("Mover") }
                 OutlinedButton(onClick = {
