@@ -2,19 +2,11 @@ package com.pixelboxlite
 
 import android.content.Context
 import android.Manifest
-import android.content.pm.PackageManager
 import android.media.MediaRecorder
 import android.net.Uri
 import android.media.MediaMetadataRetriever
 import android.graphics.BitmapFactory
 import android.graphics.Bitmap
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.AbsoluteSizeSpan
-import android.text.style.ForegroundColorSpan
-import android.text.style.BackgroundColorSpan
-import android.text.style.StyleSpan
-import android.text.style.AlignmentSpan
 import android.graphics.Typeface
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,7 +28,6 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.produceState
@@ -79,7 +70,6 @@ import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.ScaleAndRotateTransformation
-import androidx.media3.effect.TextOverlay
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.CanvasOverlay
 import androidx.media3.common.OverlaySettings
@@ -92,7 +82,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.FileOutputStream
 import java.util.Locale
 
 private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs, val audioGain: Float = 1f, val audioMuted: Boolean = false, val brightness: Float = 0f, val contrast: Float = 1f, val saturation: Float = 1f, val rotation: Int = 0, val cropH: Float = 0f, val cropV: Float = 0f, val zoom: Float = 1f, val fadeInMs: Float = 0f, val fadeOutMs: Float = 0f, val trimStart: Float = 0f, val trimEnd: Float = 1f, val audioFadeInMs: Float = 0f, val audioFadeOutMs: Float = 0f) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
