@@ -1166,7 +1166,8 @@ private fun VideoClipThumbnail(uri: Uri, frameTimeMs: Long, modifier: Modifier =
                 val retriever = MediaMetadataRetriever()
                 try {
                     retriever.setDataSource(context, uri)
-                    val frame = retriever.getFrameAtTime(frameTimeMs.coerceAtLeast(0L) * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    val frameTimeUs = frameTimeMs.coerceAtLeast(0L) * 1000L
+                    val frame = if (android.os.Build.VERSION.SDK_INT >= 27) retriever.getScaledFrameAtTime(frameTimeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 240, 135) else retriever.getFrameAtTime(frameTimeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                     frame?.let { source ->
                         val scaled = Bitmap.createScaledBitmap(source, 240, 135, true)
                         if (scaled !== source) source.recycle()
