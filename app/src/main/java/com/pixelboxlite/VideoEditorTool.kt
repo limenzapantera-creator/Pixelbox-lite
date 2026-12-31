@@ -128,6 +128,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var projectName by remember { mutableStateOf("Mi proyecto") }
     var restoreTrigger by remember { mutableIntStateOf(0) }
     var importingProject by remember { mutableStateOf(false) }
+    var confirmBackupImport by remember { mutableStateOf(false) }
     var exportUri by remember { mutableStateOf<Uri?>(null) }
     var maskPoints by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var maskKeyframes by remember { mutableStateOf<List<MaskKeyframe>>(emptyList()) }
@@ -873,6 +874,17 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     val panel = Color(0xFF24272D)
     val accent = Color(0xFFE5B7AD)
 
+    if (confirmBackupImport) {
+        AlertDialog(
+            onDismissRequest = { confirmBackupImport = false },
+            title = { Text("Reemplazar proyecto") },
+            text = { Text("Importar una copia reemplazará el proyecto que está abierto. La copia no contiene los vídeos ni el audio originales.") },
+            confirmButton = {
+                TextButton(onClick = { confirmBackupImport = false; importProjectBackup.launch(arrayOf("application/json")) }) { Text("Continuar") }
+            },
+            dismissButton = { TextButton(onClick = { confirmBackupImport = false }) { Text("Cancelar") } }
+        )
+    }
     Column(Modifier.fillMaxSize().background(bg)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (isVoiceRecording) stopVoiceRecording(); saveDraft(showStatus = false); onBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = Color.White) }
@@ -882,7 +894,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 OutlinedTextField(value = projectName, onValueChange = { projectName = it.take(48) }, modifier = Modifier.width(160.dp), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.LightGray, fontSize = 11.sp), placeholder = { Text("Nombre del proyecto", fontSize = 10.sp) })
             }
             TextButton(onClick = { saveDraft() }, enabled = !importingProject) { Text("Guardar", color = accent) }
-            TextButton(onClick = { importProjectBackup.launch(arrayOf("application/json")) }, enabled = !exporting && !importingProject) { Text("Abrir copia", color = Color.LightGray) }
+            TextButton(onClick = { confirmBackupImport = true }, enabled = !exporting && !importingProject) { Text("Abrir copia", color = Color.LightGray) }
             TextButton(onClick = { exportProjectBackup.launch("Pixelbox_proyecto.json") }, enabled = !exporting && !importingProject) { Text("Copia", color = Color.LightGray) }
             if (exporting) TextButton(onClick = { exportCancelled = true; activeTransformer?.cancel(); status = "Cancelando exportación..." }) { Text("Cancelar", color = Color(0xFFFFA69D)) }
             TextButton(onClick = { if (current != null && !exporting) createExport.launch("Pixelbox_video.mp4") }, enabled = current != null && !exporting && !importingProject) {
