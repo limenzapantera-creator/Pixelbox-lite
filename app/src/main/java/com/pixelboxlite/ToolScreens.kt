@@ -61,6 +61,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -171,6 +172,9 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "fibonacci" -> FibonacciTool()
             "derivative" -> DerivativeTool()
             "integral" -> IntegralTool()
+            "complex" -> ComplexTool()
+            "graph" -> GraphTool()
+            "matrix3" -> Matrix3Tool()
             "json" -> JsonFormatterTool()
             "color" -> ColorTool()
             "hash" -> HashTool()
@@ -2766,5 +2770,103 @@ internal fun CssShadowTool() {
         OutlinedTextField(color, { color = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color CSS") })
         Text(css, color = Ink, fontSize = 14.sp)
         CopyTextButton(css)
+    }
+}
+
+
+@Composable
+internal fun ComplexTool() {
+    var ar by remember { mutableStateOf("3") }
+    var ai by remember { mutableStateOf("2") }
+    var br by remember { mutableStateOf("1") }
+    var bi by remember { mutableStateOf("-4") }
+    var operation by remember { mutableStateOf("+") }
+    val values = listOf(ar, ai, br, bi).map { it.toDoubleOrNull()?.takeIf { n -> n.isFinite() } }
+    val result = remember(ar, ai, br, bi, operation) {
+        if (values.any { it == null }) null else {
+            val (a, b, c, d) = values.map { it!! }
+            when (operation) {
+                "+" -> Pair(a + c, b + d)
+                "-" -> Pair(a - c, b - d)
+                "×" -> Pair(a * c - b * d, a * d + b * c)
+                else -> {
+                    val denominator = c * c + d * d
+                    if (denominator == 0.0) null else Pair((a * c + b * d) / denominator, (b * c - a * d) / denominator)
+                }
+            }
+        }
+    }
+    fun complexString(real: Double, imaginary: Double): String {
+        val sign = if (imaginary < 0) "−" else "+"
+        return "${formatNumber(real)} $sign ${formatNumber(abs(imaginary))}i"
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("A = a + bi", color = Ink, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(ar, { ar = it }, Modifier.weight(1f), label = { Text("Parte real A") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            OutlinedTextField(ai, { ai = it }, Modifier.weight(1f), label = { Text("Parte imaginaria A") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        }
+        Text("B = c + di", color = Ink, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(br, { br = it }, Modifier.weight(1f), label = { Text("Parte real B") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            OutlinedTextField(bi, { bi = it }, Modifier.weight(1f), label = { Text("Parte imaginaria B") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("+", "-", "×", "÷").forEach { op -> FilterChip(selected = operation == op, onClick = { operation = op }, label = { Text(op) }) }
+        }
+        Text(result?.let { complexString(it.first, it.second) } ?: "Revisa los valores o evita dividir por cero.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun Matrix3Tool() {
+    var input by remember { mutableStateOf("1,2,3,4,5,6,7,8,9") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Nueve valores de la matriz 3×3") }, minLines = 3)
+        if (values.size != 9) Text("Introduce exactamente nueve números.", color = Color.Gray)
+        else {
+            val a = values
+            val determinant = a[0] * (a[4] * a[8] - a[5] * a[7]) -
+                a[1] * (a[3] * a[8] - a[5] * a[6]) +
+                a[2] * (a[3] * a[7] - a[4] * a[6])
+            Text("Determinante: ${formatNumber(determinant)}", color = Ink, fontSize = 20.sp)
+            Text("Matriz:", color = Ink, fontWeight = FontWeight.SemiBold)
+            Text("${a[0]}, ${a[1]}, ${a[2]}\n${a[3]}, ${a[4]}, ${a[5]}\n${a[6]}, ${a[7]}, ${a[8]}", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun GraphTool() {
+    var expression by remember { mutableStateOf("sin(x)") }
+    val points = remember(expression) {
+        (0..400).map { index ->
+            val x = index / 20.0 - 10.0
+            try { x to ExpressionParser(expression, mapOf("x" to x)).parse().takeIf { it.isFinite() && abs(it) <= 100 } }
+            catch (_: Exception) { x to null }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(expression, { expression = it }, Modifier.fillMaxWidth(), label = { Text("Función f(x)") }, singleLine = true)
+        Text("Rango horizontal: −10 a 10", color = Color.Gray, fontSize = 12.sp)
+        Canvas(Modifier.fillMaxWidth().height(280.dp).background(Color.White, RoundedCornerShape(12.dp))) {
+            val centerY = size.height / 2f
+            val centerX = size.width / 2f
+            drawLine(Color.LightGray, Offset(0f, centerY), Offset(size.width, centerY), 1.dp.toPx())
+            drawLine(Color.LightGray, Offset(centerX, 0f), Offset(centerX, size.height), 1.dp.toPx())
+            val path = Path()
+            var started = false
+            points.forEach { (x, y) ->
+                if (y == null) started = false
+                else {
+                    val px = ((x + 10.0) / 20.0 * size.width).toFloat()
+                    val py = (centerY - y.toFloat() * size.height / 20f)
+                    if (!started) { path.moveTo(px, py); started = true } else path.lineTo(px, py)
+                }
+            }
+            drawPath(path, color = Color(0xFF718CA8), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+        }
+        Text("Las funciones admitidas son las de la calculadora científica. El gráfico limita los valores verticales extremos.", color = Color.Gray, fontSize = 12.sp)
     }
 }
