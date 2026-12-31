@@ -227,6 +227,18 @@ private fun PixelboxApp() {
     var settingsOpen by remember { mutableStateOf(false) }
     var fontScale by remember { mutableFloatStateOf(prefs.getFloat("font_scale", 1f)) }
     var palette by remember { mutableStateOf(prefs.getString("palette", "soft") ?: "soft") }
+    var dataFolder by remember { mutableStateOf(prefs.getString("data_folder_uri", null)) }
+    val dataFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+                dataFolder = uri.toString()
+                prefs.edit().putString("data_folder_uri", dataFolder).apply()
+            } catch (_: Exception) { }
+        }
+    }
     val density = LocalDensity.current
     val accent = try {
         if (palette.startsWith("#")) Color(AndroidColor.parseColor(palette))
@@ -253,11 +265,14 @@ private fun PixelboxApp() {
                     palette = palette,
                     onPalette = { palette = it; prefs.edit().putString("palette", it).apply() },
                     favorites = favorites.toList(),
+                    dataFolder = dataFolder,
+                    onPickDataFolder = { dataFolderPicker.launch(null) },
                     onImportFavorites = { favorites.clear(); favorites.addAll(it); prefs.edit().putStringSet("favorites", it.toSet()).apply() },
                     onClearData = {
                         favorites.clear()
                         prefs.edit().clear().apply()
                         context.getSharedPreferences("pixelbox_files", 0).edit().clear().apply()
+                        dataFolder = null
                         fontScale = 1f
                         palette = "soft"
                     },
