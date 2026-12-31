@@ -6259,3 +6259,137 @@ internal fun CssVariablesTool() {
         CopyTextButton(css)
     }
 }
+
+
+@Composable
+internal fun VoltageDividerTool() {
+    var input by remember { mutableStateOf("12,1000,1000") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Vin (V), R1 (Ω), R2 (Ω)") })
+        if (values.size != 3 || values[1] <= 0 || values[2] <= 0) Text("Valores no válidos.", color = Color.Gray)
+        else Text("Voltaje de salida: ${formatNumber(values[0] * values[2] / (values[1] + values[2]))} V", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun FrequencyPeriodTool() {
+    var input by remember { mutableStateOf("440") }
+    var mode by remember { mutableStateOf(false) }
+    val value = input.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !mode, onClick = { mode = false }, label = { Text("Frecuencia → período") })
+            FilterChip(selected = mode, onClick = { mode = true }, label = { Text("Período → frecuencia") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text(if (mode) "Período (s)" else "Frecuencia (Hz)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (value == null) "Valor no válido." else if (mode) "Frecuencia: ${formatNumber(1 / value)} Hz" else "Período: ${formatNumber(1 / value)} s", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun DecibelTool() {
+    var ratio by remember { mutableStateOf("10") }
+    var power by remember { mutableStateOf(true) }
+    val value = ratio.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        FilterChip(selected = power, onClick = { power = true }, label = { Text("Potencia (10 log)") })
+        FilterChip(selected = !power, onClick = { power = false }, label = { Text("Amplitud (20 log)") })
+        OutlinedTextField(ratio, { ratio = it }, Modifier.fillMaxWidth(), label = { Text("Relación (mayor que cero)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (value != null) "Nivel: ${formatNumber((if (power) 10 else 20) * log10(value))} dB" else "Relación no válida.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun ThermalExpansionTool() {
+    var length by remember { mutableStateOf("2") }
+    var coefficient by remember { mutableStateOf("0.000012") }
+    var delta by remember { mutableStateOf("50") }
+    val l = length.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val a = coefficient.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val t = delta.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(length, { length = it }, Modifier.fillMaxWidth(), label = { Text("Longitud inicial (m)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(coefficient, { coefficient = it }, Modifier.fillMaxWidth(), label = { Text("Coeficiente α (1/°C)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(delta, { delta = it }, Modifier.fillMaxWidth(), label = { Text("Cambio de temperatura (°C)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (l != null && a != null && t != null) "Cambio de longitud: ${formatNumber(l * a * t)} m" else "Valores no válidos.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun RcTimeTool() {
+    var resistance by remember { mutableStateOf("1000") }
+    var capacitance by remember { mutableStateOf("0.000001") }
+    val r = resistance.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val c = capacitance.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(resistance, { resistance = it }, Modifier.fillMaxWidth(), label = { Text("Resistencia (Ω)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(capacitance, { capacitance = it }, Modifier.fillMaxWidth(), label = { Text("Capacitancia (F)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (r != null && c != null) "Constante de tiempo: ${formatNumber(r*c)} s" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun CapacitorEnergyTool() {
+    var capacitance by remember { mutableStateOf("0.001") }
+    var voltage by remember { mutableStateOf("12") }
+    val c = capacitance.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val v = voltage.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(capacitance, { capacitance = it }, Modifier.fillMaxWidth(), label = { Text("Capacitancia (F)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(voltage, { voltage = it }, Modifier.fillMaxWidth(), label = { Text("Voltaje (V)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (c != null && v != null) "Energía: ${formatNumber(0.5*c*v*v)} J" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun SpringEnergyTool() {
+    var spring by remember { mutableStateOf("100") }
+    var extension by remember { mutableStateOf("0.05") }
+    val k = spring.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val x = extension.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(spring, { spring = it }, Modifier.fillMaxWidth(), label = { Text("Constante k (N/m)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(extension, { extension = it }, Modifier.fillMaxWidth(), label = { Text("Deformación x (m)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (k != null && x != null) "Energía: ${formatNumber(0.5*k*x*x)} J" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun GravityFieldTool() {
+    var mass by remember { mutableStateOf("5.972e24") }
+    var radius by remember { mutableStateOf("6371000") }
+    val m = mass.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val r = radius.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(mass, { mass = it }, Modifier.fillMaxWidth(), label = { Text("Masa central (kg)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(radius, { radius = it }, Modifier.fillMaxWidth(), label = { Text("Distancia al centro (m)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (m != null && r != null) "Campo gravitatorio: ${formatNumber(6.67430e-11 * m / (r*r))} m/s²" else "Valores no válidos.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun EscapeVelocityTool() {
+    var mass by remember { mutableStateOf("5.972e24") }
+    var radius by remember { mutableStateOf("6371000") }
+    val m = mass.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val r = radius.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(mass, { mass = it }, Modifier.fillMaxWidth(), label = { Text("Masa del cuerpo (kg)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(radius, { radius = it }, Modifier.fillMaxWidth(), label = { Text("Radio desde el centro (m)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (m != null && r != null) "Velocidad de escape: ${formatNumber(sqrt(2 * 6.67430e-11 * m / r))} m/s" else "Valores no válidos.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun OrbitalSpeedTool() {
+    var mass by remember { mutableStateOf("5.972e24") }
+    var radius by remember { mutableStateOf("7000000") }
+    val m = mass.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val r = radius.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(mass, { mass = it }, Modifier.fillMaxWidth(), label = { Text("Masa central (kg)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(radius, { radius = it }, Modifier.fillMaxWidth(), label = { Text("Radio orbital desde el centro (m)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (m != null && r != null) "Velocidad orbital: ${formatNumber(sqrt(6.67430e-11 * m / r))} m/s" else "Valores no válidos.", color = Ink, fontSize = 18.sp)
+    }
+}
