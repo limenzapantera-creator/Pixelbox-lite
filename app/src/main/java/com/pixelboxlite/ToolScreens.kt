@@ -14,6 +14,7 @@ import android.graphics.Paint
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.media.MediaPlayer
+import android.media.MediaMetadataRetriever
 import android.widget.VideoView
 import android.widget.MediaController
 import android.webkit.MimeTypeMap
@@ -225,6 +226,13 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "svg" -> SvgTool()
             "audio" -> AudioPlayerTool()
             "video" -> VideoPlayerTool()
+            "imageinfo" -> ImageInfoTool()
+            "pixelate" -> PixelateTool()
+            "flip" -> ImageFlipTool()
+            "crop" -> ImageCropTool()
+            "bgremove" -> BackgroundRemovalTool()
+            "mediainfo" -> MediaInfoTool()
+            "pdfinfo" -> PdfInfoTool()
             else -> {
                 Text("Este módulo todavía no está implementado.", color = Ink)
                 Spacer(Modifier.height(8.dp))
@@ -3586,5 +3594,240 @@ internal fun LineNumberTool() {
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
         Text(output, color = Ink, fontSize = 12.sp)
         if (input.isNotEmpty()) CopyTextButton(output)
+    }
+}
+
+
+@Composable
+internal fun ImageInfoTool() {
+    val context = LocalContext.current
+    var info by remember { mutableStateOf("Selecciona una imagen.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            info = try {
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                val bytes = context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE, OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) "${cursor.getString(1)} — ${cursor.getLong(0)} bytes" else "Archivo seleccionado"
+                } ?: "Archivo seleccionado"
+                "$bytes\nDimensiones: ${options.outWidth} × ${options.outHeight} px\nFormato: ${options.outMimeType ?: "desconocido"}"
+            } catch (e: Exception) { "No se pudo leer la imagen: " + (e.message ?: "error") }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("image/*")) }) { Text("Elegir imagen") }
+        Text(info, color = Ink, fontSize = 14.sp)
+    }
+}
+
+@Composable
+internal fun PixelateTool() {
+    val context = LocalContext.current
+    var source by remember { mutableStateOf<Bitmap?>(null) }
+    var output by remember { mutableStateOf<Bitmap?>(null) }
+    var blockSize by remember { mutableIntStateOf(16) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                source = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                output = null
+            } catch (_: Exception) { source = null }
+        }
+    }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        if (uri != null) output?.let { bitmap ->
+            context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("image/*")) }) { Text("Abrir imagen") }
+        Text("Tamaño de bloque: $blockSize px", color = Ink)
+        Slider(value = blockSize.toFloat(), onValueChange = { blockSize = it.toInt() }, valueRange = 4f..64f, steps = 14)
+        Button(onClick = {
+            source?.let { original ->
+                val smallW = (original.width / blockSize).coerceAtLeast(1)
+                val smallH = (original.height / blockSize).coerceAtLeast(1)
+                val small = Bitmap.createScaledBitmap(original, smallW, smallH, false)
+                output = Bitmap.createScaledBitmap(small, original.width, original.height, false)
+                small.recycle()
+            }
+        }, enabled = source != null) { Text("Pixelar") }
+        output?.let {
+            Image(it.asImageBitmap(), contentDescription = "Imagen pixelada", modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp))
+            Button(onClick = { save.launch("Pixelbox-pixelado.png") }) { Text("Guardar PNG") }
+        }
+    }
+}
+
+@Composable
+internal fun ImageFlipTool() {
+    val context = LocalContext.current
+    var image by remember { mutableStateOf<Bitmap?>(null) }
+    var flipHorizontal by remember { mutableStateOf(true) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) image = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+    }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        if (uri != null) image?.let { bitmap ->
+            context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("image/*")) }) { Text("Abrir imagen") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = flipHorizontal, onClick = { flipHorizontal = true }, label = { Text("Horizontal") })
+            FilterChip(selected = !flipHorizontal, onClick = { flipHorizontal = false }, label = { Text("Vertical") })
+        }
+        Button(onClick = {
+            image = image?.let { original ->
+                val matrix = Matrix().apply { if (flipHorizontal) postScale(-1f, 1f) else postScale(1f, -1f) }
+                Bitmap.createBitmap(original, 0, 0, original.width, original.height, matrix, true)
+            }
+        }, enabled = image != null) { Text("Voltear") }
+        image?.let {
+            Image(it.asImageBitmap(), contentDescription = "Vista previa volteada", modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp))
+            OutlinedButton(onClick = { save.launch("Pixelbox-volteada.png") }) { Text("Guardar PNG") }
+        }
+    }
+}
+
+@Composable
+internal fun ImageCropTool() {
+    val context = LocalContext.current
+    var image by remember { mutableStateOf<Bitmap?>(null) }
+    var left by remember { mutableStateOf("0") }
+    var top by remember { mutableStateOf("0") }
+    var width by remember { mutableStateOf("300") }
+    var height by remember { mutableStateOf("300") }
+    var result by remember { mutableStateOf<Bitmap?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            image = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            image?.let { width = it.width.toString(); height = it.height.toString() }
+            result = null
+        }
+    }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        if (uri != null) result?.let { bitmap ->
+            context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = { picker.launch(arrayOf("image/*")) }) { Text("Abrir imagen") }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedTextField(left, { left = it }, Modifier.weight(1f), label = { Text("X") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            OutlinedTextField(top, { top = it }, Modifier.weight(1f), label = { Text("Y") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedTextField(width, { width = it }, Modifier.weight(1f), label = { Text("Ancho") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            OutlinedTextField(height, { height = it }, Modifier.weight(1f), label = { Text("Alto") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        }
+        Button(onClick = {
+            val x = left.toIntOrNull(); val y = top.toIntOrNull()
+            val w = width.toIntOrNull(); val h = height.toIntOrNull()
+            val original = image
+            if (original != null && x != null && y != null && w != null && h != null &&
+                x >= 0 && y >= 0 && w > 0 && h > 0 && x.toLong() + w <= original.width && y.toLong() + h <= original.height) {
+                result = Bitmap.createBitmap(original, x, y, w, h)
+            } else result = null
+        }, enabled = image != null) { Text("Recortar") }
+        result?.let {
+            Image(it.asImageBitmap(), contentDescription = "Imagen recortada", modifier = Modifier.fillMaxWidth().heightIn(max = 350.dp))
+            OutlinedButton(onClick = { save.launch("Pixelbox-recorte.png") }) { Text("Guardar PNG") }
+        }
+    }
+}
+
+@Composable
+internal fun BackgroundRemovalTool() {
+    val context = LocalContext.current
+    var image by remember { mutableStateOf<Bitmap?>(null) }
+    var tolerance by remember { mutableIntStateOf(45) }
+    var output by remember { mutableStateOf<Bitmap?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            image = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            output = null
+        }
+    }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        if (uri != null) output?.let { bitmap ->
+            context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("image/*")) }) { Text("Abrir imagen") }
+        Text("Tolerancia: $tolerance", color = Ink)
+        Slider(value = tolerance.toFloat(), onValueChange = { tolerance = it.toInt() }, valueRange = 10f..150f)
+        Button(onClick = {
+            image?.let { source ->
+                val pixels = IntArray(source.width * source.height)
+                source.getPixels(pixels, 0, source.width, 0, 0, source.width, source.height)
+                val bg = pixels.firstOrNull() ?: AndroidColor.WHITE
+                val br = bg shr 16 and 255; val bgc = bg shr 8 and 255; val bb = bg and 255
+                for (i in pixels.indices) {
+                    val pixel = pixels[i]
+                    val r = pixel shr 16 and 255; val g = pixel shr 8 and 255; val b = pixel and 255
+                    val distance = abs(r - br) + abs(g - bgc) + abs(b - bb)
+                    if (distance <= tolerance * 3) pixels[i] = pixel and 0x00FFFFFF
+                }
+                output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888).apply {
+                    setPixels(pixels, 0, source.width, 0, 0, source.width, source.height)
+                }
+            }
+        }, enabled = image != null) { Text("Quitar fondo similar al píxel superior izquierdo") }
+        output?.let {
+            Image(it.asImageBitmap(), contentDescription = "Fondo uniforme eliminado", modifier = Modifier.fillMaxWidth().heightIn(max = 350.dp))
+            OutlinedButton(onClick = { save.launch("Pixelbox-sin-fondo.png") }) { Text("Guardar PNG") }
+        }
+        Text("Funciona con fondos uniformes. No es un recorte inteligente de personas u objetos.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+@Composable
+internal fun MediaInfoTool() {
+    val context = LocalContext.current
+    var info by remember { mutableStateOf("Selecciona un archivo de audio o vídeo.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val retriever = MediaMetadataRetriever()
+            info = try {
+                retriever.setDataSource(context, uri)
+                val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                val width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                val bitrate = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)
+                listOfNotNull(
+                    "Duración: ${duration ?: "—"} ms",
+                    if (width != null && height != null) "Vídeo: $width × $height" else null,
+                    "Bitrate: ${bitrate ?: "—"} bps",
+                    "MIME: ${retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE) ?: "desconocido"}"
+                ).joinToString("\n")
+            } catch (e: Exception) { "No se pudo leer el archivo: " + (e.message ?: "error") }
+            finally { retriever.release() }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("audio/*", "video/*")) }) { Text("Seleccionar multimedia") }
+        Text(info, color = Ink, fontSize = 13.sp)
+    }
+}
+
+@Composable
+internal fun PdfInfoTool() {
+    val context = LocalContext.current
+    var info by remember { mutableStateOf("Selecciona un PDF.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            info = try {
+                context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
+                    PdfRenderer(descriptor).use { renderer -> "Páginas: ${renderer.pageCount}" }
+                } ?: "No se pudo abrir el PDF."
+            } catch (e: Exception) { "PDF no válido: " + (e.message ?: "error") }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("application/pdf")) }) { Text("Seleccionar PDF") }
+        Text(info, color = Ink, fontSize = 16.sp)
     }
 }
