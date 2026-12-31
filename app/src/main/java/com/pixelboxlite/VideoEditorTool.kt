@@ -136,7 +136,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         if (clips.isNotEmpty()) {
             selected = clips.lastIndex
             speed = clips[selected].speed
-            player.setMediaItem(MediaItem.fromUri(clips[selected].uri))
+            player.setMediaItem(previewMediaItem(clips[selected]))
             player.prepare()
             trimStart = 0f
             trimEnd = 1f
@@ -259,7 +259,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         selected = selected.coerceIn(0, (clips.size - 1).coerceAtLeast(0))
         val restored = clips.getOrNull(selected)
         if (restored != null) {
-            player.setMediaItem(MediaItem.fromUri(restored.uri))
+            player.setMediaItem(previewMediaItem(restored))
             player.prepare()
             speed = restored.speed
             player.setPlaybackSpeed(restored.speed)
@@ -443,7 +443,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         modifier = Modifier.width((clip.durationMs / 2500f).coerceIn(76f, 210f).dp).height(55.dp).clickable {
                             selected = index
                             speed = clip.speed
-                            player.setMediaItem(MediaItem.fromUri(clip.uri)); player.prepare(); player.setPlaybackSpeed(clip.speed)
+                            player.setMediaItem(previewMediaItem(clip)); player.prepare(); player.setPlaybackSpeed(clip.speed)
                             trimStart = 0f; trimEnd = 1f
                             playheadMs = 0L; maskPoints = emptyList(); maskKeyframes = emptyList()
                         }
@@ -458,7 +458,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             if (current != null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     OutlinedButton(onClick = {
-                        if (selected > 0) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected - 1, item); selected--; speed = item.speed; player.setMediaItem(MediaItem.fromUri(item.uri)); player.prepare(); player.setPlaybackSpeed(item.speed); status = "Clip movido hacia la izquierda" }
+                        if (selected > 0) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected - 1, item); selected--; speed = item.speed; player.setMediaItem(previewMediaItem(item)); player.prepare(); player.setPlaybackSpeed(item.speed); status = "Clip movido hacia la izquierda" }
                     }, enabled = selected > 0, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("← Mover", fontSize = 10.sp) }
                     OutlinedButton(onClick = {
                         if (selected < clips.lastIndex) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected + 1, item); selected++; speed = item.speed; player.setMediaItem(MediaItem.fromUri(item.uri)); player.prepare(); player.setPlaybackSpeed(item.speed); status = "Clip movido hacia la derecha" }
@@ -472,14 +472,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             clips[selected] = left
                             clips.add(selected + 1, right)
                             selected++
-                            player.setMediaItem(MediaItem.fromUri(right.uri)); player.prepare(); player.setPlaybackSpeed(right.speed)
+                            player.setMediaItem(previewMediaItem(right)); player.prepare(); player.setPlaybackSpeed(right.speed)
                             playheadMs = 0L; trimStart = 0f; trimEnd = 1f
                             status = "Clip dividido en dos segmentos"
                         } else status = "Mueve el cabezal al interior del clip para dividirlo"
                     }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Dividir", fontSize = 10.sp) }
-                    OutlinedButton(onClick = { checkpointTimeline(); val copy = current.copy(name = current.name.take(18) + " copia"); clips.add(selected + 1, copy); selected++; speed = copy.speed; player.setMediaItem(MediaItem.fromUri(copy.uri)); player.prepare(); player.setPlaybackSpeed(copy.speed); status = "Clip duplicado" }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Duplicar", fontSize = 10.sp) }
+                    OutlinedButton(onClick = { checkpointTimeline(); val copy = current.copy(name = current.name.take(18) + " copia"); clips.add(selected + 1, copy); selected++; speed = copy.speed; player.setMediaItem(previewMediaItem(copy)); player.prepare(); player.setPlaybackSpeed(copy.speed); status = "Clip duplicado" }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Duplicar", fontSize = 10.sp) }
                     OutlinedButton(onClick = {
-                        checkpointTimeline(); clips.removeAt(selected); selected = selected.coerceAtMost(clips.lastIndex).coerceAtLeast(0); val next = clips.getOrNull(selected); if (next != null) { speed = next.speed; player.setMediaItem(MediaItem.fromUri(next.uri)); player.prepare(); player.setPlaybackSpeed(next.speed) } else { player.stop(); playheadMs = 0L }; status = "Clip eliminado"
+                        checkpointTimeline(); clips.removeAt(selected); selected = selected.coerceAtMost(clips.lastIndex).coerceAtLeast(0); val next = clips.getOrNull(selected); if (next != null) { speed = next.speed; player.setMediaItem(previewMediaItem(next)); player.prepare(); player.setPlaybackSpeed(next.speed) } else { player.stop(); playheadMs = 0L }; status = "Clip eliminado"
                     }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Eliminar", fontSize = 10.sp, color = Color(0xFFFFA69D)) }
                 }
             }
@@ -670,6 +670,14 @@ private fun AnimatedMaskCanvas(points: List<Offset>, modifier: Modifier = Modifi
 }
 
 
+private fun previewMediaItem(clip: VideoClip): MediaItem {
+    return MediaItem.Builder().setUri(clip.uri).setClippingConfiguration(
+        MediaItem.ClippingConfiguration.Builder()
+            .setStartPositionMs(clip.sourceStartMs)
+            .setEndPositionMs(clip.sourceEndMs)
+            .build()
+    ).build()
+}
 private fun readVideoInfo(context: Context, uri: Uri): Pair<String, Long> {
     val retriever = MediaMetadataRetriever()
     return try {
