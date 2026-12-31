@@ -1214,6 +1214,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Zoom: " + String.format(Locale.US, "%.2f", zoom) + "×", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = zoom, onValueChange = { value -> beginClipEdit(); zoom = value; updateSelectedClip { clip -> clip.copy(zoom = value) } }, onValueChangeFinished = { finishClipEdit() }, valueRange = 1f..2.5f)
                     Text("Usa el zoom junto con el recorte para encuadrar el contenido.", color = Color.LightGray, fontSize = 10.sp)
+                    OutlinedButton(onClick = {
+                        checkpointTimeline()
+                        rotationDegrees = 0; cropHorizontal = 0f; cropVertical = 0f; zoom = 1f
+                        updateSelectedClip { it.copy(rotation = 0, cropH = 0f, cropV = 0f, zoom = 1f) }
+                        player.setVideoEffects(buildPreviewEffects(clips[selected]))
+                        status = "Transformación restablecida"
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Restablecer transformación") }
                 }
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.ContentCut, null, tint = accent)
