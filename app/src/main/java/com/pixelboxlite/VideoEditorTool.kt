@@ -896,7 +896,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                     ) {
                         Box(Modifier.fillMaxSize()) {
-                            VideoClipThumbnail(clip.uri, clip.sourceStartMs, Modifier.fillMaxSize())
+                            Row(Modifier.fillMaxSize()) {
+                                listOf(0.12f, 0.5f, 0.88f).forEach { fraction ->
+                                    VideoClipThumbnail(clip.uri, clip.sourceStartMs + (clip.segmentDurationMs * fraction).toLong(), Modifier.weight(1f).fillMaxHeight())
+                                }
+                            }
                             Box(Modifier.fillMaxSize().background(Color(0x66000000)))
                             Column(Modifier.fillMaxSize().padding(7.dp), verticalArrangement = Arrangement.SpaceBetween) {
                                 Text(clip.name, color = Color.White, fontSize = 10.sp, maxLines = 1)
