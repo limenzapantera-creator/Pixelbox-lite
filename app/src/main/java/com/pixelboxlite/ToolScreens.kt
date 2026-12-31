@@ -7352,3 +7352,198 @@ internal fun JsonFlattenTool() {
         Text(output, color = Ink, fontSize = 12.sp); if (!output.startsWith("Error:")) CopyTextButton(output)
     }
 }
+
+
+@Composable
+internal fun LogBaseTool() {
+    var value by remember { mutableStateOf("100") }
+    var base by remember { mutableStateOf("10") }
+    val x = value.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val b = base.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 && it != 1.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(value, { value = it }, Modifier.fillMaxWidth(), label = { Text("Número x") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(base, { base = it }, Modifier.fillMaxWidth(), label = { Text("Base b (positiva y distinta de 1)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (x != null && b != null) "log base $b de $x = ${formatNumber(ln(x)/ln(b))}" else "Valores no válidos.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun ScientificNotationTool() {
+    var input by remember { mutableStateOf("1234567.89") }
+    val value = input.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Número decimal") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        val output = value?.let { if (it == 0.0) "0 × 10⁰" else String.format(Locale.US, "%.8e", it) }
+        Text(output ?: "Número no válido.", color = Ink, fontSize = 18.sp)
+        output?.let { CopyTextButton(it) }
+    }
+}
+
+@Composable
+internal fun BinaryArithmeticTool() {
+    var first by remember { mutableStateOf("1010") }
+    var second by remember { mutableStateOf("11") }
+    var operation by remember { mutableStateOf("+") }
+    val a = first.toLongOrNull(2)
+    val b = second.toLongOrNull(2)
+    val output = try {
+        if (a == null || b == null) null else when (operation) {
+            "+" -> Math.addExact(a,b)
+            "-" -> Math.subtractExact(a,b)
+            "*" -> Math.multiplyExact(a,b)
+            else -> null
+        }?.toString(2)
+    } catch (_: Exception) { null }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Primer binario") })
+        OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("Segundo binario") })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("+", "-", "*").forEach { op -> FilterChip(selected = operation == op, onClick = { operation = op }, label = { Text(op) }) }
+        }
+        Text(output ?: "Binarios no válidos o desbordamiento.", color = Ink, fontSize = 18.sp)
+        output?.let { CopyTextButton(it) }
+    }
+}
+
+@Composable
+internal fun BitwiseTool() {
+    var first by remember { mutableStateOf("12") }
+    var second by remember { mutableStateOf("10") }
+    var operation by remember { mutableStateOf("AND") }
+    val a = first.toLongOrNull()
+    val b = second.toLongOrNull()
+    val result = if (a == null || b == null) null else when(operation) {
+        "AND" -> a and b
+        "OR" -> a or b
+        "XOR" -> a xor b
+        else -> a.inv()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Entero A") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("Entero B") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), enabled = operation != "NOT")
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("AND", "OR", "XOR", "NOT").forEach { op -> FilterChip(selected = operation == op, onClick = { operation = op }, label = { Text(op) }) }
+        }
+        Text(result?.toString() ?: "Enteros no válidos.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun PrimeRangeTool() {
+    var start by remember { mutableStateOf("1") }
+    var end by remember { mutableStateOf("100") }
+    val a = start.toIntOrNull()?.takeIf { it >= 0 }
+    val b = end.toIntOrNull()?.takeIf { it >= 0 }
+    val output = remember(a,b) {
+        if (a == null || b == null || b < a || b-a > 100000) null
+        else (maxOf(2,a)..b).filter { n -> (2..sqrt(n.toDouble()).toInt()).none { n % it == 0 } }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(start, { start = it }, Modifier.fillMaxWidth(), label = { Text("Desde") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(end, { end = it }, Modifier.fillMaxWidth(), label = { Text("Hasta (máximo 100000 de rango)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(output?.joinToString(", ") ?: "Rango no válido.", color = Ink, fontSize = 12.sp)
+        output?.let { Text("Primos encontrados: ${it.size}", color = Ink) }
+    }
+}
+
+@Composable
+internal fun LcmTool() {
+    var input by remember { mutableStateOf("12,18,30") }
+    val values = remember(input) { input.split(",", ";", " ").filter { it.isNotBlank() }.map { it.toLongOrNull() } }
+    fun gcd(a: Long, b: Long): Long {
+        var x = abs(a); var y = abs(b)
+        while (y != 0L) { val t = x % y; x = y; y = t }
+        return x
+    }
+    val result = remember(values) {
+        if (values.isEmpty() || values.any { it == null } || values.any { it == 0L }) null
+        else try { values.filterNotNull().fold(1L) { acc, n -> Math.multiplyExact(acc / gcd(acc,n), n) } } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Enteros separados por coma") })
+        Text(result?.toString() ?: "Valores no válidos o resultado desbordado.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun PermutationTool() {
+    var nInput by remember { mutableStateOf("8") }
+    var rInput by remember { mutableStateOf("3") }
+    val n = nInput.toIntOrNull()?.takeIf { it in 0..1000 }
+    val r = rInput.toIntOrNull()?.takeIf { it in 0..1000 }
+    val result = if (n != null && r != null && r <= n) (n-r+1..n).fold(BigInteger.ONE) { acc, value -> acc * BigInteger.valueOf(value.toLong()) } else null
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(nInput, { nInput = it }, Modifier.fillMaxWidth(), label = { Text("n") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(rInput, { rInput = it }, Modifier.fillMaxWidth(), label = { Text("r") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(result?.toString() ?: "Valores no válidos.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun PolynomialValueTool() {
+    var coefficients by remember { mutableStateOf("1,-2,3") }
+    var xInput by remember { mutableStateOf("2") }
+    val values = remember(coefficients) { coefficients.split(",", ";", " ").filter { it.isNotBlank() }.map { it.toDoubleOrNull() } }
+    val x = xInput.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val output = if (values.isNotEmpty() && values.all { it != null } && x != null) {
+        values.filterNotNull().fold(0.0) { acc, coefficient -> acc*x + coefficient }
+    } else null
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(coefficients, { coefficients = it }, Modifier.fillMaxWidth(), label = { Text("Coeficientes desde el mayor grado") })
+        OutlinedTextField(xInput, { xInput = it }, Modifier.fillMaxWidth(), label = { Text("Valor de x") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(output?.let { "P(x) = ${formatNumber(it)}" } ?: "Valores no válidos.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun QuadraticRootsTool() {
+    var aInput by remember { mutableStateOf("1") }
+    var bInput by remember { mutableStateOf("-3") }
+    var cInput by remember { mutableStateOf("2") }
+    val a = aInput.toDoubleOrNull()?.takeIf { it.isFinite() && it != 0.0 }
+    val b = bInput.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val c = cInput.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(aInput, { aInput = it }, Modifier.fillMaxWidth(), label = { Text("a") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(bInput, { bInput = it }, Modifier.fillMaxWidth(), label = { Text("b") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(cInput, { cInput = it }, Modifier.fillMaxWidth(), label = { Text("c") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (a == null || b == null || c == null) Text("Coeficientes no válidos.", color = Color.Gray)
+        else {
+            val discriminant = b*b - 4*a*c
+            Text("Discriminante: ${formatNumber(discriminant)}", color = Ink)
+            if (discriminant >= 0) {
+                Text("x₁: ${formatNumber((-b + sqrt(discriminant))/(2*a))}", color = Ink)
+                Text("x₂: ${formatNumber((-b - sqrt(discriminant))/(2*a))}", color = Ink)
+            } else {
+                val real = -b/(2*a); val imaginary = sqrt(-discriminant)/(2*a)
+                Text("x₁: ${formatNumber(real)} + ${formatNumber(imaginary)}i", color = Ink)
+                Text("x₂: ${formatNumber(real)} - ${formatNumber(imaginary)}i", color = Ink)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun IntegerFactorTool() {
+    var input by remember { mutableStateOf("360") }
+    val number = input.toLongOrNull()?.takeIf { it > 0 }
+    val factors = remember(number) {
+        if (number == null) null else {
+            var n = number
+            val result = mutableListOf<String>()
+            var p = 2L
+            while (p <= n / p && p <= 1_000_000L) {
+                var count = 0
+                while (n % p == 0L) { n /= p; count++ }
+                if (count > 0) result.add(if (count == 1) "$p" else "$p^$count")
+                p = if (p == 2L) 3L else p + 2
+            }
+            if (n > 1) result.add(n.toString())
+            result.joinToString(" × ")
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entero positivo") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(factors ?: "Número no válido.", color = Ink, fontSize = 18.sp)
+    }
+}
