@@ -160,6 +160,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var contrast by remember { mutableFloatStateOf(1f) }
     var saturation by remember { mutableFloatStateOf(1f) }
     var outputHeight by remember { mutableIntStateOf(720) }
+    var timelineZoom by remember { mutableFloatStateOf(1f) }
     var outputRatio by remember { mutableStateOf("Original") }
     var rotationDegrees by remember { mutableIntStateOf(0) }
     var cropHorizontal by remember { mutableFloatStateOf(0f) }
@@ -874,12 +875,17 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 TextButton(onClick = { undoTimeline() }, enabled = undoHistory.isNotEmpty()) { Text("↶ Deshacer", fontSize = 10.sp, color = Color.White) }
                 TextButton(onClick = { redoTimeline() }, enabled = redoHistory.isNotEmpty()) { Text("↷ Rehacer", fontSize = 10.sp, color = Color.White) }
             }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Zoom de línea de tiempo", color = Color.LightGray, fontSize = 9.sp)
+                Slider(value = timelineZoom, onValueChange = { timelineZoom = it }, valueRange = 0.5f..2.5f, modifier = Modifier.weight(1f))
+                Text("${(timelineZoom * 100).toInt()}%", color = Color.White, fontSize = 9.sp)
+            }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 clips.forEachIndexed { index, clip ->
                     Surface(
                         color = if (index == selected) accent else Color(0xFF3A3E46),
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.width((clip.segmentDurationMs / 2500f).coerceIn(76f, 210f).dp).height(55.dp).clickable {
+                        modifier = Modifier.width(((clip.segmentDurationMs / 2500f).coerceIn(76f, 210f) * timelineZoom).dp).height(55.dp).clickable {
                             selected = index
                             speed = clip.speed
                             loadClipAdjustments(clip)
