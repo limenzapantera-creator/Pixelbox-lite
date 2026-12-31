@@ -235,6 +235,18 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         if (clip.saturation != 1f) effects.add(HslAdjustment.Builder().adjustSaturation(((clip.saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
         return effects
     }
+    val latestVoiceRecorder by rememberUpdatedState(voiceRecorder)
+    val latestVoiceFile by rememberUpdatedState(voiceRecordingFile)
+    val latestIsVoiceRecording by rememberUpdatedState(isVoiceRecording)
+    DisposableEffect(Unit) {
+        onDispose {
+            if (latestIsVoiceRecording) {
+                runCatching { latestVoiceRecorder?.stop() }
+                runCatching { latestVoiceRecorder?.release() }
+                runCatching { latestVoiceFile?.delete() }
+            }
+        }
+    }
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
             setVideoEffects(emptyList())
@@ -932,6 +944,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
                 "Audio" -> {
                     Text("Pistas de audio", color = Color.White, fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (isVoiceRecording) Button(onClick = { stopVoiceRecording() }) { Text("Detener grabación") }
+                        else OutlinedButton(onClick = { requestMicrophone.launch(Manifest.permission.RECORD_AUDIO) }) { Text("Grabar voz") }
+                        Text(if (isVoiceRecording) "● Grabando" else "Grabación local", color = if (isVoiceRecording) Color(0xFFFF8B82) else Color.LightGray, fontSize = 10.sp)
+                    }
+                    Text("La grabación solo empieza al pulsar el botón y se guarda localmente. Al salir del editor se detiene.", color = Color.LightGray, fontSize = 10.sp)
                     Text("La vista previa reproduce el audio original del clip; las pistas externas se mezclan al exportar.", color = Color.LightGray, fontSize = 10.sp)
                     Text("Volumen del audio original: ${(originalAudioGain * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = originalAudioGain, onValueChange = { originalAudioGain = it }, valueRange = 0f..1f)
