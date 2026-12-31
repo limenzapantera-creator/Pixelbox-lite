@@ -25,6 +25,16 @@ class MathEngineTest {
         assertEquals(1.0, ExpressionParser("sin(90)").parse(), 0.000001)
     }
 
+    @Test fun convertsRomanNumerals() {
+        assertEquals("MCMXCIX", toRoman(1999))
+        assertEquals(1999, fromRoman("MCMXCIX"))
+        assertEquals(null, fromRoman("IIII"))
+    }
+
+    @Test fun factorizesCompositeNumbers() {
+        assertEquals(listOf(2L, 2L, 2L, 3L, 3L, 5L), primeFactors(360L))
+    }
+
     @Test fun convertsTemperature() {
         assertEquals(32.0, convertUnits(0.0, "Temperatura", "Celsius", "Fahrenheit"), 0.000001)
     }
