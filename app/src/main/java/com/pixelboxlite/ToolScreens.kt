@@ -702,6 +702,12 @@ private fun saveInUserDataFolder(context: Context, filename: String, mimeType: S
     return true
 }
 
+private fun saveBitmapInUserDataFolder(context: Context, filename: String, bitmap: Bitmap): Boolean {
+    return saveInUserDataFolder(context, filename, "image/png") { output ->
+        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "No se pudo codificar el PNG." }
+    }
+}
+
 @Composable
 internal fun NotesTool() {
     val context = LocalContext.current
@@ -1117,7 +1123,7 @@ internal fun ImageEditorTool() {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { image = original }) { Text("Restaurar") }
-                Button(onClick = { savePicker.launch("Pixelbox-imagen.png") }) { Text("Guardar PNG") }
+                Button(onClick = { if (image?.let { saveBitmapInUserDataFolder(context, "Pixelbox-imagen.png", it) } != true) savePicker.launch("Pixelbox-imagen.png") }) { Text("Guardar PNG") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(resizeWidth, { resizeWidth = it }, Modifier.weight(1f), label = { Text("Ancho px") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
@@ -3720,7 +3726,7 @@ internal fun PixelateTool() {
         }, enabled = source != null) { Text("Pixelar") }
         output?.let {
             Image(it.asImageBitmap(), contentDescription = "Imagen pixelada", modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp))
-            Button(onClick = { save.launch("Pixelbox-pixelado.png") }) { Text("Guardar PNG") }
+            Button(onClick = { if (output?.let { saveBitmapInUserDataFolder(context, "Pixelbox-pixelado.png", it) } != true) save.launch("Pixelbox-pixelado.png") }) { Text("Guardar PNG") }
         }
     }
 }
@@ -3752,7 +3758,7 @@ internal fun ImageFlipTool() {
         }, enabled = image != null) { Text("Voltear") }
         image?.let {
             Image(it.asImageBitmap(), contentDescription = "Vista previa volteada", modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp))
-            OutlinedButton(onClick = { save.launch("Pixelbox-volteada.png") }) { Text("Guardar PNG") }
+            OutlinedButton(onClick = { if (image?.let { saveBitmapInUserDataFolder(context, "Pixelbox-volteada.png", it) } != true) save.launch("Pixelbox-volteada.png") }) { Text("Guardar PNG") }
         }
     }
 }
@@ -3799,7 +3805,7 @@ internal fun ImageCropTool() {
         }, enabled = image != null) { Text("Recortar") }
         result?.let {
             Image(it.asImageBitmap(), contentDescription = "Imagen recortada", modifier = Modifier.fillMaxWidth().heightIn(max = 350.dp))
-            OutlinedButton(onClick = { save.launch("Pixelbox-recorte.png") }) { Text("Guardar PNG") }
+            OutlinedButton(onClick = { if (result?.let { saveBitmapInUserDataFolder(context, "Pixelbox-recorte.png", it) } != true) save.launch("Pixelbox-recorte.png") }) { Text("Guardar PNG") }
         }
     }
 }
@@ -3844,7 +3850,7 @@ internal fun BackgroundRemovalTool() {
         }, enabled = image != null) { Text("Quitar fondo similar al píxel superior izquierdo") }
         output?.let {
             Image(it.asImageBitmap(), contentDescription = "Fondo uniforme eliminado", modifier = Modifier.fillMaxWidth().heightIn(max = 350.dp))
-            OutlinedButton(onClick = { save.launch("Pixelbox-sin-fondo.png") }) { Text("Guardar PNG") }
+            OutlinedButton(onClick = { if (output?.let { saveBitmapInUserDataFolder(context, "Pixelbox-sin-fondo.png", it) } != true) save.launch("Pixelbox-sin-fondo.png") }) { Text("Guardar PNG") }
         }
         Text("Funciona con fondos uniformes. No es un recorte inteligente de personas u objetos.", color = Color.Gray, fontSize = 12.sp)
     }
