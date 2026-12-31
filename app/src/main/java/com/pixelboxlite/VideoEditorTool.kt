@@ -61,6 +61,7 @@ import androidx.media3.effect.Brightness
 import androidx.media3.effect.Contrast
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.Presentation
 import androidx.media3.effect.TextOverlay
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.StaticOverlaySettings
@@ -112,6 +113,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var brightness by remember { mutableFloatStateOf(0f) }
     var contrast by remember { mutableFloatStateOf(1f) }
     var saturation by remember { mutableFloatStateOf(1f) }
+    var outputHeight by remember { mutableIntStateOf(720) }
+    var outputRatio by remember { mutableStateOf("Original") }
 
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
@@ -194,6 +197,18 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 .build()
                         )
                         val videoEffects = mutableListOf<androidx.media3.common.Effect>()
+                        val targetRatio = when (outputRatio) {
+                            "16:9" -> 16f / 9f
+                            "9:16" -> 9f / 16f
+                            "1:1" -> 1f
+                            else -> 0f
+                        }
+                        if (targetRatio > 0f) {
+                            val targetWidth = ((outputHeight * targetRatio).toInt() / 2 * 2).coerceAtLeast(2)
+                            videoEffects.add(Presentation.createForWidthAndHeight(targetWidth, outputHeight, Presentation.LAYOUT_SCALE_TO_FIT))
+                        } else {
+                            videoEffects.add(Presentation.createForHeight(outputHeight))
+                        }
                         if (brightness != 0f) videoEffects.add(Brightness(brightness.coerceIn(-1f, 1f)))
                         if (contrast != 1f) videoEffects.add(Contrast((contrast - 1f).coerceIn(-1f, 1f)))
                         if (saturation != 1f) {
@@ -338,6 +353,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("brightness", brightness.toDouble())
             root.put("contrast", contrast.toDouble())
             root.put("saturation", saturation.toDouble())
+            root.put("outputHeight", outputHeight)
+            root.put("outputRatio", outputRatio)
             root.put("speed", speed.toDouble())
             val keyframesJson = JSONArray()
             maskKeyframes.forEach { key ->
@@ -395,6 +412,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     brightness = root.optDouble("brightness", 0.0).toFloat().coerceIn(-1f, 1f)
                     contrast = root.optDouble("contrast", 1.0).toFloat().coerceIn(0f, 2f)
                     saturation = root.optDouble("saturation", 1.0).toFloat().coerceIn(0f, 2f)
+                    outputHeight = root.optInt("outputHeight", 720).coerceIn(480, 1080)
+                    outputRatio = root.optString("outputRatio", "Original").takeIf { it == "Original" || it == "16:9" || it == "9:16" || it == "1:1" } ?: "Original"
                     speed = root.optDouble("speed", 1.0).toFloat().coerceIn(0.25f, 3f)
                     maskEnabled = root.optBoolean("maskEnabled", true)
                     val savedPoints = root.optJSONArray("maskPoints") ?: JSONArray()
@@ -695,8 +714,20 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("La velocidad de este clip se aplica también durante la exportación.", color = Color(0xFFFFD18A), fontSize = 10.sp)
                 }
                 "Formato" -> {
-                    Text("Exportación MP4", color = Color.White, fontSize = 12.sp)
-                    Text("Exporta la secuencia completa de clips en orden. El perfil de salida usa la configuración compatible predeterminada de Media3.", color = Color.LightGray, fontSize = 10.sp)
+                    Text("Formato y resolución de salida", color = Color.White, fontSize = 12.sp)
+                    Text("Resolución: " + outputHeight + "p", color = Color.LightGray, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf(480, 720, 1080).forEach { value ->
+                            FilterChip(selected = outputHeight == value, onClick = { outputHeight = value }, label = { Text(value.toString() + "p") })
+                        }
+                    }
+                    Text("Relación de aspecto", color = Color.LightGray, fontSize = 10.sp)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf("Original", "16:9", "9:16", "1:1").forEach { value ->
+                            FilterChip(selected = outputRatio == value, onClick = { outputRatio = value }, label = { Text(value) })
+                        }
+                    }
+                    Text("La salida se adapta con bandas cuando sea necesario, sin deformar la imagen.", color = Color.LightGray, fontSize = 10.sp)
                 }
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.ContentCut, null, tint = accent)
