@@ -198,6 +198,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             if (player.mediaItemCount > 0) {
                 var position = player.currentPosition.coerceAtLeast(0L)
                 val selectedClip = clips.getOrNull(selected)
+                if (selectedClip != null) {
+                    val audioFadeIn = if (selectedClip.audioFadeInMs > 0f) (position / selectedClip.audioFadeInMs).coerceIn(0f, 1f) else 1f
+                    val audioFadeOut = if (selectedClip.audioFadeOutMs > 0f) ((selectedClip.segmentDurationMs - position) / selectedClip.audioFadeOutMs).coerceIn(0f, 1f) else 1f
+                    player.volume = if (selectedClip.audioMuted) 0f else (originalAudioGain * selectedClip.audioGain * minOf(audioFadeIn, audioFadeOut)).coerceIn(0f, 1f)
+                }
                 if (selectedClip != null && player.isPlaying) {
                     val trimIn = (selectedClip.segmentDurationMs * trimStart).toLong()
                     val trimLimit = (selectedClip.segmentDurationMs * trimEnd).toLong()
@@ -864,6 +869,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                         Text("Volumen del clip: ${(current.audioGain * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
                         Slider(value = current.audioGain, onValueChange = { value -> beginClipEdit(); clips[selected] = current.copy(audioGain = value) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..1f)
+                        Text("Fundido de entrada del audio: " + current.audioFadeInMs.toInt() + " ms", color = Color.LightGray, fontSize = 10.sp)
+                        Slider(value = current.audioFadeInMs, onValueChange = { value -> beginClipEdit(); clips[selected] = current.copy(audioFadeInMs = value) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..5000f)
+                        Text("Fundido de salida del audio: " + current.audioFadeOutMs.toInt() + " ms", color = Color.LightGray, fontSize = 10.sp)
+                        Slider(value = current.audioFadeOutMs, onValueChange = { value -> beginClipEdit(); clips[selected] = current.copy(audioFadeOutMs = value) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..5000f)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Añade música o una pista sonora externa.", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
