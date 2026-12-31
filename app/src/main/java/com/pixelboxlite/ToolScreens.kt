@@ -5237,3 +5237,145 @@ internal fun HalfLifeTool() {
         Text(if (n0 != null && tHalf != null && t != null) "Cantidad restante: ${formatNumber(n0 * 0.5.pow(t / tHalf))}" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
     }
 }
+
+
+@Composable
+internal fun SortLinesTool() {
+    var input by remember { mutableStateOf("banana\nmanzana\npera") }
+    var descending by remember { mutableStateOf(false) }
+    val output = remember(input, descending) {
+        input.lines().sortedWith(if (descending) compareByDescending<String> { it.lowercase() } else compareBy { it.lowercase() }).joinToString("\n")
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !descending, onClick = { descending = false }, label = { Text("A → Z") })
+            FilterChip(selected = descending, onClick = { descending = true }, label = { Text("Z → A") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Una línea por elemento") }, minLines = 4)
+        Text(output, color = Ink)
+        CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun ReverseLinesTool() {
+    var input by remember { mutableStateOf("Primera\nSegunda\nTercera") }
+    val output = remember(input) { input.lines().reversed().joinToString("\n") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Text(output, color = Ink)
+        CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun RemoveBlankLinesTool() {
+    var input by remember { mutableStateOf("Pixelbox\n\nLite\n\nTools") }
+    val output = remember(input) { input.lines().filter { it.isNotBlank() }.joinToString("\n") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Text(output, color = Ink)
+        CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun TrimLinesTool() {
+    var input by remember { mutableStateOf("  Pixelbox  \n  Lite  \n   Tools") }
+    val output = remember(input) { input.lines().joinToString("\n") { it.trim() } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Text(output, color = Ink)
+        CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun WordFrequencyTool() {
+    var input by remember { mutableStateOf("pixelbox lite pixelbox herramientas lite pixelbox") }
+    val frequencies = remember(input) {
+        Regex("[\\p{L}\\p{N}]+").findAll(input.lowercase()).map { it.value }
+            .groupingBy { it }.eachCount().entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Text(frequencies.take(100).joinToString("\n") { "${it.key}: ${it.value}" }.ifEmpty { "Sin palabras." }, color = Ink)
+    }
+}
+
+@Composable
+internal fun UniqueWordsTool() {
+    var input by remember { mutableStateOf("pixelbox lite pixelbox herramientas lite") }
+    val words = remember(input) { Regex("[\\p{L}\\p{N}]+").findAll(input).map { it.value.lowercase() }.distinct().toList() }
+    val output = words.joinToString(", ")
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Text("${words.size} palabras únicas", color = Ink)
+        Text(output, color = Ink)
+        CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun CaseConvertTool() {
+    var input by remember { mutableStateOf("pixelbox lite") }
+    var mode by remember { mutableStateOf("MAYÚSCULAS") }
+    val output = remember(input, mode) {
+        when (mode) {
+            "MAYÚSCULAS" -> input.uppercase()
+            "minúsculas" -> input.lowercase()
+            else -> input.split(" ").joinToString(" ") { it.replaceFirstChar { ch -> ch.titlecase() } }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("MAYÚSCULAS", "minúsculas", "Título").forEach { item ->
+                FilterChip(selected = mode == item, onClick = { mode = item }, label = { Text(item, fontSize = 10.sp) })
+            }
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Text(output, color = Ink)
+        CopyTextButton(output)
+    }
+}
+
+private fun normalizeIdentifier(input: String, separator: String): String {
+    val normalized = Normalizer.normalize(input, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+    return normalized.lowercase().replace(Regex("[^a-z0-9]+"), separator).trim(separator.first())
+}
+
+@Composable
+internal fun SnakeCaseTool() {
+    var input by remember { mutableStateOf("Pixelbox Lite Project") }
+    val output = remember(input) { normalizeIdentifier(input, "_") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Nombre o frase") })
+        Text(output, color = Ink, fontSize = 18.sp)
+        CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun KebabCaseTool() {
+    var input by remember { mutableStateOf("Pixelbox Lite Project") }
+    val output = remember(input) { normalizeIdentifier(input, "-") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Nombre o frase") })
+        Text(output, color = Ink, fontSize = 18.sp)
+        CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun PalindromeTool() {
+    var input by remember { mutableStateOf("Anita lava la tina") }
+    val result = remember(input) {
+        val normalized = Normalizer.normalize(input.lowercase(), Normalizer.Form.NFD)
+            .replace(Regex("[^\\p{L}\\p{N}]"), "")
+        normalized.isNotEmpty() && normalized == normalized.reversed()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Palabra o frase") })
+        Text(if (result) "Es un palíndromo." else "No es un palíndromo.", color = Ink, fontSize = 19.sp)
+    }
+}
