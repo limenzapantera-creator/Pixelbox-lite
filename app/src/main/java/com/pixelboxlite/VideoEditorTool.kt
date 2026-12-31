@@ -291,6 +291,20 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("imageOverlayUri", imageOverlayUri?.toString() ?: "")
             root.put("textSize", textSize.toDouble())
             root.put("musicGain", musicGain.toDouble())
+            root.put("selected", selected)
+            root.put("trimStart", trimStart.toDouble())
+            root.put("trimEnd", trimEnd.toDouble())
+            root.put("brightness", brightness.toDouble())
+            root.put("contrast", contrast.toDouble())
+            root.put("saturation", saturation.toDouble())
+            root.put("speed", speed.toDouble())
+            val keyframesJson = JSONArray()
+            maskKeyframes.forEach { key ->
+                val pointArray = JSONArray()
+                key.points.forEach { point -> pointArray.put(JSONArray().put(point.x.toDouble()).put(point.y.toDouble())) }
+                keyframesJson.put(JSONObject().put("timeMs", key.timeMs).put("points", pointArray))
+            }
+            root.put("maskKeyframes", keyframesJson)
             root.put("savedAt", System.currentTimeMillis())
             val items = JSONArray()
             clips.forEach { clip ->
@@ -326,6 +340,21 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     imageOverlayUri = root.optString("imageOverlayUri", "").takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
                     textSize = root.optDouble("textSize", 28.0).toFloat().coerceIn(12f, 72f)
                     musicGain = root.optDouble("musicGain", 0.8).toFloat().coerceIn(0f, 1f)
+                    selected = root.optInt("selected", 0).coerceIn(0, (clips.size - 1).coerceAtLeast(0))
+                    trimStart = root.optDouble("trimStart", 0.0).toFloat().coerceIn(0f, 0.99f)
+                    trimEnd = root.optDouble("trimEnd", 1.0).toFloat().coerceIn(trimStart + 0.01f, 1f)
+                    brightness = root.optDouble("brightness", 0.0).toFloat().coerceIn(-1f, 1f)
+                    contrast = root.optDouble("contrast", 1.0).toFloat().coerceIn(0f, 2f)
+                    saturation = root.optDouble("saturation", 1.0).toFloat().coerceIn(0f, 2f)
+                    speed = root.optDouble("speed", 1.0).toFloat().coerceIn(0.25f, 3f)
+                    val savedKeys = root.optJSONArray("maskKeyframes") ?: JSONArray()
+                    for (i in 0 until savedKeys.length()) {
+                        val key = savedKeys.getJSONObject(i)
+                        val pointArray = key.optJSONArray("points") ?: JSONArray()
+                        val points = mutableListOf<Offset>()
+                        for (j in 0 until pointArray.length()) { val p = pointArray.getJSONArray(j); points.add(Offset(p.optDouble(0).toFloat(), p.optDouble(1).toFloat())) }
+                        maskKeyframes.add(MaskKeyframe(key.optLong("timeMs", 0L), points))
+                    }
                     if (clips.isNotEmpty()) { selected = 0; player.setMediaItem(MediaItem.fromUri(clips[0].uri)); player.prepare(); status = "Borrador recuperado" }
                 }
             }.onFailure { status = "No se pudo recuperar el borrador anterior" }
