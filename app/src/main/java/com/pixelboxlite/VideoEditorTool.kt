@@ -101,6 +101,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var speed by remember { mutableFloatStateOf(1f) }
     var musicGain by remember { mutableFloatStateOf(0.8f) }
     var originalAudioGain by remember { mutableFloatStateOf(1f) }
+    var musicFadeInMs by remember { mutableFloatStateOf(0f) }
+    var musicFadeOutMs by remember { mutableFloatStateOf(0f) }
     var overlayText by remember { mutableStateOf("Tu texto") }
     var imageOverlayUri by remember { mutableStateOf<Uri?>(null) }
     var textSize by remember { mutableFloatStateOf(28f) }
@@ -216,9 +218,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     val sequences = mutableListOf(EditedMediaItemSequence.withAudioAndVideoFrom(videoItems))
                     audioTracks.forEach { audio ->
                         val gain = GainProcessor(object : GainProcessor.GainProvider {
-                            override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float = musicGain
+                            override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
+                                val timeMs = samplePosition * 1000f / sampleRate
+                                val durationMs = audio.durationMs.toFloat()
+                                val fadeIn = if (musicFadeInMs > 0f) (timeMs / musicFadeInMs).coerceIn(0f, 1f) else 1f
+                                val fadeOut = if (musicFadeOutMs > 0f) ((durationMs - timeMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f
+                                return (musicGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
+                            }
                             override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long =
-                                if (musicGain >= 0.999f) C.TIME_END_OF_SOURCE else C.TIME_UNSET
+                                if (musicGain >= 0.999f && musicFadeInMs <= 0f && musicFadeOutMs <= 0f) C.TIME_END_OF_SOURCE else C.TIME_UNSET
                         })
                         val background = EditedMediaItem.Builder(MediaItem.fromUri(audio.uri))
                             .setEffects(Effects(listOf(gain), emptyList()))
@@ -298,6 +306,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("textSize", textSize.toDouble())
             root.put("musicGain", musicGain.toDouble())
             root.put("originalAudioGain", originalAudioGain.toDouble())
+            root.put("musicFadeInMs", musicFadeInMs.toDouble())
+            root.put("musicFadeOutMs", musicFadeOutMs.toDouble())
             root.put("selected", selected)
             root.put("trimStart", trimStart.toDouble())
             root.put("trimEnd", trimEnd.toDouble())
@@ -348,6 +358,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     textSize = root.optDouble("textSize", 28.0).toFloat().coerceIn(12f, 72f)
                     musicGain = root.optDouble("musicGain", 0.8).toFloat().coerceIn(0f, 1f)
                     originalAudioGain = root.optDouble("originalAudioGain", 1.0).toFloat().coerceIn(0f, 1f)
+                    musicFadeInMs = root.optDouble("musicFadeInMs", 0.0).toFloat().coerceIn(0f, 10000f)
+                    musicFadeOutMs = root.optDouble("musicFadeOutMs", 0.0).toFloat().coerceIn(0f, 10000f)
                     selected = root.optInt("selected", 0).coerceIn(0, (clips.size - 1).coerceAtLeast(0))
                     trimStart = root.optDouble("trimStart", 0.0).toFloat().coerceIn(0f, 0.99f)
                     trimEnd = root.optDouble("trimEnd", 1.0).toFloat().coerceIn(trimStart + 0.01f, 1f)
@@ -571,6 +583,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     if (audioTracks.isEmpty()) Text("Todavía no hay pistas externas. El audio original del vídeo se conserva.", color = Color.LightGray, fontSize = 10.sp)
                     else {
                         Text("Volumen de música: ${(musicGain * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
+                        Slider(value = musicGain, onValueChange = { musicGain = it }, valueRange = 0f..1f)
+                        Text("Fundido de entrada: ${musicFadeInMs.toInt()} ms", color = Color.LightGray, fontSize = 10.sp)
+                        Slider(value = musicFadeInMs, onValueChange = { musicFadeInMs = it }, valueRange = 0f..5000f)
+                        Text("Fundido de salida: ${musicFadeOutMs.toInt()} ms", color = Color.LightGray, fontSize = 10.sp)
+                        Slider(value = musicFadeOutMs, onValueChange = { musicFadeOutMs = it }, valueRange = 0f..5000f)
                         Slider(value = musicGain, onValueChange = { musicGain = it }, valueRange = 0f..1f)
                         Text("Todas las pistas se mezclan como música de fondo y se repiten hasta terminar el vídeo. El volumen se aplica durante la exportación.", color = Color.LightGray, fontSize = 10.sp)
                     }
