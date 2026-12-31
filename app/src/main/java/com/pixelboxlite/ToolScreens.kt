@@ -16,6 +16,7 @@ import android.graphics.ColorMatrixColorFilter
 import android.media.MediaPlayer
 import android.widget.VideoView
 import android.widget.MediaController
+import android.webkit.MimeTypeMap
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebChromeClient
@@ -47,6 +48,8 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.CRC32
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 import java.io.StringReader
 import java.io.ByteArrayOutputStream
 import androidx.activity.ComponentActivity
@@ -99,6 +102,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.google.zxing.BarcodeFormat
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.MultiFormatReader
+import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeWriter
 import java.util.Locale
 import java.text.SimpleDateFormat
@@ -199,6 +206,16 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "files" -> FileExplorerTool()
             "archive" -> ArchiveTool()
             "qr" -> QrGeneratorTool()
+            "qrread" -> QrReaderTool()
+            "datauri" -> DataUriTool()
+            "xml" -> XmlValidatorTool()
+            "textcompare" -> TextCompareTool()
+            "gradient" -> CssGradientTool()
+            "mime" -> MimeTool()
+            "gzip" -> GzipTool()
+            "colormix" -> ColorMixTool()
+            "radius" -> CssRadiusTool()
+            "linenumber" -> LineNumberTool()
             "network" -> NetworkDiagnosticTool()
             "html" -> HtmlExecutorTool()
             "image" -> ImageEditorTool()
@@ -3289,5 +3306,239 @@ internal fun VideoPlayerTool() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(onClick = { picker.launch(arrayOf("video/*")) }) { Text("Seleccionar vídeo") }
         Text(status, color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+internal fun QrReaderTool() {
+    val context = LocalContext.current
+    var result by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Selecciona una imagen que contenga un código QR.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            status = try {
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                var sample = 1
+                while (options.outWidth / sample > 1600 || options.outHeight / sample > 1600) sample *= 2
+                val bitmap = context.contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+                } ?: error("No se pudo leer la imagen.")
+                val pixels = IntArray(bitmap.width * bitmap.height)
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                val source = RGBLuminanceSource(bitmap.width, bitmap.height, pixels)
+                result = MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(source))).text
+                bitmap.recycle()
+                "Código QR leído."
+            } catch (e: Exception) {
+                result = ""
+                "No se pudo detectar un QR: " + (e.message ?: "imagen no compatible")
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("image/*")) }) { Text("Seleccionar imagen") }
+        Text(status, color = Color.Gray, fontSize = 12.sp)
+        if (result.isNotEmpty()) { Text(result, color = Ink); CopyTextButton(result) }
+    }
+}
+
+@Composable
+internal fun DataUriTool() {
+    var input by remember { mutableStateOf("Pixelbox Lite") }
+    var decode by remember { mutableStateOf(false) }
+    val output = remember(input, decode) {
+        try {
+            if (!decode) "data:text/plain;base64," + Base64.encodeToString(input.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            else {
+                val comma = input.indexOf(',')
+                require(input.startsWith("data:") && comma >= 0)
+                val metadata = input.substring(0, comma)
+                val data = input.substring(comma + 1)
+                if (metadata.endsWith(";base64")) String(Base64.decode(data, Base64.DEFAULT), Charsets.UTF_8)
+                else URLDecoder.decode(data, "UTF-8")
+            }
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !decode, onClick = { decode = false }, label = { Text("Crear Data URI") })
+            FilterChip(selected = decode, onClick = { decode = true }, label = { Text("Leer Data URI") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entrada") }, minLines = 4)
+        Text(output ?: "Data URI no válida.", color = if (output == null) Color(0xFFB04D45) else Ink, fontSize = 12.sp)
+        output?.let { CopyTextButton(it) }
+    }
+}
+
+@Composable
+internal fun XmlValidatorTool() {
+    var input by remember { mutableStateOf("<root>\n  <item>Pixelbox</item>\n</root>") }
+    var status by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it; status = "" }, Modifier.fillMaxWidth().heightIn(min = 190.dp), label = { Text("XML") }, minLines = 7)
+        Button(onClick = {
+            status = try {
+                require(!input.contains("<!DOCTYPE", true) && !input.contains("<!ENTITY", true)) { "No se permite DTD ni entidades externas." }
+                val parser = Xml.newPullParser()
+                parser.setInput(StringReader(input))
+                var root = ""
+                while (parser.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                    if (parser.eventType == org.xmlpull.v1.XmlPullParser.START_TAG && root.isEmpty()) root = parser.name
+                }
+                require(root.isNotEmpty()) { "No se encontró un elemento raíz." }
+                "XML válido. Elemento raíz: $root"
+            } catch (e: Exception) { "XML no válido: " + (e.message ?: "error de sintaxis") }
+        }, enabled = input.isNotBlank()) { Text("Validar XML") }
+        if (status.isNotEmpty()) Text(status, color = Ink, fontSize = 13.sp)
+    }
+}
+
+@Composable
+internal fun TextCompareTool() {
+    var first by remember { mutableStateOf("") }
+    var second by remember { mutableStateOf("") }
+    val lines = remember(first, second) {
+        val a = first.lines()
+        val b = second.lines()
+        val max = maxOf(a.size, b.size)
+        (0 until max).mapNotNull { index ->
+            val left = a.getOrNull(index)
+            val right = b.getOrNull(index)
+            when {
+                left == right -> null
+                left == null -> "+ $right"
+                right == null -> "− $left"
+                else -> "− $left\n+ $right"
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Texto A") }, minLines = 3)
+        OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("Texto B") }, minLines = 3)
+        Text("Diferencias por línea", color = Ink, fontWeight = FontWeight.SemiBold)
+        Text(lines.joinToString("\n").ifEmpty { "No se detectaron diferencias." }, color = Ink, fontSize = 12.sp)
+    }
+}
+
+@Composable
+internal fun CssGradientTool() {
+    var first by remember { mutableStateOf("#B8756E") }
+    var second by remember { mutableStateOf("#718CA8") }
+    var angle by remember { mutableIntStateOf(135) }
+    val css = "background: linear-gradient(${angle}deg, $first, $second);"
+    val colors = try { Color(AndroidColor.parseColor(first)) to Color(AndroidColor.parseColor(second)) } catch (_: Exception) { null }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(first, { first = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color 1") })
+        OutlinedTextField(second, { second = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color 2") })
+        Text("Ángulo: $angle°", color = Ink)
+        Slider(value = angle.toFloat(), onValueChange = { angle = it.toInt() }, valueRange = 0f..360f)
+        if (colors == null) Text("Uno de los colores no es válido.", color = Color(0xFFB04D45))
+        else Box(Modifier.fillMaxWidth().height(100.dp).background(Brush.horizontalGradient(listOf(colors.first, colors.second)), RoundedCornerShape(10.dp)))
+        Text(css, color = Ink, fontSize = 13.sp)
+        CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun MimeTool() {
+    var extension by remember { mutableStateOf("png") }
+    val mime = remember(extension) { MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.trim().removePrefix(".").lowercase()) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(extension, { extension = it }, Modifier.fillMaxWidth(), label = { Text("Extensión de archivo") }, singleLine = true)
+        Text(mime ?: "Tipo MIME desconocido.", color = Ink, fontSize = 18.sp)
+        mime?.let { CopyTextButton(it) }
+    }
+}
+
+@Composable
+internal fun GzipTool() {
+    var input by remember { mutableStateOf("") }
+    var decode by remember { mutableStateOf(false) }
+    var output by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !decode, onClick = { decode = false; output = ""; error = "" }, label = { Text("Comprimir") })
+            FilterChip(selected = decode, onClick = { decode = true; output = ""; error = "" }, label = { Text("Descomprimir") })
+        }
+        OutlinedTextField(input, { input = it; output = ""; error = "" }, Modifier.fillMaxWidth(), label = { Text(if (decode) "GZIP en Base64" else "Texto") }, minLines = 4)
+        Button(onClick = {
+            try {
+                if (!decode) {
+                    val bytes = ByteArrayOutputStream().use { buffer ->
+                        GZIPOutputStream(buffer).use { it.write(input.toByteArray(Charsets.UTF_8)) }
+                        buffer.toByteArray()
+                    }
+                    output = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                } else {
+                    val compressed = Base64.decode(input, Base64.DEFAULT)
+                    output = GZIPInputStream(compressed.inputStream()).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                }
+                error = ""
+            } catch (e: Exception) { output = ""; error = e.message ?: "Datos no válidos." }
+        }, enabled = input.isNotBlank()) { Text(if (decode) "Descomprimir" else "Comprimir") }
+        if (error.isNotEmpty()) Text(error, color = Color(0xFFB04D45))
+        if (output.isNotEmpty()) { Text(output, color = Ink, fontSize = 12.sp); CopyTextButton(output) }
+    }
+}
+
+@Composable
+internal fun ColorMixTool() {
+    var first by remember { mutableStateOf("#B8756E") }
+    var second by remember { mutableStateOf("#718CA8") }
+    var ratio by remember { mutableFloatStateOf(50f) }
+    val mixed = remember(first, second, ratio) {
+        try {
+            val a = AndroidColor.parseColor(first)
+            val b = AndroidColor.parseColor(second)
+            val t = ratio / 100f
+            val r = ((a shr 16 and 255) * (1 - t) + (b shr 16 and 255) * t).toInt()
+            val g = ((a shr 8 and 255) * (1 - t) + (b shr 8 and 255) * t).toInt()
+            val blue = ((a and 255) * (1 - t) + (b and 255) * t).toInt()
+            "#${String.format(Locale.US, "%02X%02X%02X", r, g, blue)}"
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(first, { first = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color A") })
+        OutlinedTextField(second, { second = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color B") })
+        Text("Mezcla: ${ratio.toInt()}% de B", color = Ink)
+        Slider(value = ratio, onValueChange = { ratio = it }, valueRange = 0f..100f)
+        if (mixed == null) Text("Color no válido.", color = Color(0xFFB04D45))
+        else {
+            Box(Modifier.fillMaxWidth().height(80.dp).background(Color(AndroidColor.parseColor(mixed)), RoundedCornerShape(10.dp)))
+            Text(mixed, color = Ink, fontSize = 18.sp)
+            CopyTextButton(mixed)
+        }
+    }
+}
+
+@Composable
+internal fun CssRadiusTool() {
+    var topLeft by remember { mutableIntStateOf(12) }
+    var topRight by remember { mutableIntStateOf(12) }
+    var bottomRight by remember { mutableIntStateOf(12) }
+    var bottomLeft by remember { mutableIntStateOf(12) }
+    val css = "border-radius: ${topLeft}px ${topRight}px ${bottomRight}px ${bottomLeft}px;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Esquina superior izquierda: $topLeft px", color = Ink); Slider(value = topLeft.toFloat(), onValueChange = { topLeft = it.toInt() }, valueRange = 0f..80f)
+        Text("Esquina superior derecha: $topRight px", color = Ink); Slider(value = topRight.toFloat(), onValueChange = { topRight = it.toInt() }, valueRange = 0f..80f)
+        Text("Esquina inferior derecha: $bottomRight px", color = Ink); Slider(value = bottomRight.toFloat(), onValueChange = { bottomRight = it.toInt() }, valueRange = 0f..80f)
+        Text("Esquina inferior izquierda: $bottomLeft px", color = Ink); Slider(value = bottomLeft.toFloat(), onValueChange = { bottomLeft = it.toInt() }, valueRange = 0f..80f)
+        Box(Modifier.fillMaxWidth().height(80.dp).background(SoftBlue, RoundedCornerShape(topStart = topLeft.dp, topEnd = topRight.dp, bottomEnd = bottomRight.dp, bottomStart = bottomLeft.dp)))
+        Text(css, color = Ink)
+        CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun LineNumberTool() {
+    var input by remember { mutableStateOf("") }
+    val output = remember(input) { input.lines().mapIndexed { index, line -> "${index + 1}. $line" }.joinToString("\n") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Text(output, color = Ink, fontSize = 12.sp)
+        if (input.isNotEmpty()) CopyTextButton(output)
     }
 }
