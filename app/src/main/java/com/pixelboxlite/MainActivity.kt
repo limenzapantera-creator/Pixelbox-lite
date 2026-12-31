@@ -237,15 +237,18 @@ private fun StopwatchTool() {
 
 @Composable
 private fun UnitConverterTool() {
-    val groups = listOf("Longitud", "Masa", "Temperatura", "Volumen")
+    val groups = listOf("Longitud", "Área", "Masa", "Temperatura", "Volumen", "Velocidad", "Tiempo")
     var group by remember { mutableStateOf(groups[0]) }
     var amount by remember { mutableStateOf("1") }
     var from by remember { mutableStateOf("Metro") }
     var to by remember { mutableStateOf("Kilómetro") }
     val units = when (group) {
         "Longitud" -> listOf("Metro", "Kilómetro", "Centímetro", "Milímetro", "Milla", "Pie", "Pulgada")
+        "Área" -> listOf("Metro cuadrado", "Kilómetro cuadrado", "Hectárea", "Centímetro cuadrado")
         "Masa" -> listOf("Kilogramo", "Gramo", "Miligramo", "Libra", "Onza")
         "Temperatura" -> listOf("Celsius", "Fahrenheit", "Kelvin")
+        "Velocidad" -> listOf("Metro/segundo", "Kilómetro/hora", "Milla/hora", "Nudo")
+        "Tiempo" -> listOf("Segundo", "Minuto", "Hora", "Día")
         else -> listOf("Litro", "Mililitro", "Metro cúbico", "Galón US")
     }
     LaunchedEffect(group) { from = units.first(); to = units.getOrElse(1) { units.first() } }
@@ -289,7 +292,10 @@ private fun convertUnits(value: Double, group: String, from: String, to: String)
     }
     val factors = when (group) {
         "Longitud" -> mapOf("Metro" to 1.0, "Kilómetro" to 1000.0, "Centímetro" to .01, "Milímetro" to .001, "Milla" to 1609.344, "Pie" to .3048, "Pulgada" to .0254)
+        "Área" -> mapOf("Metro cuadrado" to 1.0, "Kilómetro cuadrado" to 1_000_000.0, "Hectárea" to 10_000.0, "Centímetro cuadrado" to .0001)
         "Masa" -> mapOf("Kilogramo" to 1.0, "Gramo" to .001, "Miligramo" to .000001, "Libra" to .45359237, "Onza" to .028349523125)
+        "Velocidad" -> mapOf("Metro/segundo" to 1.0, "Kilómetro/hora" to (1.0 / 3.6), "Milla/hora" to .44704, "Nudo" to .514444)
+        "Tiempo" -> mapOf("Segundo" to 1.0, "Minuto" to 60.0, "Hora" to 3600.0, "Día" to 86400.0)
         else -> mapOf("Litro" to .001, "Mililitro" to .000001, "Metro cúbico" to 1.0, "Galón US" to .003785411784)
     }
     return value * (factors[from] ?: 1.0) / (factors[to] ?: 1.0)
