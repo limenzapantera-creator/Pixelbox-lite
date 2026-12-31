@@ -272,6 +272,16 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "portrange" -> PortRangeTool()
             "bandwidth" -> BandwidthTool()
             "urlcodec" -> UrlCodecTool()
+            "extension" -> ExtensionTool()
+            "filename" -> FilenameTool()
+            "filesizeunits" -> FileSizeUnitsTool()
+            "filemeta" -> FileMetaTool()
+            "textviewer" -> TextViewerTool()
+            "textstatsfile" -> TextStatsFileTool()
+            "ziplist" -> ZipListTool()
+            "base64file" -> Base64FileTool()
+            "textfilecompare" -> TextFileCompareTool()
+            "filesignature" -> FileSignatureTool()
             "angle" -> AngleTool()
             "pythagoras" -> PythagorasTool()
             "primecheck" -> PrimeCheckTool()
@@ -1590,6 +1600,16 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "extension" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "filename" to listOf("10001", "11011", "10101", "11011", "10001"),
+    "filesizeunits" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "filemeta" to listOf("11111", "10101", "11111", "10101", "11111"),
+    "textviewer" to listOf("11111", "10001", "10001", "10001", "11111"),
+    "textstatsfile" to listOf("10001", "11011", "11111", "11011", "10001"),
+    "ziplist" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "base64file" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "textfilecompare" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "filesignature" to listOf("11111", "10001", "10111", "10001", "11111"),
     "macformat" to listOf("11111", "00000", "00001", "11111", "11111"),
     "ipv4binary" to listOf("11111", "00000", "00010", "00000", "11111"),
     "ipv4hex" to listOf("11111", "00000", "00010", "00001", "11111"),
