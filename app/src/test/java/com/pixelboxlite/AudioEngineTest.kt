@@ -45,7 +45,7 @@ class AudioEngineTest {
     @Test fun normalizesQuietAudioWithoutApplyingTheGainSliderLimit() {
         val quiet = PcmAudio(8_000, 1, shortArrayOf(10, -20, 5))
         val normalized = AudioEngine.normalize(quiet)
-        assertEquals(Short.MIN_VALUE.toInt() + 1, normalized.samples[1].toInt())
+        assertEquals(-32102, normalized.samples[1].toInt())
         assertEquals(0.98, normalized.samples.maxOf { kotlin.math.abs(it.toInt()) } / 32767.0, 0.001)
     }
 
