@@ -32,6 +32,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.documentfile.provider.DocumentFile
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,6 +54,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -233,12 +236,10 @@ private fun PixelboxApp() {
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
-                                        Box(
-                                            Modifier.size(36.dp).background(
-                                                if (tool.category in listOf("Imágenes", "Matemáticas", "Diseño")) SoftRed else SoftBlue,
-                                                RoundedCornerShape(8.dp)
-                                            ), contentAlignment = Alignment.Center
-                                        ) { Text(tool.glyph, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Ink) }
+                                        PixelIcon(
+                                            id = tool.id,
+                                            background = if (tool.category in listOf("Imágenes", "Matemáticas", "Diseño")) SoftRed else SoftBlue
+                                        )
                                         Text(tool.name, fontSize = 10.sp, maxLines = 2, lineHeight = 11.sp, color = Ink)
                                     }
                                     Text(
@@ -1386,5 +1387,55 @@ private fun SettingsPage(
             },
             dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancelar") } }
         )
+    }
+}
+
+
+private val pixelPatterns = mapOf(
+    "timer" to listOf("00100", "01110", "10001", "10101", "01110"),
+    "units" to listOf("00100", "01110", "10101", "01110", "00100"),
+    "text" to listOf("01110", "10001", "11111", "10001", "10001"),
+    "textcase" to listOf("11010", "10101", "11111", "10101", "10101"),
+    "reverse" to listOf("00111", "01000", "11111", "01000", "11100"),
+    "wordfreq" to listOf("00100", "10100", "10110", "10110", "11111"),
+    "base" to listOf("11010", "10101", "10101", "10101", "11010"),
+    "calc" to listOf("00100", "00100", "11111", "00100", "00100"),
+    "percent" to listOf("11001", "11010", "00100", "01011", "10011"),
+    "ratio" to listOf("10001", "00100", "11111", "00100", "10001"),
+    "roman" to listOf("10001", "11011", "10101", "10001", "10001"),
+    "prime" to listOf("11110", "10001", "11110", "10000", "10000"),
+    "html" to listOf("10101", "11111", "10001", "11111", "10101"),
+    "files" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "pdf" to listOf("11111", "10001", "11110", "10000", "10000"),
+    "image" to listOf("11111", "10001", "10101", "10011", "11111"),
+    "layers" to listOf("00100", "01110", "11111", "01110", "00100"),
+    "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
+    "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
+    "network" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "hash" to listOf("01010", "11111", "01010", "11111", "01010"),
+    "json" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "base64" to listOf("11011", "10101", "11111", "10101", "11011"),
+    "url" to listOf("10001", "10101", "00100", "10101", "10001"),
+    "color" to listOf("01110", "10001", "10101", "10001", "01110"),
+    "qr" to listOf("11011", "11011", "00100", "10111", "10111"),
+    "notes" to listOf("11111", "10000", "11110", "10000", "11111")
+)
+
+@Composable
+private fun PixelIcon(id: String, background: Color) {
+    val pattern = pixelPatterns[id] ?: listOf("11111", "10001", "10101", "10001", "11111")
+    Box(Modifier.size(36.dp).background(background, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(26.dp)) {
+            val cell = size.width / 5f
+            pattern.forEachIndexed { y, row ->
+                row.forEachIndexed { x, bit ->
+                    if (bit == '1') drawRect(
+                        color = Ink,
+                        topLeft = Offset(x * cell, y * cell),
+                        size = Size(cell * .82f, cell * .82f)
+                    )
+                }
+            }
+        }
     }
 }
