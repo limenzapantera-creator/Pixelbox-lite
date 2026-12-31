@@ -286,6 +286,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         audioTracks.forEach { track ->
             runCatching {
                 val audioPlayer = ExoPlayer.Builder(context).build()
+                audioPlayer.setAudioAttributes(C.AUDIO_ATTRIBUTES_DEFAULT, false)
                 audioPlayer.setMediaItem(MediaItem.fromUri(track.uri))
                 audioPlayer.volume = 0f
                 audioPreviewPlayers.add(audioPlayer)
