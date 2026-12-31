@@ -3181,6 +3181,18 @@ internal fun GraphTool() {
 }
 
 
+private fun readLimitedBytes(input: java.io.InputStream, limit: Int): ByteArray {
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        require(output.size() + count <= limit) { "El archivo supera el límite de lectura." }
+        output.write(buffer, 0, count)
+    }
+    return output.toByteArray()
+}
+
 private fun readZipEntryLimited(zip: ZipInputStream, limit: Int): ByteArray {
     require(limit >= 0) { "El proyecto supera 5 MB." }
     val output = ByteArrayOutputStream()
@@ -5688,8 +5700,7 @@ internal fun TextViewerTool() {
                 val loaded = withContext(Dispatchers.IO) {
                     try {
                         context.contentResolver.openInputStream(uri)?.use { stream ->
-                            val bytes = stream.readBytes()
-                            require(bytes.size <= 2_000_000) { "El archivo supera 2 MB." }
+                            val bytes = readLimitedBytes(stream, 2_000_000)
                             String(bytes, Charsets.UTF_8)
                         } ?: error("No se pudo abrir el archivo.")
                     } catch (e: Exception) { "ERROR: " + (e.message ?: "lectura fallida") }
@@ -5782,8 +5793,7 @@ internal fun Base64FileTool() {
                 status = "Codificando archivo..."
                 val encoded = withContext(Dispatchers.IO) {
                     try {
-                        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("No se pudo leer.")
-                        require(bytes.size <= 5_000_000) { "El archivo supera 5 MB." }
+                        val bytes = context.contentResolver.openInputStream(uri)?.use { readLimitedBytes(it, 5_000_000) } ?: error("No se pudo leer.")
                         Base64.encodeToString(bytes, Base64.NO_WRAP)
                     } catch (e: Exception) { "ERROR: " + (e.message ?: "falló") }
                 }
@@ -5795,6 +5805,7 @@ internal fun Base64FileTool() {
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) {
             try {
+                require(input.length <= 7_000_000) { "La entrada supera el límite permitido." }
                 val bytes = Base64.decode(input.trim(), Base64.DEFAULT)
                 context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
                 status = "Archivo decodificado y guardado."
