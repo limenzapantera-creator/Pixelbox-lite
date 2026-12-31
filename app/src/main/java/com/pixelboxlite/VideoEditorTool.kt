@@ -871,7 +871,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
                 "Texto" -> {
                     Text("Capas de texto e imagen", color = Color.White, fontSize = 12.sp)
-                    OutlinedTextField(value = overlayText, onValueChange = { overlayText = it }, label = { Text("Contenido del texto") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(value = overlayText, onValueChange = { overlayText = it }, label = { Text("Contenido del texto") }, modifier = Modifier.fillMaxWidth(), singleLine = false, minLines = 1, maxLines = 4)
                     Text("Color del texto", color = Color.LightGray, fontSize = 10.sp)
                     FilterChip(selected = textBackground, onClick = { textBackground = !textBackground }, label = { Text("Fondo oscuro") })
                     Text("Tipografía", color = Color.LightGray, fontSize = 10.sp)
@@ -1111,14 +1111,16 @@ private class AnimatedTextCanvasOverlay(
         val px = ((((key?.textX ?: x) + 1f) / 2f) * canvas.width).coerceIn(0f, canvas.width.toFloat())
         val py = (((1f - (key?.textY ?: y)) / 2f) * canvas.height).coerceIn(0f, canvas.height.toFloat())
         val baseline = (py + paint.textSize / 2f).coerceIn(paint.textSize, canvas.height.toFloat())
+        val lines = text.split("\n")
+        val lineHeight = paint.fontMetrics.bottom - paint.fontMetrics.top
         if (background) {
-            val width = paint.measureText(text)
+            val width = lines.maxOfOrNull { paint.measureText(it) } ?: 0f
             val left = when (paint.textAlign) { android.graphics.Paint.Align.LEFT -> px; android.graphics.Paint.Align.RIGHT -> px - width; else -> px - width / 2f }
-            val rect = android.graphics.RectF(left - 12f, baseline - paint.textSize, left + width + 12f, baseline + paint.textSize * 0.3f)
+            val rect = android.graphics.RectF(left - 12f, baseline - paint.textSize, left + width + 12f, baseline + lineHeight * (lines.size - 1) + paint.textSize * 0.3f)
             val bgPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(190, 0, 0, 0); alpha = paint.alpha }
             canvas.drawRoundRect(rect, 10f, 10f, bgPaint)
         }
-        canvas.drawText(text, px, baseline, paint)
+        lines.forEachIndexed { index, line -> canvas.drawText(line, px, baseline + lineHeight * index, paint) }
     }
 }
 
