@@ -415,7 +415,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         )
                         val videoEffects = mutableListOf<androidx.media3.common.Effect>()
                         if (video.fadeInMs > 0f || video.fadeOutMs > 0f) {
-                            val clipOutputDurationUs = (video.segmentDurationMs.toFloat() / video.speed * 1000f).toLong().coerceAtLeast(1L)
+                            val clipOutputDurationUs = (video.segmentDurationMs.toFloat() * (video.trimEnd - video.trimStart).coerceAtLeast(0f) / video.speed * 1000f).toLong().coerceAtLeast(1L)
                             videoEffects.add(object : RgbMatrix {
                                 override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
                                     val timeMs = presentationTimeUs / 1000f
@@ -455,7 +455,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
                                 if (video.audioMuted) return 0f
                                 val timeMs = samplePosition * 1000f / sampleRate
-                                val durationMs = video.segmentDurationMs.toFloat()
+                                val durationMs = (video.segmentDurationMs.toFloat() * (video.trimEnd - video.trimStart).coerceAtLeast(0f))
                                 val fadeIn = if (video.audioFadeInMs > 0f) (timeMs / video.audioFadeInMs).coerceIn(0f, 1f) else 1f
                                 val fadeOut = if (video.audioFadeOutMs > 0f) ((durationMs - timeMs) / video.audioFadeOutMs).coerceIn(0f, 1f) else 1f
                                 return (originalAudioGain * video.audioGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
