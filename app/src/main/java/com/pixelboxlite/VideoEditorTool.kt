@@ -302,14 +302,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             if (player.mediaItemCount > 0) {
                 var position = player.currentPosition.coerceAtLeast(0L)
                 val selectedClip = clips.getOrNull(selected)
-                if (selectedClip != null) {
-                    val audioFadeIn = if (selectedClip.audioFadeInMs > 0f) (position / selectedClip.audioFadeInMs).coerceIn(0f, 1f) else 1f
-                    val audioFadeOut = if (selectedClip.audioFadeOutMs > 0f) ((selectedClip.segmentDurationMs - position) / selectedClip.audioFadeOutMs).coerceIn(0f, 1f) else 1f
-                    player.volume = if (selectedClip.audioMuted) 0f else (originalAudioGain * selectedClip.audioGain * minOf(audioFadeIn, audioFadeOut)).coerceIn(0f, 1f)
-                }
+                val trimIn = selectedClip?.let { (it.segmentDurationMs * it.trimStart).toLong() } ?: 0L
+                val trimLimit = selectedClip?.let { (it.segmentDurationMs * it.trimEnd).toLong() } ?: Long.MAX_VALUE
                 if (selectedClip != null && player.isPlaying) {
-                    val trimIn = (selectedClip.segmentDurationMs * trimStart).toLong()
-                    val trimLimit = (selectedClip.segmentDurationMs * trimEnd).toLong()
                     if (position >= trimLimit) {
                         player.pause()
                         position = trimIn
@@ -318,6 +313,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         position = trimIn
                         player.seekTo(position)
                     }
+                }
+                if (selectedClip != null) {
+                    val localPlaybackMs = (position - trimIn).coerceAtLeast(0L).toFloat()
+                    val trimmedDurationMs = (trimLimit - trimIn).coerceAtLeast(1L).toFloat()
+                    val audioFadeIn = if (selectedClip.audioFadeInMs > 0f) (localPlaybackMs / selectedClip.audioFadeInMs).coerceIn(0f, 1f) else 1f
+                    val audioFadeOut = if (selectedClip.audioFadeOutMs > 0f) ((trimmedDurationMs - localPlaybackMs) / selectedClip.audioFadeOutMs).coerceIn(0f, 1f) else 1f
+                    player.volume = if (selectedClip.audioMuted) 0f else (originalAudioGain * selectedClip.audioGain * minOf(audioFadeIn, audioFadeOut)).coerceIn(0f, 1f)
                 }
                 if (position != playheadMs) playheadMs = position
                 playing = player.isPlaying
