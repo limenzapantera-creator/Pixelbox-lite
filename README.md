@@ -1,6 +1,6 @@
 # Pixelbox Lite
 
-Catálogo actual: 125 herramientas nativas, cada una con un icono pixel-art propio.
+Catálogo actual: 135 herramientas nativas, cada una con un icono pixel-art propio.
 
 Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una web empaquetada; el visor HTML es una herramienta aislada para ejecutar proyectos locales. No requiere cuenta.
 
@@ -15,10 +15,10 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 - Estadística descriptiva: media, mediana, extremos y desviación estándar.
 - Aritmética compleja, vectores 3D, matrices 2×2 y 3×3, graficador de funciones, MCD/MCM, sistemas lineales y polinomios.
 - Logaritmos, triángulos trigonométricos, progresiones, combinatoria, potencias modulares, criba de primos y matrices inversas.
-- Ley de Ohm, densidad, movimiento, energía cinética y presión.
+- Ley de Ohm, densidad, movimiento, energía cinética, presión, fuerza, trabajo, potencia, momento, ondas y calor específico.
 - Factoriales y sucesión de Fibonacci.
 - Derivadas numéricas e integrales aproximadas por Simpson.
-- Cuenta regresiva, diferencia de fechas, marcas de tiempo Unix y estimador de transferencia.
+- Cuenta regresiva, Pomodoro, diferencia y suma de fechas, marcas de tiempo Unix y estimador de transferencia.
 - Conversor de longitud, área, masa, temperatura, volumen, velocidad y tiempo.
 
 ### Texto y desarrollo
@@ -30,7 +30,7 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 - Decodificador de encabezado y payload JWT (sin verificación de firma).
 - Checksums CRC32 y hashes SHA-256/SHA-512.
 - UUID, números aleatorios, generador de slug, orden y deduplicación de líneas, frecuencia de caracteres y probador de expresiones regulares.
-- Entidades HTML, análisis de URL y minificación JSON.
+- Entidades HTML, análisis de URL, constructor de parámetros, Unicode y minificación JSON.
 - Minificador JSON, comprobador de contraste WCAG, conversor de tamaño de archivo y relación de aspecto.
 - Generador de paletas, conversores RGB/CMYK y HSL/HEX, mezclador de colores, CSS gradient, box-shadow y border-radius.
 - Comparador y numerador de líneas, y buscador de tipos MIME.
