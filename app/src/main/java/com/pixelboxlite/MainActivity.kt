@@ -177,6 +177,7 @@ internal val catalog = listOf(
     Tool("layers", "Dibujo por capas", "Imágenes", "LY", true),
     Tool("svg", "Editor y validador SVG", "Imágenes", "SVG", true),
     Tool("audio", "Reproductor de audio", "Audio y vídeo", "AU", true),
+    Tool("video", "Reproductor de vídeo", "Audio y vídeo", "VID", true),
     Tool("network", "Diagnóstico de red", "Redes", "NET", true),
     Tool("hash", "Hash SHA-256", "Seguridad", "#", true),
     Tool("json", "Formateador JSON", "Desarrollo", "{}", true),
