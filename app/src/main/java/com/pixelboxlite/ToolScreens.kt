@@ -45,6 +45,7 @@ import java.util.zip.ZipOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.CRC32
 import java.io.StringReader
+import java.io.ByteArrayOutputStream
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -1462,7 +1463,7 @@ internal fun HtmlExecutorTool() {
                         while (true) {
                             val entry = zip.nextEntry ?: break
                             if (!entry.isDirectory && entry.name in listOf("index.html", "styles.css", "script.js")) {
-                                val bytes = zip.readBytes()
+                                val bytes = readZipEntryLimited(zip, 5_000_000 - total)
                                 total += bytes.size
                                 require(total <= 5_000_000) { "El proyecto supera 5 MB." }
                                 val value = String(bytes, Charsets.UTF_8)
@@ -2151,7 +2152,10 @@ internal fun RegexTool() {
     var pattern by remember { mutableStateOf("[A-Z]+") }
     var input by remember { mutableStateOf("ABC 123 DEF") }
     val matches = remember(pattern, input) {
-        try { Regex(pattern).findAll(input).take(100).map { it.value }.toList() to "" }
+        try {
+            require(pattern.length <= 128 && input.length <= 2000) { "Limita el patrón a 128 caracteres y el texto a 2000." }
+            Regex(pattern).findAll(input).take(100).map { it.value }.toList() to ""
+        }
         catch (e: Exception) { emptyList<String>() to (e.message ?: "Patrón inválido") }
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2437,7 +2441,7 @@ internal fun UriParserTool() {
 @Composable
 internal fun FileSizeTool() {
     var input by remember { mutableStateOf("1048576") }
-    val bytes = input.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+    val bytes = input.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Cantidad en bytes") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         if (bytes == null) Text("Introduce un valor válido.", color = Color.Gray)
@@ -2878,4 +2882,18 @@ internal fun GraphTool() {
         }
         Text("Las funciones admitidas son las de la calculadora científica. El gráfico limita los valores verticales extremos.", color = Color.Gray, fontSize = 12.sp)
     }
+}
+
+
+private fun readZipEntryLimited(zip: ZipInputStream, limit: Int): ByteArray {
+    require(limit >= 0) { "El proyecto supera 5 MB." }
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val count = zip.read(buffer)
+        if (count < 0) break
+        require(output.size() + count <= limit) { "El proyecto supera 5 MB." }
+        output.write(buffer, 0, count)
+    }
+    return output.toByteArray()
 }
