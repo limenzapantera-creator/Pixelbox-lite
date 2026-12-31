@@ -447,7 +447,7 @@ private fun PixelboxApp() {
                     "audioeditor" -> AudioEditorScreen(onBack = { opened = null })
                     "videoeditor" -> VideoEditorScreen(onBack = { opened = null })
                     "translator" -> TranslatorScreen(onBack = { opened = null })
-                    else -> ToolPage(tool = opened!!, onBack = { opened = null })
+                    else -> if (opened!!.id.startsWith("x_")) ExtraToolScreen(opened!!) else ToolPage(tool = opened!!, onBack = { opened = null })
                 }
             } else if (settingsOpen) {
                 SettingsPage(
