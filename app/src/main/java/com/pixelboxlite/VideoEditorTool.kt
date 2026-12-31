@@ -117,6 +117,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var maskKeyframes by remember { mutableStateOf<List<MaskKeyframe>>(emptyList()) }
     var overlayKeyframes by remember { mutableStateOf<List<OverlayKeyframe>>(emptyList()) }
     var maskEnabled by remember { mutableStateOf(true) }
+    var maskShape by remember { mutableStateOf("Libre") }
     var playheadMs by remember { mutableLongStateOf(0L) }
     var speed by remember { mutableFloatStateOf(1f) }
     var musicGain by remember { mutableFloatStateOf(0.8f) }
@@ -510,6 +511,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             }
             root.put("overlayKeyframes", overlayKeysJson)
             root.put("maskEnabled", maskEnabled)
+            root.put("maskShape", maskShape)
             val currentMask = JSONArray()
             maskPoints.forEach { point -> currentMask.put(JSONArray().put(point.x.toDouble()).put(point.y.toDouble())) }
             root.put("maskPoints", currentMask)
@@ -603,6 +605,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     videoFadeOutMs = root.optDouble("videoFadeOutMs", 0.0).toFloat().coerceIn(0f, 5000f)
                     speed = root.optDouble("speed", 1.0).toFloat().coerceIn(0.25f, 3f)
                     maskEnabled = root.optBoolean("maskEnabled", true)
+                    maskShape = root.optString("maskShape", "Libre").takeIf { it == "Libre" || it == "Rectángulo" || it == "Elipse" } ?: "Libre"
                     val savedPoints = root.optJSONArray("maskPoints") ?: JSONArray()
                     for (j in 0 until savedPoints.length()) { val p = savedPoints.getJSONArray(j); maskPoints = maskPoints + Offset(p.optDouble(0).toFloat(), p.optDouble(1).toFloat()) }
                     val savedKeys = root.optJSONArray("maskKeyframes") ?: JSONArray()
@@ -677,7 +680,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     AndroidViewPlayer(player, Modifier.fillMaxSize())
                     if (tool == "Máscara" && maskEnabled) {
                         AnimatedMaskCanvas(maskPoints, Modifier.fillMaxSize()) { point, isStart ->
-                            maskPoints = if (isStart) listOf(point) else maskPoints + point
+                            maskPoints = if (isStart || maskShape == "Libre" && maskPoints.isEmpty()) listOf(point) else if (maskShape == "Libre") maskPoints + point else buildMaskShape(maskShape, maskPoints.firstOrNull() ?: point, point)
                         }
                     }
                     if (overlayText.isNotBlank()) {
@@ -845,6 +848,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             },
                             valueRange = 0f..current.segmentDurationMs.toFloat().coerceAtLeast(1f)
                         )
+                    }
+                    Text("Forma de máscara", color = Color.LightGray, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf("Libre", "Rectángulo", "Elipse").forEach { shape -> FilterChip(selected = maskShape == shape, onClick = { maskShape = shape; maskPoints = emptyList() }, label = { Text(shape) }) }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterChip(selected = maskEnabled, onClick = { maskEnabled = !maskEnabled }, label = { Text("Mostrar máscara") })
@@ -1069,6 +1076,18 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             Text(status, color = if (status.startsWith("Error")) Color(0xFFFF9A91) else Color.LightGray, fontSize = 10.sp, maxLines = 2)
         }
     }
+}
+
+private fun buildMaskShape(shape: String, start: Offset, end: Offset): List<Offset> {
+    val left = minOf(start.x, end.x); val right = maxOf(start.x, end.x)
+    val top = minOf(start.y, end.y); val bottom = maxOf(start.y, end.y)
+    if (shape == "Rectángulo") return listOf(Offset(left, top), Offset(right, top), Offset(right, bottom), Offset(left, bottom))
+    if (shape == "Elipse") {
+        val cx = (left + right) / 2f; val cy = (top + bottom) / 2f
+        val rx = (right - left) / 2f; val ry = (bottom - top) / 2f
+        return (0 until 48).map { index -> val angle = index * (2f * Math.PI.toFloat() / 48f); Offset(cx + kotlin.math.cos(angle) * rx, cy + kotlin.math.sin(angle) * ry) }
+    }
+    return listOf(start, end)
 }
 
 private fun interpolateOverlayKeyframe(timeMs: Long, keyframes: List<OverlayKeyframe>): OverlayKeyframe? {
