@@ -3,6 +3,16 @@ android { namespace = "com.pixelboxlite"; compileSdk = 35
  defaultConfig { applicationId = "com.pixelboxlite"; minSdk = 23; targetSdk = 35; versionCode = 1; versionName = "0.1.0" }
  buildFeatures { compose = true }
 }
+tasks.register("decodeLauncherIcon") {
+    val source = file("src/main/icon/pixelbox-icon.b64")
+    val output = file("src/main/res/drawable-nodpi/pixelbox_launcher.png")
+    outputs.file(output)
+    doLast {
+        output.parentFile.mkdirs()
+        output.writeBytes(java.util.Base64.getDecoder().decode(source.readText().trim()))
+    }
+}
+tasks.named("preBuild").configure { dependsOn("decodeLauncherIcon") }
 dependencies {
  val bom = platform("androidx.compose:compose-bom:2025.01.00")
  implementation(bom)
