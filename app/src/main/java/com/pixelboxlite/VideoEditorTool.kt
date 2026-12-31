@@ -1160,7 +1160,7 @@ private class AnimatedTextCanvasOverlay(
 @Composable
 private fun VideoClipThumbnail(uri: Uri, frameTimeMs: Long, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, uri) {
+    val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, uri, frameTimeMs) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val retriever = MediaMetadataRetriever()
