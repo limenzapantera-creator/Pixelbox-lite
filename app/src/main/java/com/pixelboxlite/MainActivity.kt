@@ -539,7 +539,7 @@ private fun PixelboxApp() {
                                     ) {
                                         PixelIcon(
                                             id = tool.id,
-                                            background = if (tool.category in listOf("Imágenes", "Matemáticas", "Diseño")) SoftRed else SoftBlue
+                                            background = if (tool.category in listOf("Imágenes", "Matemáticas", "Diseño", "Special")) SoftRed else SoftBlue
                                         )
                                         Text(tool.name, fontSize = 10.sp, maxLines = 2, lineHeight = 11.sp, color = Ink)
                                     }
