@@ -4592,3 +4592,84 @@ internal fun RasterToSvgTool() {
         Text(status, color = Color.Gray, fontSize = 12.sp)
     }
 }
+
+
+@Composable
+internal fun Distance2dTool() {
+    var input by remember { mutableStateOf("0,0; 3,4") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Punto A (x,y); Punto B (x,y)") })
+        if (values.size != 4) Text("Introduce cuatro coordenadas.", color = Color.Gray)
+        else {
+            val (x1, y1, x2, y2) = values
+            Text("Distancia: ${formatNumber(sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1)))}", color = Ink, fontSize = 19.sp)
+        }
+    }
+}
+
+@Composable
+internal fun MidpointTool() {
+    var input by remember { mutableStateOf("2,4; 8,10") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Punto A (x,y); Punto B (x,y)") })
+        if (values.size != 4) Text("Introduce cuatro coordenadas.", color = Color.Gray)
+        else {
+            val (x1, y1, x2, y2) = values
+            Text("Punto medio: (${formatNumber((x1+x2)/2)}, ${formatNumber((y1+y2)/2)})", color = Ink, fontSize = 19.sp)
+        }
+    }
+}
+
+@Composable
+internal fun SlopeTool() {
+    var input by remember { mutableStateOf("1,2; 4,8") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Punto A (x₁,y₁); Punto B (x₂,y₂)") })
+        if (values.size != 4) Text("Introduce cuatro coordenadas.", color = Color.Gray)
+        else {
+            val (x1, y1, x2, y2) = values
+            if (x2 == x1) Text("Recta vertical: pendiente indefinida.", color = Ink)
+            else {
+                val slope = (y2-y1)/(x2-x1)
+                val intercept = y1-slope*x1
+                Text("Pendiente: ${formatNumber(slope)}", color = Ink)
+                Text("Intersección con Y: ${formatNumber(intercept)}", color = Ink)
+                Text("Ecuación: y = ${formatNumber(slope)}x + ${formatNumber(intercept)}", color = Ink)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SphereTool() {
+    var radius by remember { mutableStateOf("5") }
+    val r = radius.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(radius, { radius = it }, Modifier.fillMaxWidth(), label = { Text("Radio") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (r == null) Text("Radio no válido.", color = Color.Gray)
+        else {
+            Text("Volumen: ${formatNumber(4.0 / 3.0 * PI * r * r * r)}", color = Ink)
+            Text("Área superficial: ${formatNumber(4 * PI * r * r)}", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun CylinderTool() {
+    var radius by remember { mutableStateOf("3") }
+    var height by remember { mutableStateOf("8") }
+    val r = radius.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val h = height.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(radius, { radius = it }, Modifier.fillMaxWidth(), label = { Text("Radio") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(height, { height = it }, Modifier.fillMaxWidth(), label = { Text("Altura") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (r == null || h == null) Text("Medidas no válidas.", color = Color.Gray)
+        else {
+            Text("Volumen: ${formatNumber(PI * r * r * h)}", color = Ink)
+            Text("Área total: ${formatNumber(2 * PI * r * (r + h))}", color = Ink)
+        }
+    }
+}
