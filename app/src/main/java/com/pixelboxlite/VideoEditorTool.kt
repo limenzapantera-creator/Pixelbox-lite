@@ -42,6 +42,9 @@ import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -52,13 +55,16 @@ import java.io.FileOutputStream
 import java.util.Locale
 
 private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f)
+private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long)
 private data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
 
+@OptIn(UnstableApi::class)
 @Composable
 fun VideoEditorScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val clips = remember { mutableStateListOf<VideoClip>() }
+    val audioTracks = remember { mutableStateListOf<AudioTrackClip>() }
     var selected by remember { mutableIntStateOf(0) }
     var playing by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Importa vídeos para comenzar") }
@@ -108,7 +114,17 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
 
-    val createExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { uri ->
+
+    val importAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        uris.forEach { uri ->
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            val info = readMediaInfo(context, uri)
+            audioTracks.add(AudioTrackClip(uri, info.first, info.second))
+        }
+        status = if (audioTracks.isEmpty()) "No se importó audio" else "${audioTracks.size} pista(s) de audio"
+    }
+
+        val createExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { uri ->
         exportUri = uri
         val clip = clips.getOrNull(selected)
         if (uri != null && clip != null) {
@@ -117,13 +133,24 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             scope.launch {
                 try {
                     val temp = File(context.cacheDir, "pixelbox_export_${System.currentTimeMillis()}.mp4")
-                    val item = MediaItem.Builder().setUri(clip.uri)
-                        .setClippingConfiguration(
-                            MediaItem.ClippingConfiguration.Builder()
-                                .setStartPositionMs((clip.durationMs * trimStart).toLong())
-                                .setEndPositionMs((clip.durationMs * trimEnd).toLong())
-                                .build()
-                        ).build()
+                    val videoItems = clips.mapIndexed { index, video ->
+                        val mediaBuilder = MediaItem.Builder().setUri(video.uri)
+                        if (index == selected) {
+                            mediaBuilder.setClippingConfiguration(
+                                MediaItem.ClippingConfiguration.Builder()
+                                    .setStartPositionMs((video.durationMs * trimStart).toLong())
+                                    .setEndPositionMs((video.durationMs * trimEnd).toLong())
+                                    .build()
+                            )
+                        }
+                        EditedMediaItem.Builder(mediaBuilder.build()).build()
+                    }
+                    val sequences = mutableListOf(EditedMediaItemSequence.withAudioAndVideoFrom(videoItems))
+                    audioTracks.firstOrNull()?.let { audio ->
+                        val background = EditedMediaItem.Builder(MediaItem.fromUri(audio.uri)).build()
+                        sequences.add(EditedMediaItemSequence.withAudioFrom(listOf(background)).buildUpon().setIsLooping(true).build())
+                    }
+                    val composition = Composition.Builder(sequences).build()
                     val transformer = Transformer.Builder(context).build()
                     val done = kotlinx.coroutines.CompletableDeferred<Boolean>()
                     transformer.addListener(object : Transformer.Listener {
@@ -134,7 +161,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             done.completeExceptionally(exportException)
                         }
                     })
-                    transformer.start(EditedMediaItem.Builder(item).build(), temp.absolutePath)
+                    transformer.start(composition, temp.absolutePath)
                     done.await()
                     withContext(Dispatchers.IO) {
                         context.contentResolver.openOutputStream(uri)?.use { output -> temp.inputStream().use { it.copyTo(output) } }
@@ -196,6 +223,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 items.put(JSONObject().put("uri", clip.uri.toString()).put("name", clip.name).put("durationMs", clip.durationMs))
             }
             root.put("clips", items)
+            val audioItems = JSONArray()
+            audioTracks.forEach { audio -> audioItems.put(JSONObject().put("uri", audio.uri.toString()).put("name", audio.name).put("durationMs", audio.durationMs)) }
+            root.put("audioTracks", audioItems)
             File(context.filesDir, "pixelbox_video_project.json").writeText(root.toString())
             draftStatus = "Borrador guardado en el dispositivo"
             status = draftStatus
@@ -215,6 +245,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         restored.add(VideoClip(uri, item.optString("name", "Clip"), item.optLong("durationMs", 0L)))
                     }
                     clips.addAll(restored)
+                    val savedAudio = root.optJSONArray("audioTracks") ?: JSONArray()
+                    for (i in 0 until savedAudio.length()) { val item = savedAudio.getJSONObject(i); audioTracks.add(AudioTrackClip(Uri.parse(item.getString("uri")), item.optString("name", "Audio"), item.optLong("durationMs", 0L))) }
                     projectName = root.optString("projectName", "Mi proyecto")
                     if (clips.isNotEmpty()) { selected = 0; player.setMediaItem(MediaItem.fromUri(clips[0].uri)); player.prepare(); status = "Borrador recuperado" }
                 }
@@ -369,8 +401,23 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Interpolación entre rombos cuando ambos tienen la misma cantidad de puntos.", color = Color.LightGray, fontSize = 9.sp)
                 }
                 "Audio" -> {
-                    Text("Audio original", color = Color.White, fontSize = 12.sp)
-                    Text("El audio del clip se conserva al exportar el recorte. La mezcla con pistas externas aún no está implementada.", color = Color.LightGray, fontSize = 10.sp)
+                    Text("Pistas de audio", color = Color.White, fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Añade música o una pista sonora externa.", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                        Button(onClick = { importAudio.launch(arrayOf("audio/*")) }) { Icon(Icons.Filled.MusicNote, null); Text(" Importar") }
+                    }
+                    audioTracks.forEachIndexed { index, audio ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.MusicNote, null, tint = accent)
+                            Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
+                                Text(audio.name, color = Color.White, fontSize = 11.sp, maxLines = 1)
+                                Text(formatVideoTime(audio.durationMs), color = Color.LightGray, fontSize = 9.sp)
+                            }
+                            IconButton(onClick = { audioTracks.removeAt(index); status = "Pista de audio eliminada" }) { Icon(Icons.Filled.Delete, null, tint = Color(0xFFFFA69D)) }
+                        }
+                    }
+                    if (audioTracks.isEmpty()) Text("Todavía no hay pistas externas. El audio original del vídeo se conserva.", color = Color.LightGray, fontSize = 10.sp)
+                    else Text("La primera pista externa se mezcla como música de fondo y se repite hasta terminar el vídeo. La mezcla avanzada y el volumen por fotograma siguen pendientes.", color = Color(0xFFFFD18A), fontSize = 10.sp)
                 }
                 "Texto" -> {
                     Text("Capa de texto del proyecto", color = Color.White, fontSize = 12.sp)
@@ -461,6 +508,17 @@ private fun readVideoInfo(context: Context, uri: Uri): Pair<String, Long> {
         val name = uri.lastPathSegment?.substringAfterLast('/')?.take(24)?.ifBlank { null } ?: "Clip"
         name to duration
     } catch (_: Exception) { "Clip" to 0L } finally { runCatching { retriever.release() } }
+}
+
+
+private fun readMediaInfo(context: Context, uri: Uri): Pair<String, Long> {
+    val retriever = MediaMetadataRetriever()
+    return try {
+        retriever.setDataSource(context, uri)
+        val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        val name = uri.lastPathSegment?.substringAfterLast('/')?.take(24)?.ifBlank { null } ?: "Audio"
+        name to duration
+    } catch (_: Exception) { "Audio" to 0L } finally { runCatching { retriever.release() } }
 }
 
 private fun formatVideoTime(ms: Long): String {
