@@ -6604,3 +6604,135 @@ internal fun CountdownDateTool() {
         } ?: "Fecha no válida.", color = Ink, fontSize = 18.sp)
     }
 }
+
+
+@Composable
+internal fun TextRepeatTool() {
+    var input by remember { mutableStateOf("Pixelbox") }
+    var count by remember { mutableStateOf("3") }
+    val n = count.toIntOrNull()?.takeIf { it in 1..1000 }
+    val output = remember(input, n) { if (n != null && input.length.toLong() * n <= 100_000) input.repeat(n) else null }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") })
+        OutlinedTextField(count, { count = it }, Modifier.fillMaxWidth(), label = { Text("Repeticiones (1 a 1000)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (output == null) Text("Entrada demasiado grande o cantidad no válida.", color = Color.Gray)
+        else { Text(output, color = Ink, fontSize = 12.sp); CopyTextButton(output) }
+    }
+}
+
+@Composable
+internal fun LinePrefixTool() {
+    var input by remember { mutableStateOf("Primera\nSegunda\nTercera") }
+    var prefix by remember { mutableStateOf("> ") }
+    var suffix by remember { mutableStateOf("") }
+    val output = remember(input, prefix, suffix) { input.lines().joinToString("\n") { prefix + it + suffix } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        OutlinedTextField(prefix, { prefix = it }, Modifier.fillMaxWidth(), label = { Text("Prefijo") })
+        OutlinedTextField(suffix, { suffix = it }, Modifier.fillMaxWidth(), label = { Text("Sufijo") })
+        Text(output, color = Ink, fontSize = 12.sp); CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun ExtractEmailTool() {
+    var input by remember { mutableStateOf("Contacta con soporte@example.com o info@pixelbox.app") }
+    val emails = remember(input) { Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}").findAll(input).map { it.value }.distinct().toList() }
+    val output = emails.joinToString("\n")
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Text(if (emails.isEmpty()) "No se encontraron correos." else "${emails.size} correos:\n$output", color = Ink)
+        if (output.isNotEmpty()) CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun ExtractUrlTool() {
+    var input by remember { mutableStateOf("Visita https://example.com o https://pixelbox.app/tools") }
+    val urls = remember(input) { Regex("https?://[^\\s<>\\\"]+").findAll(input).map { it.value.trimEnd('.', ',', ')', ']') }.distinct().toList() }
+    val output = urls.joinToString("\n")
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Text(if (urls.isEmpty()) "No se encontraron enlaces." else "${urls.size} enlaces:\n$output", color = Ink)
+        if (output.isNotEmpty()) CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun SentenceCountTool() {
+    var input by remember { mutableStateOf("Pixelbox Lite es una caja de herramientas. Funciona sin conexión. Y sigue creciendo.") }
+    val sentences = remember(input) { input.trim().split(Regex("[.!?]+")).count { it.isNotBlank() } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Text("Oraciones detectadas: $sentences", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun TextWrapTool() {
+    var input by remember { mutableStateOf("Pixelbox Lite organiza herramientas locales para trabajar sin depender de servicios externos.") }
+    var width by remember { mutableIntStateOf(40) }
+    val output = remember(input, width) {
+        input.lines().joinToString("\n") { line ->
+            line.split(Regex("\\s+")).fold(mutableListOf<String>()) { lines, word ->
+                if (lines.isEmpty() || lines.last().length + word.length + 1 > width) lines.add(word)
+                else lines[lines.lastIndex] = lines.last() + " " + word
+                lines
+            }.joinToString("\n")
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Text("Ancho: $width caracteres", color = Ink)
+        Slider(value = width.toFloat(), onValueChange = { width = it.toInt() }, valueRange = 10f..120f, steps = 109)
+        Text(output, color = Ink, fontSize = 12.sp); CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun SpacesTool() {
+    var input by remember { mutableStateOf("  Pixelbox    Lite\n\n  herramientas   offline ") }
+    val output = remember(input) { input.lines().map { it.trim().replace(Regex("\\s+"), " ") }.filter { it.isNotEmpty() }.joinToString("\n") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Text(output, color = Ink); CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun RemoveAccentsTool() {
+    var input by remember { mutableStateOf("Información, matemáticas y tecnología") }
+    val output = remember(input) { Normalizer.normalize(input, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") })
+        Text(output, color = Ink); CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun Rot13Tool() {
+    var input by remember { mutableStateOf("Pixelbox Lite") }
+    val output = remember(input) {
+        input.map { ch ->
+            when (ch) {
+                in 'a'..'z' -> 'a' + (ch - 'a' + 13) % 26
+                in 'A'..'Z' -> 'A' + (ch - 'A' + 13) % 26
+                else -> ch
+            }
+        }.joinToString("")
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") })
+        Text(output, color = Ink); CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun TextShaTool() {
+    var input by remember { mutableStateOf("Pixelbox Lite") }
+    val digest = remember(input) { MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 3)
+        Text(digest, color = Ink, fontSize = 12.sp); CopyTextButton(digest)
+    }
+}
