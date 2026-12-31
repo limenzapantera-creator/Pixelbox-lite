@@ -3,6 +3,10 @@ package com.pixelboxlite
 import android.content.Context
 import android.net.Uri
 import android.media.MediaMetadataRetriever
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.AbsoluteSizeSpan
+import android.text.style.ForegroundColorSpan
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -48,6 +52,8 @@ import androidx.media3.transformer.Effects
 import androidx.media3.effect.Brightness
 import androidx.media3.effect.Contrast
 import androidx.media3.effect.HslAdjustment
+import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.TextOverlay
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -163,6 +169,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         if (saturation != 1f) {
                             videoEffects.add(HslAdjustment.Builder().adjustSaturation(((saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
                         }
+                        if (overlayText.isNotBlank()) {
+                            val styledText = SpannableString(overlayText)
+                            styledText.setSpan(AbsoluteSizeSpan(textSize.toInt(), true), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            styledText.setSpan(ForegroundColorSpan(android.graphics.Color.WHITE), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            videoEffects.add(OverlayEffect(listOf(TextOverlay.createStaticTextOverlay(styledText))))
+                        }
                         val effects = Effects(emptyList(), videoEffects)
                         EditedMediaItem.Builder(mediaBuilder.build()).setEffects(effects).build()
                     }
@@ -238,6 +250,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         runCatching {
             val root = JSONObject()
             root.put("projectName", projectName)
+            root.put("overlayText", overlayText)
+            root.put("textSize", textSize.toDouble())
             root.put("savedAt", System.currentTimeMillis())
             val items = JSONArray()
             clips.forEach { clip ->
@@ -269,6 +283,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     val savedAudio = root.optJSONArray("audioTracks") ?: JSONArray()
                     for (i in 0 until savedAudio.length()) { val item = savedAudio.getJSONObject(i); audioTracks.add(AudioTrackClip(Uri.parse(item.getString("uri")), item.optString("name", "Audio"), item.optLong("durationMs", 0L))) }
                     projectName = root.optString("projectName", "Mi proyecto")
+                    overlayText = root.optString("overlayText", "Tu texto")
+                    textSize = root.optDouble("textSize", 28.0).toFloat().coerceIn(12f, 72f)
                     if (clips.isNotEmpty()) { selected = 0; player.setMediaItem(MediaItem.fromUri(clips[0].uri)); player.prepare(); status = "Borrador recuperado" }
                 }
             }.onFailure { status = "No se pudo recuperar el borrador anterior" }
@@ -302,6 +318,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         AnimatedMaskCanvas(maskPoints, Modifier.fillMaxSize()) { point, isStart ->
                             maskPoints = if (isStart) listOf(point) else maskPoints + point
                         }
+                    }
+                    if (overlayText.isNotBlank()) {
+                        Text(
+                            text = overlayText,
+                            color = Color.White,
+                            fontSize = (textSize * 0.45f).sp,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp)
+                        )
                     }
                 }
             }
@@ -454,7 +478,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     OutlinedTextField(value = overlayText, onValueChange = { overlayText = it }, label = { Text("Contenido") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Text("Tamaño: ${textSize.toInt()}", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = textSize, onValueChange = { textSize = it }, valueRange = 12f..72f)
-                    Text("Esta capa todavía no se incrusta en el vídeo exportado.", color = Color(0xFFFFD18A), fontSize = 10.sp)
+                    Text("La capa de texto aparece en la vista previa y se incrusta al exportar.", color = Color(0xFFFFD18A), fontSize = 10.sp)
                 }
                 "Filtros" -> {
                     Text("Ajustes de imagen", color = Color.White, fontSize = 12.sp)
