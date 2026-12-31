@@ -6909,3 +6909,196 @@ internal fun CursorCssTool() {
         Text(css, color = Ink); CopyTextButton(css)
     }
 }
+
+
+private fun hexColor(value: String): Int? =
+    try { AndroidColor.parseColor(value.trim()) } catch (_: Exception) { null }
+
+private fun rgbHex(r: Int, g: Int, b: Int): String = "#%02X%02X%02X".format(r.coerceIn(0,255), g.coerceIn(0,255), b.coerceIn(0,255))
+
+@Composable
+internal fun ColorBlendTool() {
+    var first by remember { mutableStateOf("#718CA8") }
+    var second by remember { mutableStateOf("#D8A4A0") }
+    var ratio by remember { mutableFloatStateOf(0.5f) }
+    val c1 = remember(first) { hexColor(first) }
+    val c2 = remember(second) { hexColor(second) }
+    val result = if (c1 != null && c2 != null) {
+        val r = (((c1 shr 16 and 255) * (1-ratio)) + ((c2 shr 16 and 255) * ratio)).toInt()
+        val g = (((c1 shr 8 and 255) * (1-ratio)) + ((c2 shr 8 and 255) * ratio)).toInt()
+        val b = (((c1 and 255) * (1-ratio)) + ((c2 and 255) * ratio)).toInt()
+        rgbHex(r,g,b)
+    } else null
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Color A") })
+        OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("Color B") })
+        Text("Mezcla: ${(ratio*100).toInt()}% B", color = Ink)
+        Slider(value = ratio, onValueChange = { ratio = it })
+        if (result == null) Text("Colores no válidos.", color = Color.Gray)
+        else {
+            Box(Modifier.fillMaxWidth().height(80.dp).background(Color(AndroidColor.parseColor(result)), RoundedCornerShape(10.dp)))
+            Text(result, color = Ink); CopyTextButton(result)
+        }
+    }
+}
+
+@Composable
+internal fun ComplementaryTool() {
+    var input by remember { mutableStateOf("#718CA8") }
+    val color = remember(input) { hexColor(input) }
+    val output = color?.let { rgbHex(255-(it shr 16 and 255),255-(it shr 8 and 255),255-(it and 255)) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Color HEX") })
+        if (output == null) Text("Color no válido.", color = Color.Gray)
+        else {
+            Box(Modifier.fillMaxWidth().height(90.dp).background(Color(AndroidColor.parseColor(output)), RoundedCornerShape(10.dp)))
+            Text("Complementario: $output", color = Ink); CopyTextButton(output)
+        }
+    }
+}
+
+@Composable
+internal fun LuminanceTool() {
+    var input by remember { mutableStateOf("#718CA8") }
+    val color = remember(input) { hexColor(input) }
+    val luminance = color?.let { value ->
+        fun channel(c: Int): Double {
+            val s = c / 255.0
+            return if (s <= 0.04045) s / 12.92 else ((s + 0.055) / 1.055).pow(2.4)
+        }
+        0.2126*channel(value shr 16 and 255)+0.7152*channel(value shr 8 and 255)+0.0722*channel(value and 255)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Color HEX") })
+        Text(luminance?.let { "Luminancia relativa: ${String.format(Locale.US, "%.4f", it)}" } ?: "Color no válido.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun TemperatureColorTool() {
+    var input by remember { mutableStateOf("6500") }
+    val kelvin = input.toDoubleOrNull()?.takeIf { it.isFinite() && it in 1000.0..40000.0 }
+    val output = kelvin?.let { k ->
+        val temp = k / 100.0
+        val red = if (temp <= 66) 255.0 else 329.698727446 * (temp - 60).pow(-0.1332047592)
+        val green = if (temp <= 66) 99.4708025861 * ln(temp) - 161.1195681661 else 288.1221695283 * (temp - 60).pow(-0.0755148492)
+        val blue = when {
+            temp >= 66 -> 255.0
+            temp <= 19 -> 0.0
+            else -> 138.5177312231 * ln(temp - 10) - 305.0447927307
+        }
+        rgbHex(red.toInt(), green.toInt(), blue.toInt())
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Temperatura Kelvin (1000–40000)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (output == null) Text("Temperatura no válida.", color = Color.Gray)
+        else {
+            Box(Modifier.fillMaxWidth().height(90.dp).background(Color(AndroidColor.parseColor(output)), RoundedCornerShape(10.dp)))
+            Text("RGB aproximado: $output", color = Ink); CopyTextButton(output)
+        }
+    }
+}
+
+@Composable
+internal fun TintShadeTool() {
+    var input by remember { mutableStateOf("#718CA8") }
+    var amount by remember { mutableFloatStateOf(0.25f) }
+    var tint by remember { mutableStateOf(true) }
+    val color = remember(input) { hexColor(input) }
+    val output = color?.let { base ->
+        val target = if (tint) 255 else 0
+        val r = ((base shr 16 and 255) * (1-amount) + target*amount).toInt()
+        val g = ((base shr 8 and 255) * (1-amount) + target*amount).toInt()
+        val b = ((base and 255) * (1-amount) + target*amount).toInt()
+        rgbHex(r,g,b)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Color base") })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = tint, onClick = { tint = true }, label = { Text("Tinte") })
+            FilterChip(selected = !tint, onClick = { tint = false }, label = { Text("Sombra") })
+        }
+        Text("Intensidad: ${(amount*100).toInt()}%", color = Ink)
+        Slider(value = amount, onValueChange = { amount = it }, valueRange = 0f..1f)
+        if (output == null) Text("Color no válido.", color = Color.Gray)
+        else {
+            Box(Modifier.fillMaxWidth().height(80.dp).background(Color(AndroidColor.parseColor(output)), RoundedCornerShape(10.dp)))
+            Text(output, color = Ink); CopyTextButton(output)
+        }
+    }
+}
+
+@Composable
+internal fun RandomColorTool() {
+    var color by remember { mutableStateOf("#718CA8") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { color = rgbHex(kotlin.random.Random.nextInt(256), kotlin.random.Random.nextInt(256), kotlin.random.Random.nextInt(256)) }) { Text("Generar color") }
+        Box(Modifier.fillMaxWidth().height(100.dp).background(Color(AndroidColor.parseColor(color)), RoundedCornerShape(10.dp)))
+        Text(color, color = Ink, fontSize = 18.sp); CopyTextButton(color)
+    }
+}
+
+@Composable
+internal fun ColorAlphaTool() {
+    var input by remember { mutableStateOf("#718CA8") }
+    var alpha by remember { mutableIntStateOf(75) }
+    val color = remember(input) { hexColor(input) }
+    val output = color?.let { "#%02X%02X%02X%02X".format(alpha*255/100, it shr 16 and 255, it shr 8 and 255, it and 255) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Color HEX") })
+        Text("Opacidad: $alpha%", color = Ink)
+        Slider(value = alpha.toFloat(), onValueChange = { alpha = it.toInt() }, valueRange = 0f..100f)
+        if (output == null) Text("Color no válido.", color = Color.Gray)
+        else { Text("HEX ARGB: $output", color = Ink); CopyTextButton(output) }
+    }
+}
+
+@Composable
+internal fun TextContrastTool() {
+    var input by remember { mutableStateOf("#718CA8") }
+    val color = remember(input) { hexColor(input) }
+    val result = color?.let { value ->
+        fun channel(c: Int): Double {
+            val s = c / 255.0
+            return if (s <= 0.04045) s / 12.92 else ((s + 0.055) / 1.055).pow(2.4)
+        }
+        val lum = 0.2126*channel(value shr 16 and 255)+0.7152*channel(value shr 8 and 255)+0.0722*channel(value and 255)
+        val black = (lum + 0.05) / 0.05
+        val white = 1.05 / (lum + 0.05)
+        if (black >= white) "Texto negro (ratio ${formatNumber(black)}:1)" else "Texto blanco (ratio ${formatNumber(white)}:1)"
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Color de fondo HEX") })
+        Text(result ?: "Color no válido.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun ColorChannelsTool() {
+    var input by remember { mutableStateOf("#718CA8") }
+    val color = remember(input) { hexColor(input) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Color HEX") })
+        if (color == null) Text("Color no válido.", color = Color.Gray)
+        else {
+            val r = color shr 16 and 255; val g = color shr 8 and 255; val b = color and 255
+            Text("Rojo: $r\nVerde: $g\nAzul: $b", color = Ink)
+            CopyTextButton("$r, $g, $b")
+        }
+    }
+}
+
+@Composable
+internal fun HexAlphaTool() {
+    var input by remember { mutableStateOf("#718CA8") }
+    var alpha by remember { mutableIntStateOf(255) }
+    val color = remember(input) { hexColor(input) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Color HEX") })
+        Text("Alfa: $alpha / 255", color = Ink)
+        Slider(value = alpha.toFloat(), onValueChange = { alpha = it.toInt() }, valueRange = 0f..255f, steps = 254)
+        val output = color?.let { "#%02X%02X%02X%02X".format(it shr 16 and 255, it shr 8 and 255, it and 255, alpha) }
+        Text(output ?: "Color no válido.", color = Ink)
+        output?.let { CopyTextButton(it) }
+    }
+}
