@@ -1296,6 +1296,12 @@ internal fun SettingsPage(
         Text("Favoritos guardados: ${favorites.size}", color = Ink, fontSize = 13.sp)
         Text("Pixelbox Lite procesa las herramientas compatibles en el dispositivo. No necesita una cuenta.", color = Color.Gray, fontSize = 12.sp)
         Divider()
+        Text("Permisos y privacidad", color = Ink, fontWeight = FontWeight.SemiBold)
+        Text("• Estado de red: solo consulta el tipo de conexión y si Android valida Internet.", color = Color.Gray, fontSize = 12.sp)
+        Text("• Archivos: el acceso se concede mediante el selector de documentos o carpetas de Android.", color = Color.Gray, fontSize = 12.sp)
+        Text("• Audio: reproduce archivos seleccionados; no utiliza el micrófono.", color = Color.Gray, fontSize = 12.sp)
+        Text("No se solicita ubicación, contactos, cámara ni acceso general al almacenamiento.", color = Color.Gray, fontSize = 12.sp)
+        Divider()
         OutlinedButton(onClick = { confirmClear = true }) { Text("Borrar configuración y favoritos") }
         Text("Los documentos que guardaste fuera de la aplicación no se borran.", color = Color.Gray, fontSize = 12.sp)
     }
