@@ -87,6 +87,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
@@ -1439,6 +1440,16 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "qrread" to listOf("11111", "10001", "10111", "10001", "11111"),
+    "datauri" to listOf("10001", "11011", "10101", "11011", "10001"),
+    "xml" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "textcompare" to listOf("11011", "10001", "11011", "10001", "11011"),
+    "gradient" to listOf("10000", "11000", "11100", "11110", "11111"),
+    "mime" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "gzip" to listOf("11111", "10001", "10001", "10001", "11111"),
+    "colormix" to listOf("10101", "01110", "00100", "01110", "10101"),
+    "radius" to listOf("11110", "10000", "10000", "10000", "11111"),
+    "linenumber" to listOf("10001", "11001", "10101", "10011", "10001"),
     "network" to listOf("10001", "01010", "00100", "01010", "10001"),
     "hash" to listOf("01010", "11111", "01010", "11111", "01010"),
     "json" to listOf("01110", "01000", "01100", "01000", "01110"),
