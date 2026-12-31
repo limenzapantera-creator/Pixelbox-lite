@@ -562,26 +562,31 @@ internal fun rgbToHsl(red: Int, green: Int, blue: Int): DoubleArray {
 @Composable
 internal fun HashTool() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf("") }
     var fileResult by remember { mutableStateOf("") }
     var fileName by remember { mutableStateOf("") }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            try {
-                val digest = MessageDigest.getInstance("SHA-256")
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    val buffer = ByteArray(8192)
-                    while (true) {
-                        val count = stream.read(buffer)
-                        if (count < 0) break
-                        digest.update(buffer, 0, count)
+            fileName = uri.lastPathSegment ?: "Archivo seleccionado"
+            scope.launch {
+                fileResult = "Calculando..."
+                fileResult = withContext(Dispatchers.IO) {
+                    try {
+                        val digest = MessageDigest.getInstance("SHA-256")
+                        context.contentResolver.openInputStream(uri)?.use { stream ->
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val count = stream.read(buffer)
+                                if (count < 0) break
+                                digest.update(buffer, 0, count)
+                            }
+                        } ?: error("No se pudo abrir el archivo")
+                        digest.digest().joinToString("") { "%02x".format(it) }
+                    } catch (e: Exception) {
+                        "Error: ${e.message ?: "no se pudo leer el archivo"}"
                     }
-                } ?: error("No se pudo abrir el archivo")
-                fileResult = digest.digest().joinToString("") { "%02x".format(it) }
-                fileName = uri.lastPathSegment ?: "Archivo seleccionado"
-            } catch (e: Exception) {
-                fileResult = "Error: ${e.message ?: "no se pudo leer el archivo"}"
-                fileName = ""
+                }
             }
         }
     }
