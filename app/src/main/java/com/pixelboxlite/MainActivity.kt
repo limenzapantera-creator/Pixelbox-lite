@@ -74,7 +74,7 @@ private val Page = Color(0xFFF8F5F1)
 private val SoftRed = Color(0xFFEBCFC8)
 private val SoftBlue = Color(0xFFD5E1ED)
 
-data class Tool(val id: String, val name: String, val category: String, val glyph: String, val implemented: Boolean)
+data class Tool(val id: String, val name: String, val category: String, val glyph: String, val implemented: Boolean, val tags: List<String> = listOf(name, category))
 
 private val catalog = listOf(
     Tool("timer", "Cronómetro", "Utilidades", "00", true),
@@ -158,7 +158,7 @@ private fun PixelboxApp() {
                 val shown = catalog.filter {
                     (category == null || it.category == category) &&
                     (!favoritesOnly || it.id in favorites) &&
-                    (query.isBlank() || it.name.contains(query, true) || it.category.contains(query, true))
+                    (query.isBlank() || it.name.contains(query, true) || it.category.contains(query, true) || it.tags.any { tag -> tag.contains(query, true) })
                 }
                 Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
                     Spacer(Modifier.height(22.dp))
