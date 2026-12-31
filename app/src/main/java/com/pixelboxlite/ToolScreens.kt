@@ -26,7 +26,9 @@ import android.os.Bundle
 import android.os.Build
 import android.os.SystemClock
 import android.util.Base64
+import android.text.Html
 import android.util.Xml
+import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
@@ -140,6 +142,12 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "dedupe" -> DedupeLinesTool()
             "textbinary" -> TextBinaryTool()
             "binarytext" -> BinaryTextTool()
+            "hex" -> HexTool()
+            "entities" -> HtmlEntitiesTool()
+            "uriparse" -> UriParserTool()
+            "filesize" -> FileSizeTool()
+            "aspect" -> AspectRatioTool()
+            "palette" -> PaletteTool()
             "stats" -> StatisticsTool()
             "vector" -> VectorTool()
             "matrix" -> MatrixTool()
@@ -2308,5 +2316,142 @@ internal fun BinaryTextTool() {
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Bytes binarios separados por espacios") }, minLines = 3)
         Text(result ?: "Entrada binaria no válida.", color = if (result == null) Color(0xFFB04D45) else Ink)
         result?.let { CopyTextButton(it) }
+    }
+}
+
+
+@Composable
+internal fun HexTool() {
+    var input by remember { mutableStateOf("Pixelbox Lite") }
+    var decode by remember { mutableStateOf(false) }
+    val result = remember(input, decode) {
+        try {
+            if (!decode) input.toByteArray(Charsets.UTF_8).joinToString("") { "%02X".format(it) }
+            else {
+                val clean = input.replace(" ", "").removePrefix("0x").removePrefix("0X")
+                require(clean.length % 2 == 0 && clean.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' })
+                String(clean.chunked(2).map { it.toInt(16).toByte() }.toByteArray(), Charsets.UTF_8)
+            }
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !decode, onClick = { decode = false }, label = { Text("Texto a HEX") })
+            FilterChip(selected = decode, onClick = { decode = true }, label = { Text("HEX a texto") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entrada") }, minLines = 3)
+        Text(result ?: "Entrada hexadecimal no válida.", color = if (result == null) Color(0xFFB04D45) else Ink)
+        result?.let { CopyTextButton(it) }
+    }
+}
+
+@Composable
+internal fun HtmlEntitiesTool() {
+    var input by remember { mutableStateOf("<Pixelbox & Lite>") }
+    var decode by remember { mutableStateOf(false) }
+    val output = remember(input, decode) {
+        if (decode) {
+            if (Build.VERSION.SDK_INT >= 24) Html.fromHtml(input, Html.FROM_HTML_MODE_LEGACY).toString()
+            else Html.fromHtml(input).toString()
+        } else input.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace("\"", "&quot;").replace("'", "&#39;")
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !decode, onClick = { decode = false }, label = { Text("Codificar") })
+            FilterChip(selected = decode, onClick = { decode = true }, label = { Text("Decodificar") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entrada") }, minLines = 3)
+        Text(output, color = Ink)
+        CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun UriParserTool() {
+    var input by remember { mutableStateOf("https://example.com/path?name=pixelbox#top") }
+    val parts = remember(input) {
+        try {
+            val uri = URI(input.trim())
+            listOf(
+                "Esquema" to (uri.scheme ?: "—"),
+                "Host" to (uri.host ?: "—"),
+                "Puerto" to (if (uri.port == -1) "—" else uri.port.toString()),
+                "Ruta" to (uri.path ?: "—"),
+                "Consulta" to (uri.rawQuery ?: "—"),
+                "Fragmento" to (uri.fragment ?: "—")
+            ) to ""
+        } catch (e: Exception) { emptyList<Pair<String, String>>() to (e.message ?: "URL no válida") }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("URL") }, singleLine = true)
+        if (parts.second.isNotEmpty()) Text("URL no válida: ${parts.second}", color = Color(0xFFB04D45))
+        parts.first.forEach { (key, value) -> Text("$key: $value", color = Ink, fontSize = 13.sp) }
+    }
+}
+
+@Composable
+internal fun FileSizeTool() {
+    var input by remember { mutableStateOf("1048576") }
+    val bytes = input.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Cantidad en bytes") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (bytes == null) Text("Introduce un valor válido.", color = Color.Gray)
+        else listOf(
+            "Bits" to bytes * 8,
+            "Kilobytes (SI)" to bytes / 1000,
+            "Megabytes (SI)" to bytes / 1_000_000,
+            "Kibibytes (IEC)" to bytes / 1024,
+            "Mebibytes (IEC)" to bytes / 1_048_576,
+            "Gibibytes (IEC)" to bytes / 1_073_741_824
+        ).forEach { (label, value) -> Text("$label: ${formatNumber(value)}", color = Ink) }
+    }
+}
+
+@Composable
+internal fun AspectRatioTool() {
+    var width by remember { mutableStateOf("1920") }
+    var height by remember { mutableStateOf("1080") }
+    val w = width.toLongOrNull()
+    val h = height.toLongOrNull()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(width, { width = it }, Modifier.fillMaxWidth(), label = { Text("Ancho") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(height, { height = it }, Modifier.fillMaxWidth(), label = { Text("Alto") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (w != null && h != null && w > 0 && h > 0 && w != Long.MIN_VALUE && h != Long.MIN_VALUE) {
+            val divisor = gcdLong(w, h).coerceAtLeast(1)
+            Text("Relación: ${w / divisor} : ${h / divisor}", color = Ink, fontSize = 22.sp)
+            Text("Decimal: ${formatNumber(w.toDouble() / h)}", color = Ink)
+        } else Text("Introduce dos dimensiones positivas.", color = Color.Gray)
+    }
+}
+
+@Composable
+internal fun PaletteTool() {
+    var base by remember { mutableStateOf("#B8756E") }
+    val colors = remember(base) {
+        try {
+            val parsed = AndroidColor.parseColor(base)
+            val r = parsed shr 16 and 255
+            val g = parsed shr 8 and 255
+            val b = parsed and 255
+            listOf(
+                Color(parsed),
+                Color(AndroidColor.rgb((r * .75).toInt(), (g * .75).toInt(), (b * .75).toInt())),
+                Color(AndroidColor.rgb((r + 255) / 2, (g + 255) / 2, (b + 255) / 2)),
+                Color(AndroidColor.rgb(255 - r, 255 - g, 255 - b))
+            )
+        } catch (_: Exception) { emptyList() }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(base, { base = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color base HEX") })
+        if (colors.isEmpty()) Text("Color no válido.", color = Color(0xFFB04D45))
+        else colors.forEachIndexed { index, color ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(42.dp).background(color, RoundedCornerShape(8.dp)))
+                Spacer(Modifier.width(10.dp))
+                val hex = "#${String.format(Locale.US, "%02X%02X%02X", (color.red * 255).toInt(), (color.green * 255).toInt(), (color.blue * 255).toInt())}"
+                Text(if (index == 0) "Base $hex" else "Variación $index $hex", color = Ink)
+            }
+        }
     }
 }
