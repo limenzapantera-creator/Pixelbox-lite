@@ -507,8 +507,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             videoEffects.add(HslAdjustment.Builder().adjustSaturation(((video.saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
                         }
                         val overlays = mutableListOf<TextureOverlay>()
-                        if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, textFontFamily, textRotation, overlayKeyframes, video.speed))
-                        if (maskEnabled && (maskKeyframes.isNotEmpty() || maskPoints.size >= 2)) overlays.add(AnimatedMaskMatteOverlay(maskKeyframes.ifEmpty { listOf(MaskKeyframe(0L, resampleMaskPoints(maskPoints))) }, video.speed, maskOpacity))
+                        if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, textFontFamily, textRotation, overlayKeyframes, video.speed, (video.segmentDurationMs * video.trimStart).toLong()))
+                        if (maskEnabled && (maskKeyframes.isNotEmpty() || maskPoints.size >= 2)) overlays.add(AnimatedMaskMatteOverlay(maskKeyframes.ifEmpty { listOf(MaskKeyframe(0L, resampleMaskPoints(maskPoints))) }, video.speed, maskOpacity, (video.segmentDurationMs * video.trimStart).toLong()))
                         loadedOverlayBitmap?.let { bitmap -> overlays.add(AnimatedBitmapOverlay(bitmap, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, imageOverlayRotation, overlayKeyframes, video.speed)) }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
@@ -1496,11 +1496,12 @@ private class AnimatedBitmapOverlay(
     private val y: Float,
     private val rotation: Float,
     private val keyframes: List<OverlayKeyframe>,
-    private val timeScale: Float
+    private val timeScale: Float,
+    private val timeOffsetMs: Long
 ) : BitmapOverlay() {
     override fun getBitmap(presentationTimeUs: Long): Bitmap = bitmap
     override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
-        val key = interpolateOverlayKeyframe((presentationTimeUs / 1000f * timeScale).toLong(), keyframes)
+        val key = interpolateOverlayKeyframe((presentationTimeUs / 1000f * timeScale).toLong() + timeOffsetMs, keyframes)
         val actualScale = (key?.imageScale ?: scale).coerceIn(0.05f, 1f)
         val actualAlpha = (key?.imageAlpha ?: alpha).coerceIn(0f, 1f)
         return StaticOverlaySettings.Builder()
@@ -1514,9 +1515,9 @@ private class AnimatedBitmapOverlay(
 }
 
 @UnstableApi
-private class AnimatedMaskMatteOverlay(private val keyframes: List<MaskKeyframe>, private val timeScale: Float, private val opacity: Float) : CanvasOverlay(true) {
+private class AnimatedMaskMatteOverlay(private val keyframes: List<MaskKeyframe>, private val timeScale: Float, private val opacity: Float, private val timeOffsetMs: Long) : CanvasOverlay(true) {
     override fun onDraw(canvas: android.graphics.Canvas, presentationTimeUs: Long) {
-        val timeMs = (presentationTimeUs / 1000f * timeScale).toLong()
+        val timeMs = (presentationTimeUs / 1000f * timeScale).toLong() + timeOffsetMs
         val ordered = keyframes.sortedBy { it.timeMs }
         val before = ordered.lastOrNull { it.timeMs <= timeMs } ?: ordered.firstOrNull() ?: return
         val after = ordered.firstOrNull { it.timeMs >= timeMs } ?: before
@@ -1557,10 +1558,11 @@ private class AnimatedTextCanvasOverlay(
     private val fontFamily: String,
     private val rotation: Float,
     private val keyframes: List<OverlayKeyframe>,
-    private val timeScale: Float
+    private val timeScale: Float,
+    private val timeOffsetMs: Long
 ) : CanvasOverlay(true) {
     override fun onDraw(canvas: android.graphics.Canvas, presentationTimeUs: Long) {
-        val key = interpolateOverlayKeyframe((presentationTimeUs / 1000f * timeScale).toLong(), keyframes)
+        val key = interpolateOverlayKeyframe((presentationTimeUs / 1000f * timeScale).toLong() + timeOffsetMs, keyframes)
         val scale = (key?.textSize ?: sizeSp).coerceIn(12f, 120f)
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             this.color = color
