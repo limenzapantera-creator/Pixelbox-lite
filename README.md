@@ -95,3 +95,13 @@ gradle :app:assembleDebug
 
 El APK se compilará al terminar el desarrollo y revisar las pruebas.
 - Máscara personalizada con dibujo libre sobre la vista previa, fotogramas clave representados por rombos y navegación por el tiempo del clip. Cada rombo guarda la forma dibujada en ese instante; al desplazarse entre dos rombos con igual cantidad de puntos, se interpola la posición de los puntos para animar la forma. Es una previsualización de edición: todavía no se aplica al vídeo exportado ni se guarda como proyecto persistente.
+
+## Pixelbox Studio: editor de vídeo
+
+El editor de vídeo nativo incluye una línea de tiempo multipista, importación de varios clips, división y duplicación no destructiva, reordenamiento, recorte por clip, control de velocidad, filtros, rotación, zoom, recorte de imagen y fundidos.
+
+También permite superponer texto e imágenes con posición, tamaño, opacidad, tipografía y rotación animables mediante fotogramas clave; máscaras dibujadas a mano, rectangulares y elípticas; pistas de audio externas, grabación de voz local, recorte, volumen, silencio y fundidos.
+
+Los proyectos se guardan localmente y se auto-guardan periódicamente. La exportación se realiza en el dispositivo mediante Media3 Transformer.
+
+**Limitación actual de máscaras:** las formas se exportan como una capa visual semitransparente; todavía no funcionan como recortes alfa que oculten o revelen partes del vídeo.
