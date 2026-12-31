@@ -3,6 +3,8 @@ package com.pixelboxlite
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
@@ -79,7 +81,7 @@ private val catalog = listOf(
     Tool("layers", "Editor por capas", "Imágenes", "LY", false),
     Tool("svg", "Herramientas SVG", "Imágenes", "SVG", false),
     Tool("audio", "Herramientas de audio", "Audio y vídeo", "AU", false),
-    Tool("network", "Diagnóstico de red", "Redes", "NET", false),
+    Tool("network", "Diagnóstico de red", "Redes", "NET", true),
     Tool("hash", "Hash SHA-256", "Seguridad", "#", true),
     Tool("json", "Formateador JSON", "Desarrollo", "{}", true),
     Tool("base64", "Codificador Base64", "Desarrollo", "B64", true),
@@ -238,6 +240,7 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "notes" -> NotesTool()
             "pdf" -> PdfViewerTool()
             "qr" -> QrGeneratorTool()
+            "network" -> NetworkDiagnosticTool()
             else -> {
                 Text("Este módulo todavía no está implementado.", color = Ink)
                 Spacer(Modifier.height(8.dp))
@@ -957,4 +960,42 @@ internal fun primeFactors(number: Long): List<Long> {
     }
     if (n > 1L) factors.add(n)
     return factors
+}
+
+
+@Composable
+private fun NetworkDiagnosticTool() {
+    val context = LocalContext.current
+    var details by remember { mutableStateOf(readNetworkDetails(context)) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Estado de conectividad del dispositivo", color = Ink, fontWeight = FontWeight.SemiBold)
+        Button(onClick = { details = readNetworkDetails(context) }) { Text("Actualizar diagnóstico") }
+        details.forEach { line ->
+            Surface(color = Color.White, shape = RoundedCornerShape(10.dp)) {
+                Text(line, Modifier.fillMaxWidth().padding(13.dp), color = Ink, fontSize = 13.sp)
+            }
+        }
+        Text("Solo consulta el estado de conexión del sistema. No captura tráfico ni inspecciona otros dispositivos.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+private fun readNetworkDetails(context: Context): List<String> {
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val network = manager.activeNetwork
+        ?: return listOf("Conexión: sin red activa", "Internet validado: no")
+    val caps = manager.getNetworkCapabilities(network)
+        ?: return listOf("Conexión: estado no disponible")
+    val transports = mutableListOf<String>()
+    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transports.add("Wi-Fi")
+    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transports.add("Datos móviles")
+    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) transports.add("Ethernet")
+    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) transports.add("Bluetooth")
+    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) transports.add("VPN")
+    return listOf(
+        "Transporte: " + (transports.joinToString(", ").ifEmpty { "Otro" }),
+        "Internet disponible: " + if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) "sí" else "no",
+        "Internet validado por Android: " + if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) "sí" else "no",
+        "Conexión medida: " + if (manager.isActiveNetworkMetered) "sí" else "no",
+        "Red restringida: " + if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)) "no" else "sí"
+    )
 }
