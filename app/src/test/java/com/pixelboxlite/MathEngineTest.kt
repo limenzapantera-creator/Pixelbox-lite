@@ -4,6 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MathEngineTest {
+    @Test fun catalogHasUniqueToolIds() {
+        assertEquals(100, catalog.size)
+        assertEquals(catalog.size, catalog.map { it.id }.distinct().size)
+    }
+
     @Test fun respectsOperatorPrecedence() {
         assertEquals(14.0, ExpressionParser("2 + 3 * 4").parse(), 0.000001)
     }
