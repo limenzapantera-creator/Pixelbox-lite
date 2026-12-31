@@ -129,11 +129,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var imageOverlayAlpha by remember { mutableFloatStateOf(1f) }
     var imageOverlayX by remember { mutableFloatStateOf(0.75f) }
     var imageOverlayY by remember { mutableFloatStateOf(0.75f) }
+    var imageOverlayRotation by remember { mutableFloatStateOf(0f) }
     var textSize by remember { mutableFloatStateOf(28f) }
     var overlayColor by remember { mutableIntStateOf(android.graphics.Color.WHITE) }
     var textAlpha by remember { mutableFloatStateOf(1f) }
     var textPositionX by remember { mutableFloatStateOf(0f) }
     var textPositionY by remember { mutableFloatStateOf(-0.75f) }
+    var textRotation by remember { mutableFloatStateOf(0f) }
     var textBackground by remember { mutableStateOf(false) }
     var textBold by remember { mutableStateOf(false) }
     var textItalic by remember { mutableStateOf(false) }
@@ -289,9 +291,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             videoEffects.add(HslAdjustment.Builder().adjustSaturation(((video.saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
                         }
                         val overlays = mutableListOf<TextureOverlay>()
-                        if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, textFontFamily, overlayKeyframes, video.speed))
+                        if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, textFontFamily, textRotation, overlayKeyframes, video.speed))
                         if (maskEnabled && maskKeyframes.isNotEmpty()) overlays.add(AnimatedMaskOutlineOverlay(maskKeyframes, video.speed))
-                        loadedOverlayBitmap?.let { bitmap -> overlays.add(AnimatedBitmapOverlay(bitmap, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, overlayKeyframes, video.speed)) }
+                        loadedOverlayBitmap?.let { bitmap -> overlays.add(AnimatedBitmapOverlay(bitmap, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, imageOverlayRotation, overlayKeyframes, video.speed)) }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float = if (video.audioMuted) 0f else originalAudioGain * video.audioGain
@@ -417,11 +419,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("imageOverlayAlpha", imageOverlayAlpha.toDouble())
             root.put("imageOverlayX", imageOverlayX.toDouble())
             root.put("imageOverlayY", imageOverlayY.toDouble())
+            root.put("imageOverlayRotation", imageOverlayRotation.toDouble())
             root.put("textSize", textSize.toDouble())
             root.put("overlayColor", overlayColor)
             root.put("textAlpha", textAlpha.toDouble())
             root.put("textPositionX", textPositionX.toDouble())
             root.put("textPositionY", textPositionY.toDouble())
+            root.put("textRotation", textRotation.toDouble())
             root.put("textBackground", textBackground)
             root.put("textBold", textBold)
             root.put("textItalic", textItalic)
@@ -519,11 +523,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     imageOverlayAlpha = root.optDouble("imageOverlayAlpha", 1.0).toFloat().coerceIn(0f, 1f)
                     imageOverlayX = root.optDouble("imageOverlayX", 0.75).toFloat().coerceIn(-1f, 1f)
                     imageOverlayY = root.optDouble("imageOverlayY", 0.75).toFloat().coerceIn(-1f, 1f)
+                    imageOverlayRotation = root.optDouble("imageOverlayRotation", 0.0).toFloat().coerceIn(-180f, 180f)
                     textSize = root.optDouble("textSize", 28.0).toFloat().coerceIn(12f, 72f)
                     overlayColor = root.optInt("overlayColor", android.graphics.Color.WHITE)
                     textAlpha = root.optDouble("textAlpha", 1.0).toFloat().coerceIn(0f, 1f)
                     textPositionX = root.optDouble("textPositionX", 0.0).toFloat().coerceIn(-1f, 1f)
                     textPositionY = root.optDouble("textPositionY", -0.75).toFloat().coerceIn(-1f, 1f)
+                    textRotation = root.optDouble("textRotation", 0.0).toFloat().coerceIn(-180f, 180f)
                     textBackground = root.optBoolean("textBackground", false)
                     textBold = root.optBoolean("textBold", false)
                     textItalic = root.optBoolean("textItalic", false)
@@ -644,11 +650,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             fontStyle = if (textItalic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
                             fontFamily = when (textFontFamily) { "serif" -> androidx.compose.ui.text.font.FontFamily.Serif; "monospace" -> androidx.compose.ui.text.font.FontFamily.Monospace; "cursive" -> androidx.compose.ui.text.font.FontFamily.Cursive; else -> androidx.compose.ui.text.font.FontFamily.SansSerif },
                             textAlign = when (textAlignment) { "Izquierda" -> androidx.compose.ui.text.style.TextAlign.Start; "Derecha" -> androidx.compose.ui.text.style.TextAlign.End; else -> androidx.compose.ui.text.style.TextAlign.Center },
-                            modifier = Modifier.align(Alignment.Center).offset(x = (textPositionX * 35f).dp, y = (-textPositionY * 35f).dp).background(if (textBackground) Color(0xBB000000) else Color.Transparent, RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 2.dp).alpha(textAlpha)
+                            modifier = Modifier.align(Alignment.Center).offset(x = (textPositionX * 35f).dp, y = (-textPositionY * 35f).dp).graphicsLayer(rotationZ = textRotation).background(if (textBackground) Color(0xBB000000) else Color.Transparent, RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 2.dp).alpha(textAlpha)
                         )
                     }
                     imageOverlayUri?.let { uri ->
-                        VideoImageOverlayPreview(uri, Modifier.align(Alignment.TopEnd).fillMaxWidth(imageOverlayScale.coerceIn(0.1f, 1f)).padding(10.dp).offset(x = (imageOverlayX * 35f).dp, y = (-imageOverlayY * 35f).dp).alpha(imageOverlayAlpha))
+                        VideoImageOverlayPreview(uri, Modifier.align(Alignment.TopEnd).fillMaxWidth(imageOverlayScale.coerceIn(0.1f, 1f)).padding(10.dp).offset(x = (imageOverlayX * 35f).dp, y = (-imageOverlayY * 35f).dp).graphicsLayer(rotationZ = imageOverlayRotation).alpha(imageOverlayAlpha))
                     }
                 }
             }
