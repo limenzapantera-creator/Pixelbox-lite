@@ -126,6 +126,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var trimEnd by remember { mutableFloatStateOf(1f) }
     var tool by remember { mutableStateOf("Editar") }
     var projectName by remember { mutableStateOf("Mi proyecto") }
+    var restoreTrigger by remember { mutableIntStateOf(0) }
+    var importingProject by remember { mutableStateOf(false) }
     var exportUri by remember { mutableStateOf<Uri?>(null) }
     var maskPoints by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var maskKeyframes by remember { mutableStateOf<List<MaskKeyframe>>(emptyList()) }
@@ -708,7 +710,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         while (true) {
             kotlinx.coroutines.delay(10000)
-            saveDraft()
+            if (!importingProject) saveDraft()
         }
     }
     val exportProjectBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -726,7 +728,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(restoreTrigger) {
         if (clips.isEmpty()) {
             runCatching {
                 val file = File(context.filesDir, "pixelbox_video_project.json")
@@ -801,6 +803,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     if (clips.isNotEmpty()) { selected = selected.coerceIn(0, clips.lastIndex); speed = clips[selected].speed; loadClipAdjustments(clips[selected]); player.setVideoEffects(buildPreviewEffects(clips[selected])); player.setMediaItem(previewMediaItem(clips[selected])); player.prepare(); player.setPlaybackSpeed(speed); status = "Borrador recuperado" }
                 }
             }.onFailure { status = "No se pudo recuperar el borrador anterior" }
+            importingProject = false
         }
     }
 
