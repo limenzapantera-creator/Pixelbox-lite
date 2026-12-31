@@ -1049,6 +1049,7 @@ private class AnimatedBitmapOverlay(
     private val alpha: Float,
     private val x: Float,
     private val y: Float,
+    private val rotation: Float,
     private val keyframes: List<OverlayKeyframe>,
     private val timeScale: Float
 ) : BitmapOverlay() {
@@ -1060,6 +1061,7 @@ private class AnimatedBitmapOverlay(
         return StaticOverlaySettings.Builder()
             .setScale(actualScale, actualScale)
             .setAlphaScale(actualAlpha)
+            .setRotationDegrees(rotation)
             .setBackgroundFrameAnchor((key?.imageX ?: x).coerceIn(-1f, 1f), (key?.imageY ?: y).coerceIn(-1f, 1f))
             .setOverlayFrameAnchor(0f, 0f)
             .build()
@@ -1101,6 +1103,7 @@ private class AnimatedTextCanvasOverlay(
     private val italic: Boolean,
     private val alignment: String,
     private val fontFamily: String,
+    private val rotation: Float,
     private val keyframes: List<OverlayKeyframe>,
     private val timeScale: Float
 ) : CanvasOverlay(true) {
@@ -1117,6 +1120,8 @@ private class AnimatedTextCanvasOverlay(
         val px = ((((key?.textX ?: x) + 1f) / 2f) * canvas.width).coerceIn(0f, canvas.width.toFloat())
         val py = (((1f - (key?.textY ?: y)) / 2f) * canvas.height).coerceIn(0f, canvas.height.toFloat())
         val baseline = (py + paint.textSize / 2f).coerceIn(paint.textSize, canvas.height.toFloat())
+        canvas.save()
+        canvas.rotate(rotation, px, baseline)
         val lines = text.split("\n")
         val lineHeight = paint.fontMetrics.bottom - paint.fontMetrics.top
         if (background) {
@@ -1127,6 +1132,7 @@ private class AnimatedTextCanvasOverlay(
             canvas.drawRoundRect(rect, 10f, 10f, bgPaint)
         }
         lines.forEachIndexed { index, line -> canvas.drawText(line, px, baseline + lineHeight * index, paint) }
+        canvas.restore()
     }
 }
 
