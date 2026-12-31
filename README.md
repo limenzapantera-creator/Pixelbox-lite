@@ -9,7 +9,7 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 
 ### Special
 - Calculadora científica, accesible desde la categoría Special.
-- Editor de audio local: importa WAV y formatos compatibles con el decodificador multimedia de Android; recorta, divide, une, ajusta volumen, normaliza, aplica fundidos, invierte, cambia velocidad, añade eco, reproduce una vista previa y exporta WAV PCM de 16 bits. La edición se limita para proteger la memoria del dispositivo.
+- Editor de audio local: importa WAV y formatos compatibles con el decodificador multimedia de Android; recorta, divide, une o mezcla pistas superpuestas, ajusta volumen, normaliza, aplica fundidos, invierte, cambia velocidad, añade eco, aplica filtros pasa bajos/pasa altos, reproduce una vista previa y exporta WAV PCM de 16 bits. La edición se limita para proteger la memoria del dispositivo.
 - Traductor con descarga bajo demanda de modelos de español, inglés y portugués. Los paquetes descargados permiten traducir sin conexión. English (UK) se ofrece como perfil separado de interfaz y aplica ajustes comunes de ortografía británica sobre el modelo inglés compartido; no es un modelo regional independiente.
 
 ### Matemáticas y ciencia
