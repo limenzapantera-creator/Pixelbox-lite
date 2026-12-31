@@ -924,18 +924,18 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Ajustes de imagen", color = Color.White, fontSize = 12.sp)
                     Text("Preajustes", color = Color.LightGray, fontSize = 10.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        FilterChip(selected = brightness == 0f && contrast == 1f && saturation == 1f, onClick = { brightness = 0f; contrast = 1f; saturation = 1f }, label = { Text("Original") })
-                        FilterChip(selected = brightness == 0.08f && contrast == 1.08f && saturation == 1.18f, onClick = { brightness = 0.08f; contrast = 1.08f; saturation = 1.18f }, label = { Text("Vívido") })
-                        FilterChip(selected = saturation == 0f, onClick = { brightness = 0f; contrast = 1f; saturation = 0f }, label = { Text("B/N") })
-                        FilterChip(selected = brightness == -0.08f && contrast == 1.18f && saturation == 0.72f, onClick = { brightness = -0.08f; contrast = 1.18f; saturation = 0.72f }, label = { Text("Cine") })
-                        FilterChip(selected = brightness == 0.12f && contrast == 0.92f && saturation == 0.82f, onClick = { brightness = 0.12f; contrast = 0.92f; saturation = 0.82f }, label = { Text("Suave") })
+                        FilterChip(selected = brightness == 0f && contrast == 1f && saturation == 1f, onClick = { brightness = 0f; contrast = 1f; saturation = 1f; updateSelectedClip { it.copy(brightness = 0f, contrast = 1f, saturation = 1f) } }, label = { Text("Original") })
+                        FilterChip(selected = brightness == 0.08f && contrast == 1.08f && saturation == 1.18f, onClick = { brightness = 0.08f; contrast = 1.08f; saturation = 1.18f; updateSelectedClip { it.copy(brightness = 0.08f, contrast = 1.08f, saturation = 1.18f) } }, label = { Text("Vívido") })
+                        FilterChip(selected = saturation == 0f, onClick = { brightness = 0f; contrast = 1f; saturation = 0f; updateSelectedClip { it.copy(brightness = 0f, contrast = 1f, saturation = 0f) } }, label = { Text("B/N") })
+                        FilterChip(selected = brightness == -0.08f && contrast == 1.18f && saturation == 0.72f, onClick = { brightness = -0.08f; contrast = 1.18f; saturation = 0.72f; updateSelectedClip { it.copy(brightness = -0.08f, contrast = 1.18f, saturation = 0.72f) } }, label = { Text("Cine") })
+                        FilterChip(selected = brightness == 0.12f && contrast == 0.92f && saturation == 0.82f, onClick = { brightness = 0.12f; contrast = 0.92f; saturation = 0.82f; updateSelectedClip { it.copy(brightness = 0.12f, contrast = 0.92f, saturation = 0.82f) } }, label = { Text("Suave") })
                     }
                     Text("Brillo: ${(brightness * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = brightness, onValueChange = { brightness = it }, valueRange = -1f..1f)
+                    Slider(value = brightness, onValueChange = { value -> brightness = value; updateSelectedClip { clip -> clip.copy(brightness = value) } }, valueRange = -1f..1f)
                     Text("Contraste: ${String.format(Locale.US, "%.1f", contrast)}", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = contrast, onValueChange = { contrast = it }, valueRange = 0f..2f)
+                    Slider(value = contrast, onValueChange = { value -> contrast = value; updateSelectedClip { clip -> clip.copy(contrast = value) } }, valueRange = 0f..2f)
                     Text("Saturación: ${String.format(Locale.US, "%.1f", saturation)}", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..2f)
+                    Slider(value = saturation, onValueChange = { value -> saturation = value; updateSelectedClip { clip -> clip.copy(saturation = value) } }, valueRange = 0f..2f)
                     Text("Estos ajustes se aplican al render final al exportar.", color = Color(0xFFFFD18A), fontSize = 10.sp)
                 }
                 "Velocidad" -> {
@@ -964,13 +964,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Rotación", color = Color.LightGray, fontSize = 10.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf(0, 90, 180, 270).forEach { degrees ->
-                            FilterChip(selected = rotationDegrees == degrees, onClick = { rotationDegrees = degrees }, label = { Text(degrees.toString() + "°") })
+                            FilterChip(selected = rotationDegrees == degrees, onClick = { rotationDegrees = degrees; updateSelectedClip { it.copy(rotation = degrees) } }, label = { Text(degrees.toString() + "°") })
                         }
                     }
                     Text("Recorte horizontal: ${(cropHorizontal * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = cropHorizontal, onValueChange = { cropHorizontal = it }, valueRange = 0f..0.8f)
+                    Slider(value = cropHorizontal, onValueChange = { value -> cropHorizontal = value; updateSelectedClip { clip -> clip.copy(cropH = value) } }, valueRange = 0f..0.8f)
                     Text("Recorte vertical: ${(cropVertical * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = cropVertical, onValueChange = { cropVertical = it }, valueRange = 0f..0.8f)
+                    Slider(value = cropVertical, onValueChange = { value -> cropVertical = value; updateSelectedClip { clip -> clip.copy(cropV = value) } }, valueRange = 0f..0.8f)
                     Text("Relación de aspecto", color = Color.LightGray, fontSize = 10.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("Original", "16:9", "9:16", "1:1").forEach { value ->
@@ -982,7 +982,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 "Editar" -> {
                     Text("Transformación del vídeo", color = Color.White, fontSize = 12.sp)
                     Text("Zoom: " + String.format(Locale.US, "%.2f", zoom) + "×", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 1f..2.5f)
+                    Slider(value = zoom, onValueChange = { value -> zoom = value; updateSelectedClip { clip -> clip.copy(zoom = value) } }, valueRange = 1f..2.5f)
                     Text("Usa el zoom junto con el recorte para encuadrar el contenido.", color = Color.LightGray, fontSize = 10.sp)
                 }
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
