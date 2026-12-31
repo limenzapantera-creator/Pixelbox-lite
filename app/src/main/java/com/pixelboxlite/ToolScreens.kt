@@ -14,6 +14,8 @@ import android.graphics.Paint
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.media.MediaPlayer
+import android.widget.VideoView
+import android.widget.MediaController
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebChromeClient
@@ -203,6 +205,7 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "layers" -> LayerDrawingTool()
             "svg" -> SvgTool()
             "audio" -> AudioPlayerTool()
+            "video" -> VideoPlayerTool()
             else -> {
                 Text("Este módulo todavía no está implementado.", color = Ink)
                 Spacer(Modifier.height(8.dp))
@@ -3242,5 +3245,48 @@ internal fun Base32Tool() {
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entrada") }, minLines = 3)
         Text(result ?: "Entrada Base32 no válida.", color = Ink)
         result?.let { CopyTextButton(it) }
+    }
+}
+
+
+@Composable
+internal fun VideoPlayerTool() {
+    val context = LocalContext.current
+    var uri by remember { mutableStateOf<Uri?>(null) }
+    var videoView by remember { mutableStateOf<VideoView?>(null) }
+    var status by remember { mutableStateOf("Selecciona un vídeo almacenado en el dispositivo.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { selected ->
+        if (selected != null) {
+            uri = selected
+            status = "Vídeo seleccionado."
+        }
+    }
+    AndroidView(
+        modifier = Modifier.fillMaxWidth().height(280.dp).background(Color.Black, RoundedCornerShape(10.dp)),
+        factory = { viewContext ->
+            VideoView(viewContext).apply {
+                val controller = MediaController(viewContext)
+                controller.setAnchorView(this)
+                setMediaController(controller)
+                videoView = this
+                setOnPreparedListener { status = "Vídeo listo." }
+                setOnErrorListener { _, _, _ -> status = "No se pudo reproducir este formato."; true }
+            }
+        },
+        update = { view ->
+            val selected = uri
+            if (selected != null && view.tag != selected.toString()) {
+                view.tag = selected.toString()
+                view.setVideoURI(selected)
+                view.start()
+            }
+        }
+    )
+    DisposableEffect(videoView) {
+        onDispose { videoView?.stopPlayback() }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("video/*")) }) { Text("Seleccionar vídeo") }
+        Text(status, color = Color.Gray, fontSize = 12.sp)
     }
 }
