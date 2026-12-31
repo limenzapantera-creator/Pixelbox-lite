@@ -2169,8 +2169,9 @@ internal fun TimestampTool() {
     var milliseconds by remember { mutableStateOf(false) }
     val date = remember(input, milliseconds) {
         input.toLongOrNull()?.let {
-            try {
-                val value = if (milliseconds) it else Math.multiplyExact(it, 1000L)
+            if (!milliseconds && (it > Long.MAX_VALUE / 1000L || it < Long.MIN_VALUE / 1000L)) null
+            else try {
+                val value = if (milliseconds) it else it * 1000L
                 SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date(value))
             } catch (_: Exception) { null }
         }
@@ -3903,7 +3904,10 @@ internal fun GcdTool() {
         if (a == null || b == null || a == Long.MIN_VALUE || b == Long.MIN_VALUE) null
         else {
             val gcd = gcdLong(abs(a), abs(b))
-            val lcm = if (gcd == 0L) 0L else try { Math.multiplyExact(abs(a) / gcd, abs(b)) } catch (_: Exception) { null }
+            val left = if (gcd == 0L) 0L else abs(a) / gcd
+            val right = abs(b)
+            val lcm = if (gcd == 0L || left == 0L || right == 0L) 0L
+                else if (right > Long.MAX_VALUE / left) null else left * right
             gcd to lcm
         }
     }
