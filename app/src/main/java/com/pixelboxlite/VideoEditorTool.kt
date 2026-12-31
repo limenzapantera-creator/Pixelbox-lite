@@ -611,10 +611,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
 
+    val current = clips.getOrNull(selected)
     LaunchedEffect(current?.brightness, current?.contrast, current?.saturation, current?.rotation, current?.cropH, current?.cropV, current?.zoom) {
         current?.let { player.setVideoEffects(buildPreviewEffects(it)) }
     }
-    val current = clips.getOrNull(selected)
 
     val bg = Color(0xFF17191D)
     val panel = Color(0xFF24272D)
