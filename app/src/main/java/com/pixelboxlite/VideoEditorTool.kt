@@ -707,7 +707,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                     ) {
                         Box(Modifier.fillMaxSize()) {
-                            VideoClipThumbnail(clip.uri, Modifier.fillMaxSize())
+                            VideoClipThumbnail(clip.uri, clip.sourceStartMs, Modifier.fillMaxSize())
                             Box(Modifier.fillMaxSize().background(Color(0x66000000)))
                             Column(Modifier.fillMaxSize().padding(7.dp), verticalArrangement = Arrangement.SpaceBetween) {
                                 Text(clip.name, color = Color.White, fontSize = 10.sp, maxLines = 1)
@@ -1133,7 +1133,7 @@ private class AnimatedTextCanvasOverlay(
 }
 
 @Composable
-private fun VideoClipThumbnail(uri: Uri, modifier: Modifier = Modifier) {
+private fun VideoClipThumbnail(uri: Uri, frameTimeMs: Long, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, uri) {
         value = withContext(Dispatchers.IO) {
@@ -1141,7 +1141,7 @@ private fun VideoClipThumbnail(uri: Uri, modifier: Modifier = Modifier) {
                 val retriever = MediaMetadataRetriever()
                 try {
                     retriever.setDataSource(context, uri)
-                    val frame = retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    val frame = retriever.getFrameAtTime(frameTimeMs.coerceAtLeast(0L) * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                     frame?.let { source ->
                         val scaled = Bitmap.createScaledBitmap(source, 240, 135, true)
                         if (scaled !== source) source.recycle()
