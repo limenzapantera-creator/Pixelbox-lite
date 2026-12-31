@@ -85,6 +85,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -2483,7 +2484,7 @@ internal fun AesTool() {
             FilterChip(selected = decrypt, onClick = { decrypt = true; result = ""; error = "" }, label = { Text("Descifrar") })
         }
         OutlinedTextField(input, { input = it; result = ""; error = "" }, Modifier.fillMaxWidth(), label = { Text(if (decrypt) "Texto cifrado Base64" else "Texto que quieres cifrar") }, minLines = 4)
-        OutlinedTextField(password, { password = it; result = ""; error = "" }, Modifier.fillMaxWidth(), label = { Text("Contraseña") }, singleLine = true)
+        OutlinedTextField(password, { password = it; result = ""; error = "" }, Modifier.fillMaxWidth(), label = { Text("Contraseña") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
         Button(onClick = {
             try {
                 require(password.length >= 8) { "Usa una contraseña de al menos 8 caracteres." }
