@@ -390,7 +390,7 @@ internal val catalog = listOf(
     Tool("radius", "Generador CSS radius", "Desarrollo", "R", true),
     Tool("linenumber", "Numerador de líneas", "Texto", "123", true),
     Tool("notes", "Bloc de notas", "Productividad", "TXT", true)
-)
+) + extraToolCatalog
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
