@@ -306,9 +306,23 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 val trimLimit = selectedClip?.let { (it.segmentDurationMs * it.trimEnd).toLong() } ?: Long.MAX_VALUE
                 if (selectedClip != null && player.isPlaying) {
                     if (position >= trimLimit) {
-                        player.pause()
-                        position = trimIn
-                        player.seekTo(position)
+                        if (selected < clips.lastIndex) {
+                            val nextIndex = selected + 1
+                            val nextClip = clips[nextIndex]
+                            selected = nextIndex
+                            loadClipAdjustments(nextClip)
+                            player.setVideoEffects(buildPreviewEffects(nextClip))
+                            player.setMediaItem(previewMediaItem(nextClip))
+                            player.prepare()
+                            player.setPlaybackSpeed(nextClip.speed)
+                            position = (nextClip.segmentDurationMs * nextClip.trimStart).toLong()
+                            player.seekTo(position)
+                            player.play()
+                        } else {
+                            player.pause()
+                            position = trimIn
+                            player.seekTo(position)
+                        }
                     } else if (position < trimIn) {
                         position = trimIn
                         player.seekTo(position)
