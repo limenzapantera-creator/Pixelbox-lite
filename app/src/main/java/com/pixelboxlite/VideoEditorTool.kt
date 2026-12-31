@@ -9,6 +9,7 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
+import android.text.style.BackgroundColorSpan
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -123,6 +124,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var textAlpha by remember { mutableFloatStateOf(1f) }
     var textPositionX by remember { mutableFloatStateOf(0f) }
     var textPositionY by remember { mutableFloatStateOf(-0.75f) }
+    var textBackground by remember { mutableStateOf(false) }
     var brightness by remember { mutableFloatStateOf(0f) }
     var contrast by remember { mutableFloatStateOf(1f) }
     var saturation by remember { mutableFloatStateOf(1f) }
@@ -251,6 +253,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             val styledText = SpannableString(overlayText)
                             styledText.setSpan(AbsoluteSizeSpan(textSize.toInt(), true), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                             styledText.setSpan(ForegroundColorSpan(overlayColor), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            if (textBackground) styledText.setSpan(BackgroundColorSpan(android.graphics.Color.argb(190, 0, 0, 0)), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                             overlays.add(TextOverlay.createStaticTextOverlay(styledText, StaticOverlaySettings.Builder().setAlphaScale(textAlpha).setBackgroundFrameAnchor(textPositionX, textPositionY).setOverlayFrameAnchor(0f, 0f).build()))
                         }
                         imageOverlayUri?.let { imageUri ->
@@ -382,6 +385,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("textAlpha", textAlpha.toDouble())
             root.put("textPositionX", textPositionX.toDouble())
             root.put("textPositionY", textPositionY.toDouble())
+            root.put("textBackground", textBackground)
             root.put("musicGain", musicGain.toDouble())
             root.put("originalAudioGain", originalAudioGain.toDouble())
             root.put("musicFadeInMs", musicFadeInMs.toDouble())
@@ -454,6 +458,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     textAlpha = root.optDouble("textAlpha", 1.0).toFloat().coerceIn(0f, 1f)
                     textPositionX = root.optDouble("textPositionX", 0.0).toFloat().coerceIn(-1f, 1f)
                     textPositionY = root.optDouble("textPositionY", -0.75).toFloat().coerceIn(-1f, 1f)
+                    textBackground = root.optBoolean("textBackground", false)
                     musicGain = root.optDouble("musicGain", 0.8).toFloat().coerceIn(0f, 1f)
                     originalAudioGain = root.optDouble("originalAudioGain", 1.0).toFloat().coerceIn(0f, 1f)
                     musicFadeInMs = root.optDouble("musicFadeInMs", 0.0).toFloat().coerceIn(0f, 10000f)
@@ -523,7 +528,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             text = overlayText,
                             color = Color(overlayColor),
                             fontSize = (textSize * 0.45f).sp,
-                            modifier = Modifier.align(Alignment.Center).offset(x = (textPositionX * 35f).dp, y = (-textPositionY * 35f).dp).alpha(textAlpha)
+                            modifier = Modifier.align(Alignment.Center).offset(x = (textPositionX * 35f).dp, y = (-textPositionY * 35f).dp).background(if (textBackground) Color(0xBB000000) else Color.Transparent, RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 2.dp).alpha(textAlpha)
                         )
                     }
                     imageOverlayUri?.let { uri ->
@@ -735,6 +740,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Capas de texto e imagen", color = Color.White, fontSize = 12.sp)
                     OutlinedTextField(value = overlayText, onValueChange = { overlayText = it }, label = { Text("Contenido del texto") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Text("Color del texto", color = Color.LightGray, fontSize = 10.sp)
+                    FilterChip(selected = textBackground, onClick = { textBackground = !textBackground }, label = { Text("Fondo oscuro") })
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                         listOf(android.graphics.Color.WHITE, android.graphics.Color.BLACK, android.graphics.Color.YELLOW, android.graphics.Color.RED, android.graphics.Color.CYAN).forEach { colorValue ->
                             Surface(color = Color(colorValue), shape = RoundedCornerShape(50), modifier = Modifier.size(30.dp).clickable { overlayColor = colorValue }, border = if (overlayColor == colorValue) androidx.compose.foundation.BorderStroke(3.dp, accent) else null) {}
