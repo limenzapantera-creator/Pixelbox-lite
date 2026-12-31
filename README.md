@@ -45,7 +45,7 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 
 ### Archivos, imágenes y multimedia
 - Explorador de carpetas con acceso limitado al directorio seleccionado.
-- Gestor ZIP: compresión de varios archivos y extracción segura en una carpeta elegida.
+- Gestor ZIP, listado de contenido, Base64 de archivos, lector de texto, análisis de metadatos, firmas y tamaños.
 - Lector de códigos QR desde imágenes, conversor Data URI, validador XML y compresor GZIP.
 - Visor PDF sin conexión con navegación por páginas.
 - Herramientas de imagen: metadatos, pixelado, volteo, recorte, eliminación de fondos uniformes, rotación, escala de grises, inversión y redimensionamiento.
