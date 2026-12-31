@@ -1,6 +1,6 @@
 # Pixelbox Lite
 
-Catálogo actual: 67 herramientas nativas, cada una con un icono pixel-art propio.
+Catálogo actual: 75 herramientas nativas, cada una con un icono pixel-art propio.
 
 Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una web empaquetada; el visor HTML es una herramienta aislada para ejecutar proyectos locales. No requiere cuenta.
 
@@ -26,10 +26,13 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 - Codificador/decodificador Base64, hexadecimal y URL.
 - Traductor Morse, cifrado César y binario/UTF-8.
 - Cifrado autenticado AES-GCM con derivación de clave PBKDF2.
+- Decodificador de encabezado y payload JWT (sin verificación de firma).
+- Checksums CRC32 y hashes SHA-256/SHA-512.
 - UUID, números aleatorios, generador de slug, orden y deduplicación de líneas, frecuencia de caracteres y probador de expresiones regulares.
 - Entidades HTML, análisis de URL y minificación JSON.
 - Minificador JSON, comprobador de contraste WCAG, conversor de tamaño de archivo y relación de aspecto.
-- Generador de paletas de color.
+- Generador de paletas, conversores RGB/CMYK y HSL/HEX, y generador CSS box-shadow.
+- Calculadora IPv4/CIDR, conversor CSV a JSON y analizador de URL.
 - Generador de contraseñas con SecureRandom.
 - Editor HTML/CSS/JavaScript con vista previa local y solicitudes de red bloqueadas.
 - Editor/validador SVG con exportación de archivos.
