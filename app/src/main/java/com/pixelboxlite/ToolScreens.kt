@@ -335,6 +335,16 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "removeaccents" -> RemoveAccentsTool()
             "rot13" -> Rot13Tool()
             "textsha" -> TextShaTool()
+            "jsontoCsv" -> JsonToCsvTool()
+            "csvdelimiter" -> CsvDelimiterTool()
+            "markdowntable" -> MarkdownTableTool()
+            "htmlminify" -> HtmlMinifyTool()
+            "cssminify" -> CssMinifyTool()
+            "jsonpointer" -> JsonPointerTool()
+            "jsondiff" -> JsonDiffTool()
+            "csvstats" -> CsvStatsTool()
+            "csvtranspose" -> CsvTransposeTool()
+            "jsonflatten" -> JsonFlattenTool()
             "macformat" -> MacFormatterTool()
             "ipv4binary" -> Ipv4BinaryTool()
             "ipv4hex" -> Ipv4HexTool()
@@ -1648,6 +1658,16 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "jsontoCsv" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "csvdelimiter" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "markdowntable" to listOf("11111", "10101", "11111", "10101", "11111"),
+    "htmlminify" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "cssminify" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "jsonpointer" to listOf("10001", "11011", "00100", "11011", "10001"),
+    "jsondiff" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "csvstats" to listOf("11111", "10001", "10001", "10001", "11111"),
+    "csvtranspose" to listOf("10001", "11011", "10101", "11011", "10001"),
+    "jsonflatten" to listOf("11111", "10001", "11111", "10001", "11111"),
     "colorblend" to listOf("11111", "00000", "00100", "01110", "11111"),
     "complementary" to listOf("10001", "01010", "00100", "01010", "10001"),
     "luminance" to listOf("11111", "00000", "00100", "01111", "11111"),
@@ -7222,7 +7242,7 @@ internal fun CssMinifyTool() {
     var input by remember { mutableStateOf(".card {\n  padding: 12px;\n  color: #333;\n}") }
     val output = remember(input) {
         input.replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "")
-            .replace(Regex("\\s*([{}:;,])\\s*"), "$1")
+            .replace(Regex("\\s*([{}:;,])\\s*"), "\\$1")
             .replace(Regex("\\s+"), " ")
             .trim()
     }
