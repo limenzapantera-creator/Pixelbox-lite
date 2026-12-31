@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.*
@@ -875,7 +876,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                     playing = player.isPlaying
                 }
-            }, enabled = current != null) { Icon(Icons.Filled.PlayArrow, null, tint = Color.White) }
+            }, enabled = current != null) { Icon(if (player.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (player.isPlaying) "Pausar" else "Reproducir", tint = Color.White) }
             Text(if (current == null) "00:00" else formatVideoTime(playheadMs), color = Color.White, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
             Text(if (current == null) "Sin clip" else formatVideoTime(current.segmentDurationMs), color = Color.LightGray, fontSize = 12.sp)
