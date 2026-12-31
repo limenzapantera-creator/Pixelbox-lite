@@ -4102,3 +4102,164 @@ internal fun JsonPathTool() {
         if (!result.startsWith("Error:")) CopyTextButton(result)
     }
 }
+
+
+@Composable
+internal fun CombinatoricsTool() {
+    var nInput by remember { mutableStateOf("10") }
+    var rInput by remember { mutableStateOf("3") }
+    val n = nInput.toIntOrNull()
+    val r = rInput.toIntOrNull()
+    val results = remember(n, r) {
+        if (n == null || r == null || n !in 0..100 || r !in 0..n) null
+        else {
+            fun factorial(value: Int): BigInteger = (2..value).fold(BigInteger.ONE) { acc, x -> acc * BigInteger.valueOf(x.toLong()) }
+            val permutations = factorial(n) / factorial(n - r)
+            val combinations = permutations / factorial(r)
+            permutations to combinations
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(nInput, { nInput = it }, Modifier.fillMaxWidth(), label = { Text("n (0 a 100)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(rInput, { rInput = it }, Modifier.fillMaxWidth(), label = { Text("r (0 a n)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (results == null) Text("Valores no válidos.", color = Color.Gray)
+        else {
+            Text("Permutaciones P(n,r): ${results.first}", color = Ink)
+            Text("Combinaciones C(n,r): ${results.second}", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun ModularPowerTool() {
+    var base by remember { mutableStateOf("7") }
+    var exponent by remember { mutableStateOf("128") }
+    var modulus by remember { mutableStateOf("13") }
+    val result = remember(base, exponent, modulus) {
+        try {
+            val a = BigInteger(base.trim())
+            val e = BigInteger(exponent.trim())
+            val m = BigInteger(modulus.trim())
+            require(e.signum() >= 0 && m.signum() > 0 && e <= BigInteger.valueOf(1_000_000_000L))
+            a.mod(m).modPow(e, m).toString()
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(base, { base = it }, Modifier.fillMaxWidth(), label = { Text("Base") })
+        OutlinedTextField(exponent, { exponent = it }, Modifier.fillMaxWidth(), label = { Text("Exponente no negativo") })
+        OutlinedTextField(modulus, { modulus = it }, Modifier.fillMaxWidth(), label = { Text("Módulo positivo") })
+        Text(result?.let { "Resultado: $it" } ?: "Parámetros no válidos.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun PrimeSieveTool() {
+    var input by remember { mutableStateOf("100") }
+    val n = input.toIntOrNull()
+    val primes = remember(n) {
+        if (n == null || n !in 2..1_000_000) null
+        else {
+            val composite = BooleanArray(n + 1)
+            var p = 2
+            while (p <= n / p) {
+                if (!composite[p]) {
+                    var multiple = p * p
+                    while (multiple <= n) { composite[multiple] = true; multiple += p }
+                }
+                p++
+            }
+            (2..n).filter { !composite[it] }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Límite máximo (2 a 1 000 000)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(primes?.let { "${it.size} primos:\n" + it.take(250).joinToString(", ") } ?: "Límite no válido.", color = Ink, fontSize = 13.sp)
+    }
+}
+
+@Composable
+internal fun RemainderTool() {
+    var first by remember { mutableStateOf("17") }
+    var second by remember { mutableStateOf("5") }
+    val a = first.toLongOrNull()
+    val b = second.toLongOrNull()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Dividendo") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("Divisor") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(if (a != null && b != null && b != 0L) "Cociente: ${a / b}\nResto: ${a % b}" else "Introduce enteros y un divisor distinto de cero.", color = Ink)
+    }
+}
+
+@Composable
+internal fun MatrixInverseTool() {
+    var input by remember { mutableStateOf("1,2,3,4") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Matriz 2×2: a,b,c,d") })
+        if (values.size != 4) Text("Introduce cuatro valores.", color = Color.Gray)
+        else {
+            val (a, b, c, d) = values
+            val determinant = a * d - b * c
+            if (abs(determinant) < 1e-12) Text("La matriz no tiene inversa.", color = Ink)
+            else Text("A⁻¹ =\n${formatNumber(d / determinant)}, ${formatNumber(-b / determinant)}\n${formatNumber(-c / determinant)}, ${formatNumber(a / determinant)}", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun VectorAngleTool() {
+    var input by remember { mutableStateOf("1,0,0; 0,1,0") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Vector A; Vector B (x,y,z)") })
+        if (values.size != 6) Text("Introduce seis valores.", color = Color.Gray)
+        else {
+            val (ax, ay, az, bx, by, bz) = values
+            val dot = ax * bx + ay * by + az * bz
+            val magA = sqrt(ax * ax + ay * ay + az * az)
+            val magB = sqrt(bx * bx + by * by + bz * bz)
+            if (magA == 0.0 || magB == 0.0) Text("Los vectores deben ser distintos de cero.", color = Ink)
+            else {
+                val cosine = (dot / (magA * magB)).coerceIn(-1.0, 1.0)
+                Text("Ángulo: ${formatNumber(Math.toDegrees(acos(cosine)))}°", color = Ink, fontSize = 19.sp)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SectorTool() {
+    var radius by remember { mutableStateOf("5") }
+    var angle by remember { mutableStateOf("90") }
+    val r = radius.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val a = angle.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..360.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(radius, { radius = it }, Modifier.fillMaxWidth(), label = { Text("Radio") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(angle, { angle = it }, Modifier.fillMaxWidth(), label = { Text("Ángulo central (grados)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (r == null || a == null) Text("Valores no válidos.", color = Color.Gray)
+        else {
+            Text("Área del sector: ${formatNumber(PI * r * r * a / 360)}", color = Ink)
+            Text("Longitud del arco: ${formatNumber(2 * PI * r * a / 360)}", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun HeronTool() {
+    var aInput by remember { mutableStateOf("3") }
+    var bInput by remember { mutableStateOf("4") }
+    var cInput by remember { mutableStateOf("5") }
+    val a = aInput.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val b = bInput.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val c = cInput.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(aInput, { aInput = it }, Modifier.fillMaxWidth(), label = { Text("Lado A") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(bInput, { bInput = it }, Modifier.fillMaxWidth(), label = { Text("Lado B") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(cInput, { cInput = it }, Modifier.fillMaxWidth(), label = { Text("Lado C") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (a == null || b == null || c == null || a + b <= c || a + c <= b || b + c <= a) Text("No forman un triángulo válido.", color = Color.Gray)
+        else {
+            val semi = (a + b + c) / 2
+            Text("Área: ${formatNumber(sqrt(semi * (semi - a) * (semi - b) * (semi - c)))}", color = Ink, fontSize = 19.sp)
+        }
+    }
+}
