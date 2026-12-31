@@ -3341,27 +3341,35 @@ internal fun VideoPlayerTool() {
 @Composable
 internal fun QrReaderTool() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var result by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Selecciona una imagen que contenga un código QR.") }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            status = try {
-                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-                var sample = 1
-                while (options.outWidth / sample > 1600 || options.outHeight / sample > 1600) sample *= 2
-                val bitmap = context.contentResolver.openInputStream(uri)?.use {
-                    BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
-                } ?: error("No se pudo leer la imagen.")
-                val pixels = IntArray(bitmap.width * bitmap.height)
-                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-                val source = RGBLuminanceSource(bitmap.width, bitmap.height, pixels)
-                result = MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(source))).text
-                bitmap.recycle()
-                "Código QR leído."
-            } catch (e: Exception) {
+            scope.launch {
                 result = ""
-                "No se pudo detectar un QR: " + (e.message ?: "imagen no compatible")
+                status = "Analizando imagen..."
+                val decoded = withContext(Dispatchers.IO) {
+                    try {
+                        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                        var sample = 1
+                        while (options.outWidth / sample > 1600 || options.outHeight / sample > 1600) sample *= 2
+                        val bitmap = context.contentResolver.openInputStream(uri)?.use {
+                            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+                        } ?: error("No se pudo leer la imagen.")
+                        val pixels = IntArray(bitmap.width * bitmap.height)
+                        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                        val source = RGBLuminanceSource(bitmap.width, bitmap.height, pixels)
+                        val text = MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(source))).text
+                        bitmap.recycle()
+                        Pair(text, "Código QR leído.")
+                    } catch (e: Exception) {
+                        Pair("", "No se pudo detectar un QR: " + (e.message ?: "imagen no compatible"))
+                    }
+                }
+                result = decoded.first
+                status = decoded.second
             }
         }
     }
