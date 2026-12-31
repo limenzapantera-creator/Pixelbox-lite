@@ -12,6 +12,11 @@ class MathEngineTest {
         assertEquals(25.0, ExpressionParser("(2 + 3)^2").parse(), 0.000001)
     }
 
+    @Test fun unaryMinusHasCorrectPrecedence() {
+        assertEquals(-4.0, ExpressionParser("-2^2").parse(), 0.000001)
+        assertEquals(0.25, ExpressionParser("2^-2").parse(), 0.000001)
+    }
+
     @Test fun supportsSquareRootAndPi() {
         assertEquals(2.0, ExpressionParser("sqrt(π^2 - 5.869604401)").parse(), 0.00001)
     }
