@@ -68,7 +68,7 @@ private val catalog = listOf(
     Tool("url", "Codificador URL", "Desarrollo", "%", true),
     Tool("color", "Selector de colores", "Diseño", "RGB", true),
     Tool("qr", "Generador QR", "Utilidades", "QR", false),
-    Tool("notes", "Bloc de notas", "Productividad", "TXT", false)
+    Tool("notes", "Bloc de notas", "Productividad", "TXT", true)
 )
 
 class MainActivity : ComponentActivity() {
@@ -210,6 +210,7 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "hash" -> HashTool()
             "base64" -> Base64Tool()
             "url" -> UrlTool()
+            "notes" -> NotesTool()
             else -> {
                 Text("Este módulo todavía no está implementado.", color = Ink)
                 Spacer(Modifier.height(8.dp))
@@ -642,4 +643,34 @@ private fun CopyTextButton(value: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("Pixelbox Lite", value))
     }) { Text("Copiar resultado") }
+}
+
+
+@Composable
+private fun NotesTool() {
+    val context = LocalContext.current
+    var text by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri == null) {
+            status = "Guardado cancelado."
+        } else {
+            status = try {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(text) }
+                    ?: error("No se pudo crear el archivo.")
+                "Archivo guardado correctamente."
+            } catch (e: Exception) {
+                "Error al guardar: " + (e.message ?: "desconocido")
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(text, { text = it; status = "" }, Modifier.fillMaxWidth().heightIn(min = 220.dp),
+            label = { Text("Tu nota") }, placeholder = { Text("Escribe aquí...") })
+        Button(onClick = { saveLauncher.launch("Nota Pixelbox.txt") }, enabled = text.isNotBlank()) {
+            Text("Guardar como archivo")
+        }
+        if (status.isNotEmpty()) Text(status, color = Color.Gray, fontSize = 12.sp)
+        Text("El archivo se guarda en la ubicación que elijas en Android.", color = Color.Gray, fontSize = 12.sp)
+    }
 }
