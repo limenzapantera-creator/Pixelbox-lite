@@ -173,6 +173,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
+            setVideoEffects(emptyList())
             repeatMode = Player.REPEAT_MODE_OFF
             playWhenReady = false
         }
