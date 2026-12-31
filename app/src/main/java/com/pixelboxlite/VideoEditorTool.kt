@@ -49,7 +49,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
 
-private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long)
+private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f)
 private data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
 
 @Composable
@@ -70,6 +70,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var maskKeyframes by remember { mutableStateOf<List<MaskKeyframe>>(emptyList()) }
     var maskEnabled by remember { mutableStateOf(true) }
     var playheadMs by remember { mutableLongStateOf(0L) }
+    var speed by remember { mutableFloatStateOf(1f) }
+    var overlayText by remember { mutableStateOf("Tu texto") }
+    var textSize by remember { mutableFloatStateOf(28f) }
+    var brightness by remember { mutableFloatStateOf(0f) }
+    var contrast by remember { mutableFloatStateOf(1f) }
+    var saturation by remember { mutableFloatStateOf(1f) }
 
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
@@ -268,11 +274,42 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                     Text("Interpolación entre rombos cuando ambos tienen la misma cantidad de puntos.", color = Color.LightGray, fontSize = 9.sp)
                 }
-                "Audio" -> Text("Añadir música y mezclar pistas: siguiente módulo de edición.", color = Color.LightGray, fontSize = 11.sp)
-                "Texto" -> Text("Títulos, subtítulos y capas de texto: siguiente módulo.", color = Color.LightGray, fontSize = 11.sp)
-                "Filtros" -> Text("Filtros y corrección de color: siguiente módulo.", color = Color.LightGray, fontSize = 11.sp)
-                "Velocidad" -> Text("Curvas y control de velocidad: siguiente módulo.", color = Color.LightGray, fontSize = 11.sp)
-                "Formato" -> Text("La exportación inicial conserva el formato compatible de origen.", color = Color.LightGray, fontSize = 11.sp)
+                "Audio" -> {
+                    Text("Audio original", color = Color.White, fontSize = 12.sp)
+                    Text("El audio del clip se conserva al exportar el recorte. La mezcla con pistas externas aún no está implementada.", color = Color.LightGray, fontSize = 10.sp)
+                }
+                "Texto" -> {
+                    Text("Capa de texto del proyecto", color = Color.White, fontSize = 12.sp)
+                    OutlinedTextField(value = overlayText, onValueChange = { overlayText = it }, label = { Text("Contenido") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Text("Tamaño: ${textSize.toInt()}", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = textSize, onValueChange = { textSize = it }, valueRange = 12f..72f)
+                    Text("Esta capa todavía no se incrusta en el vídeo exportado.", color = Color(0xFFFFD18A), fontSize = 10.sp)
+                }
+                "Filtros" -> {
+                    Text("Ajustes de imagen", color = Color.White, fontSize = 12.sp)
+                    Text("Brillo: ${(brightness * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = brightness, onValueChange = { brightness = it }, valueRange = -1f..1f)
+                    Text("Contraste: ${String.format(Locale.US, "%.1f", contrast)}", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = contrast, onValueChange = { contrast = it }, valueRange = 0f..2f)
+                    Text("Saturación: ${String.format(Locale.US, "%.1f", saturation)}", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..2f)
+                    Text("Ajustes de interfaz; falta aplicarlos al render de exportación.", color = Color(0xFFFFD18A), fontSize = 10.sp)
+                }
+                "Velocidad" -> {
+                    Text("Velocidad de reproducción", color = Color.White, fontSize = 12.sp)
+                    Text("${String.format(Locale.US, "%.2f", speed)}×", color = Color.LightGray, fontSize = 12.sp)
+                    Slider(value = speed, onValueChange = { speed = it; player.setPlaybackSpeed(it) }, valueRange = .25f..3f)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(.25f, .5f, 1f, 1.5f, 2f, 3f).forEach { v ->
+                            FilterChip(selected = speed == v, onClick = { speed = v; player.setPlaybackSpeed(v) }, label = { Text("${v}×") })
+                        }
+                    }
+                    Text("Controla la previsualización; falta aplicar velocidad variable al archivo exportado.", color = Color(0xFFFFD18A), fontSize = 10.sp)
+                }
+                "Formato" -> {
+                    Text("Exportación MP4", color = Color.White, fontSize = 12.sp)
+                    Text("La versión actual exporta el clip seleccionado y aplica los puntos de recorte. Resolución y códec se mantienen en el perfil compatible de Media3.", color = Color.LightGray, fontSize = 10.sp)
+                }
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.ContentCut, null, tint = accent)
                     Text("  Selecciona un clip y ajusta sus puntos de inicio y final.", color = Color.LightGray, fontSize = 11.sp)
