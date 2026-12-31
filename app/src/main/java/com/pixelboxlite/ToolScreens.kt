@@ -5911,3 +5911,156 @@ internal fun FileSignatureTool() {
         if (result.startsWith("Firma:")) CopyTextButton(result)
     }
 }
+
+
+@Composable
+internal fun DotProductTool() {
+    var input by remember { mutableStateOf("1,2,3; 4,5,6") }
+    val v = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Vector A; Vector B (x,y,z)") })
+        if (v.size != 6) Text("Introduce seis componentes.", color = Color.Gray)
+        else Text("A · B = ${formatNumber(v[0]*v[3] + v[1]*v[4] + v[2]*v[5])}", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun CrossProductTool() {
+    var input by remember { mutableStateOf("1,0,0; 0,1,0") }
+    val v = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Vector A; Vector B (x,y,z)") })
+        if (v.size != 6) Text("Introduce seis componentes.", color = Color.Gray)
+        else {
+            val (a,b,c,d,e,f) = v
+            Text("A × B = (${formatNumber(b*f-c*e)}, ${formatNumber(c*d-a*f)}, ${formatNumber(a*e-b*d)})", color = Ink, fontSize = 17.sp)
+        }
+    }
+}
+
+@Composable
+internal fun VectorNormalizeTool() {
+    var input by remember { mutableStateOf("3,4,0") }
+    val v = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Vector (x,y,z)") })
+        if (v.size != 3) Text("Introduce tres componentes.", color = Color.Gray)
+        else {
+            val magnitude = sqrt(v.sumOf { it * it })
+            if (magnitude == 0.0) Text("El vector cero no se puede normalizar.", color = Ink)
+            else Text("Vector unitario: (${v.joinToString(", ") { formatNumber(it / magnitude) }})", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun VectorProjectionTool() {
+    var input by remember { mutableStateOf("3,4,0; 1,0,0") }
+    val v = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Vector A; Vector B (x,y,z)") })
+        if (v.size != 6) Text("Introduce seis componentes.", color = Color.Gray)
+        else {
+            val (a,b,c,d,e,f) = v
+            val denominator = d*d + e*e + f*f
+            if (denominator == 0.0) Text("El vector B no puede ser cero.", color = Ink)
+            else {
+                val factor = (a*d+b*e+c*f)/denominator
+                Text("Proyección de A sobre B: (${formatNumber(factor*d)}, ${formatNumber(factor*e)}, ${formatNumber(factor*f)})", color = Ink)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun TriangleAnglesTool() {
+    var input by remember { mutableStateOf("5,6,7") }
+    val sides = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() && n > 0 } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Lados a,b,c") })
+        if (sides.size != 3 || sides[0]+sides[1] <= sides[2] || sides[0]+sides[2] <= sides[1] || sides[1]+sides[2] <= sides[0]) Text("Lados no válidos.", color = Color.Gray)
+        else {
+            val (a,b,c) = sides
+            fun angle(opposite: Double, side1: Double, side2: Double) =
+                Math.toDegrees(acos(((side1*side1+side2*side2-opposite*opposite)/(2*side1*side2)).coerceIn(-1.0,1.0)))
+            Text("Ángulo A: ${formatNumber(angle(a,b,c))}°\nÁngulo B: ${formatNumber(angle(b,a,c))}°\nÁngulo C: ${formatNumber(angle(c,a,b))}°", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun CosineLawTool() {
+    var b by remember { mutableStateOf("5") }
+    var c by remember { mutableStateOf("7") }
+    var angle by remember { mutableStateOf("60") }
+    val x = b.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val y = c.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val a = angle.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..180.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(b, { b = it }, Modifier.fillMaxWidth(), label = { Text("Lado b") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(c, { c = it }, Modifier.fillMaxWidth(), label = { Text("Lado c") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(angle, { angle = it }, Modifier.fillMaxWidth(), label = { Text("Ángulo incluido A (°)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (x != null && y != null && a != null) "Lado a: ${formatNumber(sqrt(x*x+y*y-2*x*y*cos(Math.toRadians(a))))}" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun SineLawTool() {
+    var side by remember { mutableStateOf("10") }
+    var angleA by remember { mutableStateOf("30") }
+    var angleB by remember { mutableStateOf("45") }
+    val a = side.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val aa = angleA.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..180.0 }
+    val ab = angleB.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..180.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(side, { side = it }, Modifier.fillMaxWidth(), label = { Text("Lado a") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(angleA, { angleA = it }, Modifier.fillMaxWidth(), label = { Text("Ángulo A (°)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(angleB, { angleB = it }, Modifier.fillMaxWidth(), label = { Text("Ángulo B (°)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (a == null || aa == null || ab == null || aa + ab >= 180) Text("Ángulos o lado no válidos.", color = Color.Gray)
+        else Text("Lado b: ${formatNumber(a * sin(Math.toRadians(ab)) / sin(Math.toRadians(aa)))}", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun CircleTool() {
+    var radius by remember { mutableStateOf("5") }
+    val r = radius.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(radius, { radius = it }, Modifier.fillMaxWidth(), label = { Text("Radio") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (r == null) Text("Radio no válido.", color = Color.Gray)
+        else {
+            Text("Diámetro: ${formatNumber(2*r)}", color = Ink)
+            Text("Circunferencia: ${formatNumber(2*PI*r)}", color = Ink)
+            Text("Área: ${formatNumber(PI*r*r)}", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun RectangleDiagonalTool() {
+    var width by remember { mutableStateOf("3") }
+    var height by remember { mutableStateOf("4") }
+    val w = width.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val h = height.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(width, { width = it }, Modifier.fillMaxWidth(), label = { Text("Ancho") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(height, { height = it }, Modifier.fillMaxWidth(), label = { Text("Alto") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (w != null && h != null) "Diagonal: ${formatNumber(sqrt(w*w+h*h))}" else "Valores no válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun DistancePointLineTool() {
+    var input by remember { mutableStateOf("2,3; 1,-1,0") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Punto (x,y); recta ax+by+c=0") })
+        if (values.size != 5) Text("Introduce x,y,a,b,c.", color = Color.Gray)
+        else {
+            val (x,y,a,b,c) = values
+            val denominator = sqrt(a*a+b*b)
+            if (denominator == 0.0) Text("Los coeficientes a y b no pueden ser ambos cero.", color = Ink)
+            else Text("Distancia: ${formatNumber(abs(a*x+b*y+c)/denominator)}", color = Ink, fontSize = 19.sp)
+        }
+    }
+}
