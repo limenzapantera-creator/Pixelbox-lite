@@ -192,8 +192,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         trimStart = clip.trimStart; trimEnd = clip.trimEnd
         clipAudioFadeInMs = clip.audioFadeInMs; clipAudioFadeOutMs = clip.audioFadeOutMs
     }
+    fun captureEditorSnapshot() = EditorSnapshot(
+        clips.toList(), audioTracks.toList(), maskPoints.toList(), maskKeyframes.toList(), overlayKeyframes.toList(),
+        maskEnabled, maskShape, maskOpacity, overlayText, overlayColor, textSize, textAlpha,
+        textPositionX, textPositionY, textBold, textItalic, textBackground, textAlignment, textFontFamily, textRotation,
+        imageOverlayUri, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, imageOverlayRotation,
+        outputRatio, outputHeight, musicGain, musicFadeInMs, musicFadeOutMs, originalAudioGain
+    )
     fun checkpointTimeline() {
-        undoHistory = (undoHistory + EditorSnapshot(clips.toList(), audioTracks.toList(), maskPoints.toList(), maskKeyframes.toList(), overlayKeyframes.toList(), maskEnabled, maskShape, maskOpacity)).takeLast(40)
+        undoHistory = (undoHistory + captureEditorSnapshot()).takeLast(40)
         redoHistory = emptyList()
     }
     fun startVoiceRecording() {
@@ -657,7 +664,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
     fun undoTimeline() {
         if (undoHistory.isNotEmpty()) {
-            redoHistory = redoHistory + EditorSnapshot(clips.toList(), audioTracks.toList(), maskPoints.toList(), maskKeyframes.toList(), overlayKeyframes.toList(), maskEnabled, maskShape, maskOpacity)
+            redoHistory = redoHistory + captureEditorSnapshot()
             val previous = undoHistory.last()
             undoHistory = undoHistory.dropLast(1)
             restoreTimeline(previous)
@@ -666,7 +673,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
     fun redoTimeline() {
         if (redoHistory.isNotEmpty()) {
-            undoHistory = (undoHistory + EditorSnapshot(clips.toList(), audioTracks.toList(), maskPoints.toList(), maskKeyframes.toList(), overlayKeyframes.toList(), maskEnabled, maskShape, maskOpacity)).takeLast(40)
+            undoHistory = (undoHistory + captureEditorSnapshot()).takeLast(40)
             val next = redoHistory.last()
             redoHistory = redoHistory.dropLast(1)
             restoreTimeline(next)
