@@ -182,8 +182,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     fun startVoiceRecording() {
         if (isVoiceRecording) return
         val file = File(context.filesDir, "voice_${System.currentTimeMillis()}.m4a")
+        var pendingRecorder: MediaRecorder? = null
         runCatching {
             val recorder = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
+            pendingRecorder = recorder
             recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
             recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
@@ -193,10 +195,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             recorder.prepare()
             recorder.start()
             voiceRecorder = recorder
+            pendingRecorder = null
             voiceRecordingFile = file
             isVoiceRecording = true
             status = "Grabando voz. Pulsa Detener para terminar."
-        }.onFailure { status = "No se pudo iniciar la grabación: ${it.message}" }
+        }.onFailure {
+            runCatching { pendingRecorder?.release() }
+            runCatching { file.delete() }
+            status = "No se pudo iniciar la grabación: ${it.message}"
+        }
     }
     fun stopVoiceRecording() {
         val recorder = voiceRecorder ?: return
