@@ -106,6 +106,7 @@ internal val catalog = listOf(
     Tool("base", "Conversor de bases", "Matemáticas", "010", true),
     Tool("calc", "Calculadora científica", "Special", "∑", true),
     Tool("audioeditor", "Editor de audio", "Special", "AU+", true),
+    Tool("videoeditor", "Editor de vídeo", "Special", "VID+", true),
     Tool("translator", "Traductor", "Special", "TR", true),
     Tool("percent", "Calculadora de porcentajes", "Matemáticas", "%", true),
     Tool("ratio", "Simplificador de razones", "Matemáticas", "a:b", true),
@@ -444,6 +445,7 @@ private fun PixelboxApp() {
             if (opened != null) {
                 when (opened!!.id) {
                     "audioeditor" -> AudioEditorScreen(onBack = { opened = null })
+                    "videoeditor" -> VideoEditorScreen(onBack = { opened = null })
                     "translator" -> TranslatorScreen(onBack = { opened = null })
                     else -> ToolPage(tool = opened!!, onBack = { opened = null })
                 }
