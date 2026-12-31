@@ -855,6 +855,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     for (i in 0 until savedClips.length()) {
                         val item = savedClips.getJSONObject(i)
                         val uri = Uri.parse(item.getString("uri"))
+                        require(uri.scheme == "content" || uri.scheme == "file") { "La copia contiene una dirección multimedia no local" }
                         val duration = item.optLong("durationMs", 1L).coerceAtLeast(1L)
                         val sourceStart = item.optLong("sourceStartMs", 0L).coerceIn(0L, duration - 1L)
                         val sourceEnd = item.optLong("sourceEndMs", duration).coerceIn(sourceStart + 1L, duration)
@@ -878,11 +879,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     val savedAudio = root.optJSONArray("audioTracks") ?: JSONArray()
                     for (i in 0 until savedAudio.length()) {
                         val item = savedAudio.getJSONObject(i)
+                        val audioUri = Uri.parse(item.getString("uri"))
+                        require(audioUri.scheme == "content" || audioUri.scheme == "file") { "La copia contiene una dirección de audio no local" }
                         val duration = item.optLong("durationMs", 1L).coerceAtLeast(1L)
                         val trimStart = item.optLong("trimStartMs", 0L).coerceIn(0L, duration - 1L)
                         val trimEnd = item.optLong("trimEndMs", duration).coerceIn(trimStart + 1L, duration)
                         audioTracks.add(AudioTrackClip(
-                            Uri.parse(item.getString("uri")), item.optString("name", "Audio"), duration,
+                            audioUri, item.optString("name", "Audio"), duration,
                             item.optDouble("gain", 0.8).toFloat().coerceIn(0f, 1f), item.optBoolean("muted", false),
                             trimStart, trimEnd, item.optDouble("fadeInMs", 0.0).toFloat().coerceIn(0f, 10000f),
                             item.optDouble("fadeOutMs", 0.0).toFloat().coerceIn(0f, 10000f), item.optLong("timelineStartMs", 0L).coerceIn(0L, 3600000L)
@@ -890,7 +893,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                     projectName = root.optString("projectName", "Mi proyecto")
                     overlayText = root.optString("overlayText", "Tu texto")
-                    imageOverlayUri = root.optString("imageOverlayUri", "").takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+                    imageOverlayUri = root.optString("imageOverlayUri", "").takeIf { it.isNotBlank() }?.let { value -> Uri.parse(value).takeIf { it.scheme == "content" || it.scheme == "file" } }
                     imageOverlayScale = root.optDouble("imageOverlayScale", 0.35).toFloat().coerceIn(0.1f, 1f)
                     imageOverlayAlpha = root.optDouble("imageOverlayAlpha", 1.0).toFloat().coerceIn(0f, 1f)
                     imageOverlayX = root.optDouble("imageOverlayX", 0.75).toFloat().coerceIn(-1f, 1f)
@@ -930,7 +933,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     maskShape = root.optString("maskShape", "Libre").takeIf { it == "Libre" || it == "Rectángulo" || it == "Elipse" } ?: "Libre"
                     maskOpacity = root.optDouble("maskOpacity", 0.25).toFloat().coerceIn(0f, 1f)
                     val savedPoints = root.optJSONArray("maskPoints") ?: JSONArray()
-                    for (j in 0 until savedPoints.length()) { val p = savedPoints.getJSONArray(j); maskPoints = maskPoints + Offset(p.optDouble(0).toFloat(), p.optDouble(1).toFloat()) }
+                    for (j in 0 until savedPoints.length()) { val p = savedPoints.getJSONArray(j); maskPoints = maskPoints + Offset(p.optDouble(0).toFloat().coerceIn(0f, 1f), p.optDouble(1).toFloat().coerceIn(0f, 1f)) }
                     val savedKeys = root.optJSONArray("maskKeyframes") ?: JSONArray()
                     val savedOverlayKeys = root.optJSONArray("overlayKeyframes") ?: JSONArray()
                     for (i in 0 until savedOverlayKeys.length()) {
