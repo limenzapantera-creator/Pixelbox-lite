@@ -584,9 +584,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             imageOverlayY = mix(before.imageY, after.imageY)
             imageOverlayScale = mix(before.imageScale, after.imageScale)
             imageOverlayAlpha = mix(before.imageAlpha, after.imageAlpha)
+            textRotation = mix(before.textRotation, after.textRotation)
+            imageOverlayRotation = mix(before.imageRotation, after.imageRotation)
         } else if (before != null) {
             textPositionX = before.textX; textPositionY = before.textY; textSize = before.textSize; textAlpha = before.textAlpha
             imageOverlayX = before.imageX; imageOverlayY = before.imageY; imageOverlayScale = before.imageScale; imageOverlayAlpha = before.imageAlpha
+            textRotation = before.textRotation; imageOverlayRotation = before.imageRotation
         }
     }
 
