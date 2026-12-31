@@ -116,7 +116,6 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var maskPoints by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var maskKeyframes by remember { mutableStateOf<List<MaskKeyframe>>(emptyList()) }
     var overlayKeyframes by remember { mutableStateOf<List<OverlayKeyframe>>(emptyList()) }
-    var overlayKeyframes by remember { mutableStateOf<List<OverlayKeyframe>>(emptyList()) }
     var maskEnabled by remember { mutableStateOf(true) }
     var playheadMs by remember { mutableLongStateOf(0L) }
     var speed by remember { mutableFloatStateOf(1f) }
