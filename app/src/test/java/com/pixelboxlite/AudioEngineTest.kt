@@ -42,6 +42,13 @@ class AudioEngineTest {
         assertArrayEquals(shortArrayOf(100, 200, 2_000, 4_000), joined.samples)
     }
 
+    @Test fun normalizesQuietAudioWithoutApplyingTheGainSliderLimit() {
+        val quiet = PcmAudio(8_000, 1, shortArrayOf(10, -20, 5))
+        val normalized = AudioEngine.normalize(quiet)
+        assertEquals(Short.MIN_VALUE.toInt() + 1, normalized.samples[1].toInt())
+        assertEquals(0.98, normalized.samples.maxOf { kotlin.math.abs(it.toInt()) } / 32767.0, 0.001)
+    }
+
     @Test fun echoAddsAQuietDelayedCopy() {
         val echoed = AudioEngine.echo(PcmAudio(8_000, 1, shortArrayOf(10_000, 0, 0)), 0.000125, 0.5)
         assertArrayEquals(shortArrayOf(10_000, 5_000, 2_500), echoed.samples)
