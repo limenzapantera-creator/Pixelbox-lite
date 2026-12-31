@@ -137,6 +137,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var maskShape by remember { mutableStateOf("Libre") }
     var maskOpacity by remember { mutableFloatStateOf(0.25f) }
     var playheadMs by remember { mutableLongStateOf(0L) }
+    var projectPlayheadMs by remember { mutableLongStateOf(0L) }
+    var isProjectScrubbing by remember { mutableStateOf(false) }
     var speed by remember { mutableFloatStateOf(1f) }
     var musicGain by remember { mutableFloatStateOf(0.8f) }
     var originalAudioGain by remember { mutableFloatStateOf(1f) }
@@ -303,6 +305,33 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
     DisposableEffect(Unit) {
         onDispose { audioPreviewPlayers.forEach { runCatching { it.release() } }; audioPreviewPlayers.clear() }
+    }
+    fun seekProjectTimeline(targetMs: Long) {
+        if (clips.isEmpty()) return
+        val totalDuration = clips.sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }
+        val target = targetMs.coerceIn(0L, (totalDuration - 1L).coerceAtLeast(0L))
+        var elapsed = 0L
+        for (index in clips.indices) {
+            val clip = clips[index]
+            val outputDuration = (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong().coerceAtLeast(1L)
+            if (target < elapsed + outputDuration || index == clips.lastIndex) {
+                selected = index
+                speed = clip.speed
+                loadClipAdjustments(clip)
+                player.setVideoEffects(buildPreviewEffects(clip))
+                player.setMediaItem(previewMediaItem(clip))
+                player.prepare()
+                player.setPlaybackSpeed(clip.speed)
+                val trimIn = (clip.segmentDurationMs * clip.trimStart).toLong()
+                val trimOut = (clip.segmentDurationMs * clip.trimEnd).toLong()
+                val localOutputMs = (target - elapsed).coerceIn(0L, outputDuration)
+                playheadMs = (trimIn + (localOutputMs * clip.speed).toLong()).coerceIn(trimIn, trimOut)
+                player.seekTo(playheadMs)
+                projectPlayheadMs = target
+                return
+            }
+            elapsed += outputDuration
+        }
     }
     LaunchedEffect(player) {
         while (true) {
