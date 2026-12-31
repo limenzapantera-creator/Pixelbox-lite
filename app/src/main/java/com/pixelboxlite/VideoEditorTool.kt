@@ -89,7 +89,7 @@ import java.util.Locale
 private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs, val audioGain: Float = 1f, val audioMuted: Boolean = false, val brightness: Float = 0f, val contrast: Float = 1f, val saturation: Float = 1f, val rotation: Int = 0, val cropH: Float = 0f, val cropV: Float = 0f, val zoom: Float = 1f, val fadeInMs: Float = 0f, val fadeOutMs: Float = 0f, val trimStart: Float = 0f, val trimEnd: Float = 1f, val audioFadeInMs: Float = 0f, val audioFadeOutMs: Float = 0f) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
 private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long, val gain: Float = 0.8f, val muted: Boolean = false, val trimStartMs: Long = 0L, val trimEndMs: Long = durationMs, val fadeInMs: Float = 0f, val fadeOutMs: Float = 0f, val timelineStartMs: Long = 0L)
 private data class EditorSnapshot(
-    val clips: List<VideoClip>, val audioTracks: List<AudioTrackClip>,
+    val clips: List<VideoClip>, val audioTracks: List<AudioTrackClip>, val projectPlayheadMs: Long,
     val maskPoints: List<Offset>, val maskKeyframes: List<MaskKeyframe>, val overlayKeyframes: List<OverlayKeyframe>,
     val maskEnabled: Boolean, val maskShape: String, val maskOpacity: Float,
     val overlayText: String, val overlayColor: Int, val textSize: Float, val textAlpha: Float,
@@ -193,7 +193,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         clipAudioFadeInMs = clip.audioFadeInMs; clipAudioFadeOutMs = clip.audioFadeOutMs
     }
     fun captureEditorSnapshot() = EditorSnapshot(
-        clips.toList(), audioTracks.toList(), maskPoints.toList(), maskKeyframes.toList(), overlayKeyframes.toList(),
+        clips.toList(), audioTracks.toList(), projectPlayheadMs, maskPoints.toList(), maskKeyframes.toList(), overlayKeyframes.toList(),
         maskEnabled, maskShape, maskOpacity, overlayText, overlayColor, textSize, textAlpha,
         textPositionX, textPositionY, textBold, textItalic, textBackground, textAlignment, textFontFamily, textRotation,
         imageOverlayUri, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, imageOverlayRotation,
@@ -672,19 +672,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         musicFadeInMs = snapshot.musicFadeInMs
         musicFadeOutMs = snapshot.musicFadeOutMs
         originalAudioGain = snapshot.originalAudioGain
-        selected = selected.coerceIn(0, (clips.size - 1).coerceAtLeast(0))
-        val restored = clips.getOrNull(selected)
-        if (restored != null) {
-            loadClipAdjustments(restored)
-            player.setVideoEffects(buildPreviewEffects(restored))
-            player.setMediaItem(previewMediaItem(restored))
-            player.prepare()
-            speed = restored.speed
-            player.setPlaybackSpeed(restored.speed)
-            playheadMs = (restored.segmentDurationMs * restored.trimStart).toLong()
-            player.seekTo(playheadMs)
-            projectPlayheadMs = clips.take(selected).sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }
-        } else { player.stop(); playheadMs = 0L; projectPlayheadMs = 0L }
+        if (clips.isNotEmpty()) seekProjectTimeline(snapshot.projectPlayheadMs)
+        else { player.stop(); playheadMs = 0L; projectPlayheadMs = 0L }
     }
     fun undoTimeline() {
         if (undoHistory.isNotEmpty()) {
