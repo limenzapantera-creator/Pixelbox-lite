@@ -1584,7 +1584,7 @@ private val pixelPatterns = mapOf(
     "reverselines" to listOf("10001", "01010", "00100", "01010", "10001"),
     "removeblank" to listOf("11111", "00000", "00001", "11010", "11111"),
     "trimlines" to listOf("11111", "10000", "10000", "10000", "11111"),
-    "wordfreq" to listOf("10001", "11011", "10101", "11011", "10001"),
+    "wordfreq" to listOf("11111", "00100", "01110", "00100", "11111"),
     "uniquewords" to listOf("11111", "10101", "10001", "10101", "11111"),
     "caseconvert" to listOf("11111", "10001", "11111", "10001", "10001"),
     "snakecase" to listOf("10001", "10001", "01010", "00100", "00100"),
