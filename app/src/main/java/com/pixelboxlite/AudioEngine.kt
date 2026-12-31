@@ -49,6 +49,57 @@ internal object AudioEngine {
         return PcmAudio(first.sampleRate, first.channels, joined)
     }
 
+    fun mix(first: PcmAudio, second: PcmAudio, secondGain: Double = 1.0): PcmAudio {
+        require(secondGain.isFinite() && secondGain in 0.0..3.0)
+        val normalized = convertFormat(second, first.sampleRate, first.channels)
+        val frames = max(first.frameCount, normalized.frameCount)
+        require(frames.toLong() * first.channels * 2L <= 24L * 1024L * 1024L) {
+            "La mezcla supera el límite de memoria del editor."
+        }
+        val output = ShortArray(frames * first.channels)
+        for (index in output.indices) {
+            val a = if (index < first.samples.size) first.samples[index].toDouble() else 0.0
+            val b = if (index < normalized.samples.size) normalized.samples[index] * secondGain else 0.0
+            output[index] = (a + b).roundToInt().coerceIn(-32768, 32767).toShort()
+        }
+        return PcmAudio(first.sampleRate, first.channels, output)
+    }
+
+    fun lowPass(audio: PcmAudio, cutoffHz: Double): PcmAudio {
+        require(cutoffHz.isFinite() && cutoffHz in 20.0..(audio.sampleRate / 2.0))
+        val alpha = 1.0 - kotlin.math.exp(-2.0 * Math.PI * cutoffHz / audio.sampleRate)
+        val previous = DoubleArray(audio.channels)
+        val output = ShortArray(audio.samples.size)
+        for (frame in 0 until audio.frameCount) {
+            for (channel in 0 until audio.channels) {
+                val index = frame * audio.channels + channel
+                previous[channel] += alpha * (audio.samples[index] - previous[channel])
+                output[index] = previous[channel].roundToInt()
+                    .coerceIn(-32768, 32767).toShort()
+            }
+        }
+        return audio.copy(samples = output)
+    }
+
+    fun highPass(audio: PcmAudio, cutoffHz: Double): PcmAudio {
+        require(cutoffHz.isFinite() && cutoffHz in 20.0..(audio.sampleRate / 2.0))
+        val alpha = kotlin.math.exp(-2.0 * Math.PI * cutoffHz / audio.sampleRate)
+        val previousInput = DoubleArray(audio.channels)
+        val previousOutput = DoubleArray(audio.channels)
+        val output = ShortArray(audio.samples.size)
+        for (frame in 0 until audio.frameCount) {
+            for (channel in 0 until audio.channels) {
+                val index = frame * audio.channels + channel
+                val input = audio.samples[index].toDouble()
+                val filtered = alpha * (previousOutput[channel] + input - previousInput[channel])
+                previousInput[channel] = input
+                previousOutput[channel] = filtered
+                output[index] = filtered.roundToInt().coerceIn(-32768, 32767).toShort()
+            }
+        }
+        return audio.copy(samples = output)
+    }
+
     fun gain(audio: PcmAudio, multiplier: Double): PcmAudio {
         require(multiplier.isFinite() && multiplier in 0.0..8.0)
         return audio.copy(samples = ShortArray(audio.samples.size) { i ->
