@@ -1402,7 +1402,7 @@ internal fun SettingsPage(
         Text("No se solicita ubicación, contactos, cámara ni acceso general al almacenamiento.", color = Color.Gray, fontSize = 12.sp)
         Divider()
         Text("Carpeta de datos de usuario", color = Ink, fontWeight = FontWeight.SemiBold)
-        Text(if (dataFolder == null) "Todavía no hay una carpeta configurada." else "Carpeta de datos configurada. Las notas se guardan allí; otras exportaciones usan el selector de Android.", color = Color.Gray, fontSize = 12.sp)
+        Text(if (dataFolder == null) "Todavía no hay una carpeta configurada." else "Carpeta de datos configurada. Las notas y algunas exportaciones de imagen se guardan allí; el resto usa el selector de Android.", color = Color.Gray, fontSize = 12.sp)
         OutlinedButton(onClick = onPickDataFolder) { Text(if (dataFolder == null) "Elegir carpeta" else "Cambiar carpeta") }
         Divider()
         OutlinedButton(onClick = { confirmClear = true }) { Text("Borrar configuración y favoritos") }
