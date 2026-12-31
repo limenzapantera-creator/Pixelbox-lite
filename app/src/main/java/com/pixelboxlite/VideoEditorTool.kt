@@ -953,10 +953,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 "Formato" -> {
                     Text("Formato y resolución de salida", color = Color.White, fontSize = 12.sp)
                     Text("Resolución: " + outputHeight + "p", color = Color.LightGray, fontSize = 10.sp)
-                    Text("Fundido de vídeo al inicio: " + videoFadeInMs.toInt() + " ms", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = videoFadeInMs, onValueChange = { videoFadeInMs = it }, valueRange = 0f..5000f)
-                    Text("Fundido de vídeo al final: " + videoFadeOutMs.toInt() + " ms", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = videoFadeOutMs, onValueChange = { videoFadeOutMs = it }, valueRange = 0f..5000f)
+                    Text("Fundido de entrada del clip: " + videoFadeInMs.toInt() + " ms", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = videoFadeInMs, onValueChange = { value -> videoFadeInMs = value; updateSelectedClip { clip -> clip.copy(fadeInMs = value) } }, valueRange = 0f..5000f)
+                    Text("Fundido de salida del clip: " + videoFadeOutMs.toInt() + " ms", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = videoFadeOutMs, onValueChange = { value -> videoFadeOutMs = value; updateSelectedClip { clip -> clip.copy(fadeOutMs = value) } }, valueRange = 0f..5000f)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf(480, 720, 1080).forEach { value ->
                             FilterChip(selected = outputHeight == value, onClick = { outputHeight = value }, label = { Text(value.toString() + "p") })
