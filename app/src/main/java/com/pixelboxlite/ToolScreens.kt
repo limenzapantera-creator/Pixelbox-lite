@@ -1,0 +1,2118 @@
+package com.pixelboxlite
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas as AndroidCanvas
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.media.MediaPlayer
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.graphics.Color as AndroidColor
+import android.graphics.pdf.PdfRenderer
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.os.Bundle
+import android.os.Build
+import android.os.SystemClock
+import android.util.Base64
+import android.util.Xml
+import java.net.URLDecoder
+import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.UUID
+import java.text.Normalizer
+import java.io.StringReader
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.documentfile.provider.DocumentFile
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+import java.util.Locale
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.TimeZone
+import java.math.BigInteger
+import kotlin.math.*
+
+
+@Composable
+internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState())) {
+        TextButton(onClick = onBack) { Text("← Categorías") }
+        Text(tool.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+        Text(tool.category, color = Color.Gray, fontSize = 13.sp)
+        Spacer(Modifier.height(20.dp))
+        when (tool.id) {
+            "timer" -> StopwatchTool()
+            "units" -> UnitConverterTool()
+            "text" -> TextAnalyzerTool()
+            "textcase" -> TextCaseTool()
+            "reverse" -> ReverseTextTool()
+            "wordfreq" -> WordFrequencyTool()
+            "base" -> BaseConverterTool()
+            "calc" -> ScientificCalculatorTool()
+            "percent" -> PercentageTool()
+            "ratio" -> RatioTool()
+            "roman" -> RomanNumeralTool()
+            "prime" -> PrimeFactorTool()
+            "fraction" -> FractionTool()
+            "equation" -> EquationTool()
+            "geometry" -> GeometryTool()
+            "ohm" -> OhmTool()
+            "density" -> DensityTool()
+            "motion" -> MotionTool()
+            "energy" -> EnergyTool()
+            "pressure" -> PressureTool()
+            "countdown" -> CountdownTool()
+            "datediff" -> DateDifferenceTool()
+            "timestamp" -> TimestampTool()
+            "transfer" -> TransferTimeTool()
+            "uuid" -> UuidTool()
+            "random" -> RandomNumberTool()
+            "slug" -> SlugTool()
+            "textsort" -> TextSortTool()
+            "regex" -> RegexTool()
+            "contrast" -> ContrastTool()
+            "jsonminify" -> JsonMinifyTool()
+            "password" -> PasswordTool()
+            "stats" -> StatisticsTool()
+            "vector" -> VectorTool()
+            "matrix" -> MatrixTool()
+            "factorial" -> FactorialTool()
+            "fibonacci" -> FibonacciTool()
+            "derivative" -> DerivativeTool()
+            "integral" -> IntegralTool()
+            "json" -> JsonFormatterTool()
+            "color" -> ColorTool()
+            "hash" -> HashTool()
+            "base64" -> Base64Tool()
+            "url" -> UrlTool()
+            "notes" -> NotesTool()
+            "pdf" -> PdfViewerTool()
+            "files" -> FileExplorerTool()
+            "qr" -> QrGeneratorTool()
+            "network" -> NetworkDiagnosticTool()
+            "html" -> HtmlExecutorTool()
+            "image" -> ImageEditorTool()
+            "layers" -> LayerDrawingTool()
+            "svg" -> SvgTool()
+            "audio" -> AudioPlayerTool()
+            else -> {
+                Text("Este módulo todavía no está implementado.", color = Ink)
+                Spacer(Modifier.height(8.dp))
+                Text("No se muestra como funcional hasta que sus operaciones estén listas.", color = Color.Gray, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun StopwatchTool() {
+    var running by remember { mutableStateOf(false) }
+    var accumulated by remember { mutableLongStateOf(0L) }
+    var startedAt by remember { mutableLongStateOf(0L) }
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(running) {
+        while (running) {
+            now = SystemClock.elapsedRealtime()
+            delay(30)
+        }
+    }
+    val elapsed = accumulated + if (running) now - startedAt else 0L
+    val hundredths = (elapsed / 10) % 100
+    val seconds = (elapsed / 1000) % 60
+    val minutes = (elapsed / 60000) % 60
+    val hours = elapsed / 3600000
+    Spacer(Modifier.height(28.dp))
+    Text(String.format(Locale.US, "%02d:%02d:%02d.%02d", hours, minutes, seconds, hundredths),
+        fontSize = 32.sp, fontWeight = FontWeight.Medium, color = Ink)
+    Spacer(Modifier.height(24.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = {
+            if (running) { accumulated += SystemClock.elapsedRealtime() - startedAt; running = false }
+            else { startedAt = SystemClock.elapsedRealtime(); running = true }
+        }) { Text(if (running) "Pausar" else "Iniciar") }
+        OutlinedButton(onClick = { running = false; accumulated = 0L; now = SystemClock.elapsedRealtime() }) { Text("Reiniciar") }
+    }
+}
+
+@Composable
+internal fun UnitConverterTool() {
+    val groups = listOf("Longitud", "Área", "Masa", "Temperatura", "Volumen", "Velocidad", "Tiempo")
+    var group by remember { mutableStateOf(groups[0]) }
+    var amount by remember { mutableStateOf("1") }
+    var from by remember { mutableStateOf("Metro") }
+    var to by remember { mutableStateOf("Kilómetro") }
+    val units = when (group) {
+        "Longitud" -> listOf("Metro", "Kilómetro", "Centímetro", "Milímetro", "Milla", "Pie", "Pulgada")
+        "Área" -> listOf("Metro cuadrado", "Kilómetro cuadrado", "Hectárea", "Centímetro cuadrado")
+        "Masa" -> listOf("Kilogramo", "Gramo", "Miligramo", "Libra", "Onza")
+        "Temperatura" -> listOf("Celsius", "Fahrenheit", "Kelvin")
+        "Velocidad" -> listOf("Metro/segundo", "Kilómetro/hora", "Milla/hora", "Nudo")
+        "Tiempo" -> listOf("Segundo", "Minuto", "Hora", "Día")
+        else -> listOf("Litro", "Mililitro", "Metro cúbico", "Galón US")
+    }
+    LaunchedEffect(group) { from = units.first(); to = units.getOrElse(1) { units.first() } }
+    val parsed = amount.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+    val result = parsed?.let { convertUnits(it, group, from, to) }
+    Spacer(Modifier.height(10.dp))
+    Text("Tipo de conversión", color = Ink, fontWeight = FontWeight.SemiBold)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        groups.forEach { name ->
+            FilterChip(selected = group == name, onClick = { group = name }, label = { Text(name, fontSize = 11.sp) })
+        }
+    }
+    OutlinedTextField(amount, { amount = it }, Modifier.fillMaxWidth(), label = { Text("Cantidad") },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+    Spacer(Modifier.height(8.dp))
+    UnitPicker("De", units, from) { from = it }
+    UnitPicker("A", units, to) { to = it }
+    Spacer(Modifier.height(18.dp))
+    Text("Resultado", color = Color.Gray)
+    Text(result?.let { String.format(Locale.US, "%.10g", it) } ?: "Introduce un número válido",
+        fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+}
+
+@Composable
+internal fun UnitPicker(label: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }) { Text("$label: $selected") }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { item ->
+                DropdownMenuItem(text = { Text(item) }, onClick = { onSelect(item); expanded = false })
+            }
+        }
+    }
+}
+
+internal fun convertUnits(value: Double, group: String, from: String, to: String): Double {
+    if (group == "Temperatura") {
+        val c = when (from) { "Fahrenheit" -> (value - 32) * 5 / 9; "Kelvin" -> value - 273.15; else -> value }
+        return when (to) { "Fahrenheit" -> c * 9 / 5 + 32; "Kelvin" -> c + 273.15; else -> c }
+    }
+    val factors = when (group) {
+        "Longitud" -> mapOf("Metro" to 1.0, "Kilómetro" to 1000.0, "Centímetro" to .01, "Milímetro" to .001, "Milla" to 1609.344, "Pie" to .3048, "Pulgada" to .0254)
+        "Área" -> mapOf("Metro cuadrado" to 1.0, "Kilómetro cuadrado" to 1_000_000.0, "Hectárea" to 10_000.0, "Centímetro cuadrado" to .0001)
+        "Masa" -> mapOf("Kilogramo" to 1.0, "Gramo" to .001, "Miligramo" to .000001, "Libra" to .45359237, "Onza" to .028349523125)
+        "Velocidad" -> mapOf("Metro/segundo" to 1.0, "Kilómetro/hora" to (1.0 / 3.6), "Milla/hora" to .44704, "Nudo" to .514444)
+        "Tiempo" -> mapOf("Segundo" to 1.0, "Minuto" to 60.0, "Hora" to 3600.0, "Día" to 86400.0)
+        else -> mapOf("Litro" to .001, "Mililitro" to .000001, "Metro cúbico" to 1.0, "Galón US" to .003785411784)
+    }
+    return value * (factors[from] ?: 1.0) / (factors[to] ?: 1.0)
+}
+
+@Composable
+internal fun TextAnalyzerTool() {
+    var input by remember { mutableStateOf("") }
+    val words = remember(input) { Regex("\\S+").findAll(input).count() }
+    val lines = remember(input) { if (input.isEmpty()) 0 else input.count { it == '\n' } + 1 }
+    val sentences = remember(input) { Regex("[.!?]+").findAll(input).count() }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth().weight(1f, fill = false),
+            label = { Text("Escribe o pega tu texto") }, minLines = 7)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Metric("Caracteres", input.length.toString())
+            Metric("Palabras", words.toString())
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Metric("Líneas", lines.toString())
+            Metric("Oraciones", sentences.toString())
+        }
+        OutlinedButton(onClick = { input = "" }, enabled = input.isNotEmpty()) { Text("Borrar texto") }
+    }
+}
+
+@Composable
+internal fun Metric(label: String, value: String) {
+    Surface(color = Color.White, shape = RoundedCornerShape(12.dp)) {
+        Column(Modifier.width(135.dp).padding(13.dp)) {
+            Text(label, color = Color.Gray, fontSize = 12.sp)
+            Text(value, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+internal fun BaseConverterTool() {
+    var value by remember { mutableStateOf("1010") }
+    var base by remember { mutableIntStateOf(2) }
+    val number = remember(value, base) { value.trim().toLongOrNull(base) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Base de entrada", color = Ink, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf(2, 8, 10, 16).forEach { b ->
+                FilterChip(selected = base == b, onClick = { base = b }, label = { Text("Base $b") })
+            }
+        }
+        OutlinedTextField(value, { value = it.uppercase() }, Modifier.fillMaxWidth(),
+            label = { Text("Número en base $base") }, singleLine = true)
+        if (number == null) {
+            Text("Número no válido para la base $base.", color = Color(0xFFB04D45))
+        } else {
+            listOf(2, 8, 10, 16).forEach { target ->
+                Surface(color = Color.White, shape = RoundedCornerShape(10.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(13.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Base $target", color = Color.Gray)
+                        Text(number.toString(target).uppercase(), color = Ink, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+internal fun ScientificCalculatorTool() {
+    var expression by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf<String?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(expression, { expression = it; result = null }, Modifier.fillMaxWidth(),
+            label = { Text("Expresión") }, placeholder = { Text("Ej.: (12 + 8) * sqrt(9)") }, singleLine = true)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("sin(", "cos(", "tan(", "sqrt(", "log(", "ln(", "π", "^", "(", ")").forEach { key ->
+                OutlinedButton(onClick = { expression += key }, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 5.dp)) {
+                    Text(key, fontSize = 11.sp)
+                }
+            }
+        }
+        Button(onClick = {
+            result = try { formatNumber(ExpressionParser(expression).parse()) }
+            catch (_: Exception) { "Expresión no válida" }
+        }, enabled = expression.isNotBlank()) { Text("Calcular") }
+        result?.let { Text("Resultado: $it", fontSize = 21.sp, fontWeight = FontWeight.SemiBold, color = Ink) }
+        Text("Funciones: sin, cos, tan (grados), sqrt, log (base 10), ln y potencia ^.", fontSize = 12.sp, color = Color.Gray)
+    }
+}
+
+internal fun formatNumber(value: Double): String {
+    require(value.isFinite()) { "Resultado fuera del rango" }
+    return if (value == value.toLong().toDouble()) value.toLong().toString()
+    else String.format(Locale.US, "%.12g", value)
+}
+
+internal class ExpressionParser(private val source: String, private val variables: Map<String, Double> = emptyMap()) {
+    private var pos = 0
+    fun parse(): Double {
+        val v = expression()
+        skip()
+        require(pos == source.length)
+        return v
+    }
+    internal fun skip() { while (pos < source.length && source[pos].isWhitespace()) pos++ }
+    internal fun eat(ch: Char): Boolean {
+        skip()
+        if (pos < source.length && source[pos] == ch) { pos++; return true }
+        return false
+    }
+    internal fun expression(): Double {
+        var x = term()
+        while (true) x = when { eat('+') -> x + term(); eat('-') -> x - term(); else -> return x }
+    }
+    internal fun term(): Double {
+        var x = unary()
+        while (true) x = when { eat('*') -> x * unary(); eat('/') -> x / unary(); else -> return x }
+    }
+    internal fun power(): Double {
+        val x = primary()
+        return if (eat('^')) x.pow(unary()) else x
+    }
+    internal fun unary(): Double {
+        if (eat('+')) return unary()
+        if (eat('-')) return -unary()
+        return power()
+    }
+    internal fun primary(): Double {
+        skip()
+        if (eat('(')) {
+            val x = expression()
+            require(eat(')'))
+            return x
+        }
+        if (pos < source.length && source[pos] == 'π') { pos++; return PI }
+        val start = pos
+        while (pos < source.length && (source[pos].isDigit() || source[pos] == '.' || source[pos] == ',')) pos++
+        if (pos > start) return source.substring(start, pos).replace(',', '.').toDouble()
+        val wordStart = pos
+        while (pos < source.length && source[pos].isLetter()) pos++
+        val word = source.substring(wordStart, pos).lowercase()
+        if (word == "pi") return PI
+        if (word == "e") return E
+        if (variables.containsKey(word)) return variables[word]!!
+        require(word.isNotEmpty() && eat('('))
+        val arg = expression()
+        require(eat(')'))
+        return when (word) {
+            "sin" -> sin(Math.toRadians(arg))
+            "cos" -> cos(Math.toRadians(arg))
+            "tan" -> tan(Math.toRadians(arg))
+            "sqrt" -> sqrt(arg)
+            "log" -> log10(arg)
+            "ln" -> ln(arg)
+            else -> error("Función desconocida")
+        }
+    }
+}
+
+@Composable
+internal fun JsonFormatterTool() {
+    var source by remember { mutableStateOf("") }
+    var output by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(source, { source = it }, Modifier.fillMaxWidth().weight(1f, fill = false),
+            label = { Text("JSON de entrada") }, minLines = 5)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                try {
+                    val trimmed = source.trim()
+                    output = when {
+                        trimmed.startsWith("{") -> org.json.JSONObject(trimmed).toString(2)
+                        trimmed.startsWith("[") -> org.json.JSONArray(trimmed).toString(2)
+                        else -> error("El JSON debe comenzar con { o [")
+                    }
+                    error = ""
+                } catch (e: Exception) { output = ""; error = "JSON inválido: ${e.message ?: "revisa la sintaxis"}" }
+            }, enabled = source.isNotBlank()) { Text("Formatear") }
+            OutlinedButton(onClick = { source = ""; output = ""; error = "" }) { Text("Limpiar") }
+        }
+        if (error.isNotEmpty()) Text(error, color = Color(0xFFB04D45), fontSize = 12.sp)
+        if (output.isNotEmpty()) {
+            Text("Resultado", fontWeight = FontWeight.SemiBold, color = Ink)
+            Text(output, color = Ink, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+internal fun ColorTool() {
+    var hex by remember { mutableStateOf("#B8756E") }
+    val parsed = remember(hex) {
+        try {
+            val raw = hex.trim().removePrefix("#")
+            val full = if (raw.length == 3) raw.map { "$it$it" }.joinToString("") else raw
+            if (full.length != 6) null else full.toLong(16).toInt() or (0xFF shl 24)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(hex, { hex = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color hexadecimal") }, singleLine = true)
+        if (parsed == null) Text("Usa un formato como #AABBCC o #ABC.", color = Color(0xFFB04D45))
+        else {
+            Box(Modifier.fillMaxWidth().height(100.dp).background(Color(parsed), RoundedCornerShape(14.dp)))
+            val r = (parsed shr 16) and 255
+            val g = (parsed shr 8) and 255
+            val b = parsed and 255
+            Text("HEX: #${String.format(Locale.US, "%02X%02X%02X", r, g, b)}", color = Ink)
+            Text("RGB: $r, $g, $b", color = Ink)
+            val hsl = rgbToHsl(r, g, b)
+            Text("HSL: ${String.format(Locale.US, "%.1f°, %.1f%%, %.1f%%", hsl[0], hsl[1], hsl[2])}", color = Ink)
+        }
+    }
+}
+
+
+internal fun rgbToHsl(red: Int, green: Int, blue: Int): DoubleArray {
+    val r = red / 255.0
+    val g = green / 255.0
+    val b = blue / 255.0
+    val max = maxOf(r, g, b)
+    val min = minOf(r, g, b)
+    val delta = max - min
+    val lightness = (max + min) / 2.0
+    val saturation = if (delta == 0.0) 0.0 else delta / (1.0 - abs(2.0 * lightness - 1.0))
+    val hue = when {
+        delta == 0.0 -> 0.0
+        max == r -> 60.0 * (((g - b) / delta) % 6.0)
+        max == g -> 60.0 * ((b - r) / delta + 2.0)
+        else -> 60.0 * ((r - g) / delta + 4.0)
+    }
+    return doubleArrayOf((hue + 360.0) % 360.0, saturation * 100.0, lightness * 100.0)
+}
+
+
+@Composable
+internal fun HashTool() {
+    val context = LocalContext.current
+    var input by remember { mutableStateOf("") }
+    var fileResult by remember { mutableStateOf("") }
+    var fileName by remember { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                val digest = MessageDigest.getInstance("SHA-256")
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = stream.read(buffer)
+                        if (count < 0) break
+                        digest.update(buffer, 0, count)
+                    }
+                } ?: error("No se pudo abrir el archivo")
+                fileResult = digest.digest().joinToString("") { "%02x".format(it) }
+                fileName = uri.lastPathSegment ?: "Archivo seleccionado"
+            } catch (e: Exception) {
+                fileResult = "Error: ${e.message ?: "no se pudo leer el archivo"}"
+                fileName = ""
+            }
+        }
+    }
+    val digest = remember(input) {
+        if (input.isEmpty()) "" else MessageDigest.getInstance("SHA-256")
+            .digest(input.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Calcular la huella de un texto o archivo sin subirlo a internet.", fontSize = 12.sp, color = Color.Gray)
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto de entrada") }, minLines = 4)
+        Text("SHA-256 del texto", color = Color.Gray, fontSize = 12.sp)
+        if (digest.isNotEmpty()) {
+            Text(digest, color = Ink, fontSize = 13.sp)
+            CopyTextButton(digest)
+        }
+        OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Seleccionar archivo") }
+        if (fileName.isNotEmpty()) {
+            Text(fileName, color = Color.Gray, fontSize = 12.sp)
+            Text(fileResult, color = Ink, fontSize = 13.sp)
+            if (fileResult.startsWith("Error:").not()) CopyTextButton(fileResult)
+        }
+        Text("SHA-256 genera una huella de verificación, no cifra el contenido.", fontSize = 12.sp, color = Color.Gray)
+    }
+}
+
+@Composable
+internal fun Base64Tool() {
+    var input by remember { mutableStateOf("") }
+    var mode by remember { mutableStateOf(true) }
+    val result = remember(input, mode) {
+        try {
+            if (mode) Base64.encodeToString(input.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            else String(Base64.decode(input, Base64.DEFAULT), Charsets.UTF_8)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = mode, onClick = { mode = true }, label = { Text("Codificar") })
+            FilterChip(selected = !mode, onClick = { mode = false }, label = { Text("Decodificar") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entrada") }, minLines = 4)
+        Text("Resultado", color = Color.Gray, fontSize = 12.sp)
+        Text(result ?: "Entrada Base64 inválida.", color = if (result == null) Color(0xFFB04D45) else Ink, fontSize = 13.sp)
+        Text("Base64 no es cifrado ni protege información.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+@Composable
+internal fun UrlTool() {
+    var input by remember { mutableStateOf("") }
+    var encode by remember { mutableStateOf(true) }
+    val result = remember(input, encode) {
+        try {
+            if (encode) URLEncoder.encode(input, "UTF-8")
+            else URLDecoder.decode(input, "UTF-8")
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = encode, onClick = { encode = true }, label = { Text("Codificar") })
+            FilterChip(selected = !encode, onClick = { encode = false }, label = { Text("Decodificar") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto o URL") }, minLines = 3)
+        Text("Resultado", color = Color.Gray, fontSize = 12.sp)
+        Text(result ?: "No se pudo procesar la entrada.", color = Ink, fontSize = 13.sp)
+    }
+}
+
+ 
+@Composable
+internal fun CopyTextButton(value: String) {
+    val context = LocalContext.current
+    OutlinedButton(onClick = {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("Pixelbox Lite", value))
+    }) { Text("Copiar resultado") }
+}
+
+
+@Composable
+internal fun NotesTool() {
+    val context = LocalContext.current
+    var text by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri == null) {
+            status = "Guardado cancelado."
+        } else {
+            status = try {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(text) }
+                    ?: error("No se pudo crear el archivo.")
+                "Archivo guardado correctamente."
+            } catch (e: Exception) {
+                "Error al guardar: " + (e.message ?: "desconocido")
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(text, { text = it; status = "" }, Modifier.fillMaxWidth().heightIn(min = 220.dp),
+            label = { Text("Tu nota") }, placeholder = { Text("Escribe aquí...") })
+        Button(onClick = { saveLauncher.launch("Nota Pixelbox.txt") }, enabled = text.isNotBlank()) {
+            Text("Guardar como archivo")
+        }
+        if (status.isNotEmpty()) Text(status, color = Color.Gray, fontSize = 12.sp)
+        Text("El archivo se guarda en la ubicación que elijas en Android.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+internal fun PdfViewerTool() {
+    val context = LocalContext.current
+    var uri by remember { mutableStateOf<Uri?>(null) }
+    var pageIndex by remember { mutableIntStateOf(0) }
+    var pageCount by remember { mutableIntStateOf(0) }
+    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var status by remember { mutableStateOf("Selecciona un documento PDF.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { selected ->
+        if (selected != null) {
+            uri = selected
+            pageIndex = 0
+            status = "Abriendo documento..."
+        }
+    }
+    LaunchedEffect(uri, pageIndex) {
+        val selected = uri ?: return@LaunchedEffect
+        try {
+            val result = withContext(Dispatchers.IO) {
+                context.contentResolver.openFileDescriptor(selected, "r")?.use { descriptor ->
+                    PdfRenderer(descriptor).use { renderer ->
+                        require(renderer.pageCount > 0) { "El PDF no contiene páginas." }
+                        val index = pageIndex.coerceIn(0, renderer.pageCount - 1)
+                        renderer.openPage(index).use { page ->
+                            val scale = minOf(2.0, 1500.0 / maxOf(page.width, page.height))
+                            val image = Bitmap.createBitmap(
+                                (page.width * scale).toInt().coerceAtLeast(1),
+                                (page.height * scale).toInt().coerceAtLeast(1),
+                                Bitmap.Config.ARGB_8888
+                            )
+                            image.eraseColor(AndroidColor.WHITE)
+                            page.render(image, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            Pair(renderer.pageCount, image)
+                        }
+                    }
+                } ?: error("No se pudo abrir el PDF.")
+            }
+            pageCount = result.first
+            bitmap = result.second
+            status = ""
+        } catch (e: Exception) {
+            bitmap = null
+            status = "No se pudo leer el PDF: " + (e.message ?: "archivo no compatible")
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("application/pdf")) }) { Text("Abrir PDF") }
+        if (pageCount > 0) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { if (pageIndex > 0) pageIndex-- }, enabled = pageIndex > 0) { Text("Anterior") }
+                Text("Página ${pageIndex + 1} de $pageCount", color = Ink, fontSize = 12.sp)
+                OutlinedButton(onClick = { if (pageIndex < pageCount - 1) pageIndex++ }, enabled = pageIndex < pageCount - 1) { Text("Siguiente") }
+            }
+        }
+        if (status.isNotEmpty()) Text(status, color = Color.Gray, fontSize = 12.sp)
+        bitmap?.let { page ->
+            Image(page.asImageBitmap(), contentDescription = "Página del documento PDF",
+                modifier = Modifier.fillMaxWidth().heightIn(max = 650.dp))
+        }
+    }
+}
+
+
+@Composable
+internal fun QrGeneratorTool() {
+    var content by remember { mutableStateOf("") }
+    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var error by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(content, { content = it; error = "" }, Modifier.fillMaxWidth(),
+            label = { Text("Texto o enlace") }, minLines = 3)
+        Button(onClick = {
+            try {
+                require(content.isNotBlank()) { "Escribe el contenido primero." }
+                val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 512, 512)
+                val image = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
+                for (y in 0 until matrix.height) {
+                    for (x in 0 until matrix.width) {
+                        image.setPixel(x, y, if (matrix[x, y]) AndroidColor.BLACK else AndroidColor.WHITE)
+                    }
+                }
+                bitmap = image
+                error = ""
+            } catch (e: Exception) {
+                bitmap = null
+                error = e.message ?: "No se pudo generar el código."
+            }
+        }, enabled = content.isNotBlank()) { Text("Generar código QR") }
+        if (error.isNotEmpty()) Text(error, color = Color(0xFFB04D45), fontSize = 12.sp)
+        bitmap?.let { image ->
+            Image(image.asImageBitmap(), contentDescription = "Código QR generado",
+                modifier = Modifier.size(240.dp).align(Alignment.CenterHorizontally))
+            Text("El QR se genera sin conexión.", color = Color.Gray, fontSize = 12.sp)
+        }
+    }
+}
+
+
+@Composable
+internal fun TextCaseTool() {
+    var input by remember { mutableStateOf("") }
+    var output by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { output = input.uppercase() }, enabled = input.isNotEmpty()) { Text("MAYÚSCULAS") }
+            OutlinedButton(onClick = { output = input.lowercase() }, enabled = input.isNotEmpty()) { Text("minúsculas") }
+        }
+        OutlinedButton(onClick = {
+            output = input.split(" ").joinToString(" ") { word ->
+                word.lowercase().replaceFirstChar { it.titlecase() }
+            }
+        }, enabled = input.isNotEmpty()) { Text("Tipo título") }
+        if (output.isNotEmpty()) {
+            Text(output, color = Ink)
+            CopyTextButton(output)
+        }
+    }
+}
+
+@Composable
+internal fun ReverseTextTool() {
+    var input by remember { mutableStateOf("") }
+    val output = remember(input) { input.reversed() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto original") }, minLines = 4)
+        Text("Resultado", color = Color.Gray, fontSize = 12.sp)
+        Text(output, color = Ink)
+        if (input.isNotEmpty()) CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun WordFrequencyTool() {
+    var input by remember { mutableStateOf("") }
+    val words = remember(input) {
+        input.lowercase().split(" ", "\n", "\t")
+            .map { it.trim().trim(',', '.', ';', ':', '!', '?', '(', ')', '"') }
+            .filter { it.isNotBlank() }
+            .groupingBy { it }.eachCount().entries
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+            .take(30)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto para analizar") }, minLines = 5)
+        Text("Frecuencia de palabras", color = Ink, fontWeight = FontWeight.SemiBold)
+        if (words.isEmpty()) Text("Todavía no hay palabras.", color = Color.Gray)
+        words.forEach { item ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(item.key, color = Ink)
+                Text(item.value.toString(), color = Color.Gray)
+            }
+        }
+    }
+}
+
+
+@Composable
+internal fun PercentageTool() {
+    var first by remember { mutableStateOf("15") }
+    var second by remember { mutableStateOf("200") }
+    val a = first.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+    val b = second.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Porcentaje de una cantidad", color = Ink, fontWeight = FontWeight.SemiBold)
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Porcentaje (%)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+        OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("Cantidad") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+        if (a != null && b != null) {
+            Text("$a% de $b = ${formatNumber(a * b / 100.0)}", color = Ink, fontSize = 19.sp)
+            Text("Aumento del $a%: ${formatNumber(b * (1 + a / 100.0))}", color = Ink)
+            Text("Disminución del $a%: ${formatNumber(b * (1 - a / 100.0))}", color = Ink)
+            if (b != 0.0) Text("$a es el ${formatNumber(a / b * 100.0)}% de $b", color = Ink)
+        } else Text("Introduce dos números válidos.", color = Color.Gray)
+    }
+}
+
+@Composable
+internal fun RatioTool() {
+    var first by remember { mutableStateOf("24") }
+    var second by remember { mutableStateOf("36") }
+    val a = first.toLongOrNull()
+    val b = second.toLongOrNull()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Primer número") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("Segundo número") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (a != null && b != null && a != 0L && b != 0L && a != Long.MIN_VALUE && b != Long.MIN_VALUE) {
+            val divisor = gcdLong(kotlin.math.abs(a), kotlin.math.abs(b))
+            Text("Razón simplificada: ${a / divisor} : ${b / divisor}", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text("Divisor común máximo: $divisor", color = Color.Gray)
+        } else Text("Introduce dos enteros distintos de cero.", color = Color.Gray)
+    }
+}
+
+internal fun gcdLong(a: Long, b: Long): Long {
+    var x = a
+    var y = b
+    while (y != 0L) { val remainder = x % y; x = y; y = remainder }
+    return x
+}
+
+@Composable
+internal fun RomanNumeralTool() {
+    var input by remember { mutableStateOf("2026") }
+    val numeric = input.toIntOrNull()
+    val roman = remember(input) { numeric?.takeIf { it in 1..3999 }?.let { toRoman(it) } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Número decimal o romano") }, singleLine = true)
+        val result = if (numeric != null) roman ?: "Usa un número entre 1 y 3999." else input.takeIf { it.isNotBlank() }?.let { fromRoman(it)?.toString() ?: "Número romano inválido." }
+        Text("Resultado: ${result ?: "Introduce un valor."}", color = Ink, fontSize = 20.sp)
+    }
+}
+
+internal fun toRoman(number: Int): String {
+    var n = number
+    val values = listOf(1000 to "M", 900 to "CM", 500 to "D", 400 to "CD", 100 to "C", 90 to "XC", 50 to "L", 40 to "XL", 10 to "X", 9 to "IX", 5 to "V", 4 to "IV", 1 to "I")
+    val result = StringBuilder()
+    values.forEach { (value, symbol) -> while (n >= value) { result.append(symbol); n -= value } }
+    return result.toString()
+}
+
+internal fun fromRoman(text: String): Int? {
+    val symbols = mapOf('I' to 1, 'V' to 5, 'X' to 10, 'L' to 50, 'C' to 100, 'D' to 500, 'M' to 1000)
+    if (text.isEmpty() || text.any { it !in symbols }) return null
+    var total = 0
+    for (i in text.indices) {
+        val current = symbols[text[i]]!!
+        val next = symbols[text.getOrNull(i + 1)] ?: 0
+        total += if (current < next) -current else current
+    }
+    return total.takeIf { it in 1..3999 && toRoman(it) == text }
+}
+
+@Composable
+internal fun PrimeFactorTool() {
+    var input by remember { mutableStateOf("360") }
+    val number = input.toLongOrNull()
+    val factors = remember(number) { number?.takeIf { it in 2..1_000_000_000_000L }?.let { primeFactors(it) } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entero entre 2 y 1 billón") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+        Text(factors?.joinToString(" × ") ?: "Introduce un entero dentro del rango.", color = Ink, fontSize = 20.sp)
+    }
+}
+
+internal fun primeFactors(number: Long): List<Long> {
+    var n = number
+    val factors = mutableListOf<Long>()
+    while (n % 2L == 0L) { factors.add(2L); n /= 2L }
+    var divisor = 3L
+    while (divisor <= n / divisor) {
+        while (n % divisor == 0L) { factors.add(divisor); n /= divisor }
+        divisor += 2L
+    }
+    if (n > 1L) factors.add(n)
+    return factors
+}
+
+
+@Composable
+internal fun NetworkDiagnosticTool() {
+    val context = LocalContext.current
+    var details by remember { mutableStateOf(readNetworkDetails(context)) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Estado de conectividad del dispositivo", color = Ink, fontWeight = FontWeight.SemiBold)
+        Button(onClick = { details = readNetworkDetails(context) }) { Text("Actualizar diagnóstico") }
+        details.forEach { line ->
+            Surface(color = Color.White, shape = RoundedCornerShape(10.dp)) {
+                Text(line, Modifier.fillMaxWidth().padding(13.dp), color = Ink, fontSize = 13.sp)
+            }
+        }
+        Text("Solo consulta el estado de conexión del sistema. No captura tráfico ni inspecciona otros dispositivos.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+internal fun readNetworkDetails(context: Context): List<String> {
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val network = manager.activeNetwork
+        ?: return listOf("Conexión: sin red activa", "Internet validado: no")
+    val caps = manager.getNetworkCapabilities(network)
+        ?: return listOf("Conexión: estado no disponible")
+    val transports = mutableListOf<String>()
+    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transports.add("Wi-Fi")
+    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transports.add("Datos móviles")
+    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) transports.add("Ethernet")
+    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) transports.add("Bluetooth")
+    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) transports.add("VPN")
+    return listOf(
+        "Transporte: " + (transports.joinToString(", ").ifEmpty { "Otro" }),
+        "Internet disponible: " + if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) "sí" else "no",
+        "Internet validado por Android: " + if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) "sí" else "no",
+        "Conexión medida: " + if (manager.isActiveNetworkMetered) "sí" else "no",
+        "Red restringida: " + if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)) "no" else "sí"
+    )
+}
+
+
+@Composable
+internal fun ImageEditorTool() {
+    val context = LocalContext.current
+    var image by remember { mutableStateOf<Bitmap?>(null) }
+    var original by remember { mutableStateOf<Bitmap?>(null) }
+    var resizeWidth by remember { mutableStateOf("") }
+    var resizeHeight by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Selecciona una imagen para editarla.") }
+    val openPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                var sample = 1
+                while (bounds.outWidth / sample > 1800 || bounds.outHeight / sample > 1800) sample *= 2
+                val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                    ?: error("No se pudo leer la imagen.")
+                image = decoded
+                original = decoded
+                resizeWidth = decoded.width.toString()
+                resizeHeight = decoded.height.toString()
+                status = "Imagen cargada: ${decoded.width} × ${decoded.height}"
+            } catch (e: Exception) {
+                status = "Error al abrir la imagen: " + (e.message ?: "formato no compatible")
+            }
+        }
+    }
+    val savePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        val current = image
+        if (uri != null && current != null) {
+            status = try {
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    if (!current.compress(Bitmap.CompressFormat.PNG, 100, stream)) error("No se pudo exportar.")
+                } ?: error("No se pudo crear el archivo.")
+                "Imagen PNG guardada."
+            } catch (e: Exception) { "Error al guardar: " + (e.message ?: "desconocido") }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { openPicker.launch(arrayOf("image/*")) }) { Text("Abrir imagen") }
+        if (image != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = {
+                    image = image?.let { source ->
+                        val matrix = Matrix().apply { postRotate(90f) }
+                        Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
+                    }
+                }) { Text("Girar 90°") }
+                OutlinedButton(onClick = {
+                    image = image?.let { source ->
+                        val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+                        val paint = Paint().apply {
+                            colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+                        }
+                        AndroidCanvas(output).drawBitmap(source, 0f, 0f, paint)
+                        output
+                    }
+                }) { Text("Blanco y negro") }
+                OutlinedButton(onClick = {
+                    image = image?.let { source ->
+                        val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+                        val invert = ColorMatrix(floatArrayOf(
+                            -1f, 0f, 0f, 0f, 255f,
+                            0f, -1f, 0f, 0f, 255f,
+                            0f, 0f, -1f, 0f, 255f,
+                            0f, 0f, 0f, 1f, 0f
+                        ))
+                        AndroidCanvas(output).drawBitmap(source, 0f, 0f, Paint().apply { colorFilter = ColorMatrixColorFilter(invert) })
+                        output
+                    }
+                }) { Text("Invertir") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { image = original }) { Text("Restaurar") }
+                Button(onClick = { savePicker.launch("Pixelbox-imagen.png") }) { Text("Guardar PNG") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(resizeWidth, { resizeWidth = it }, Modifier.weight(1f), label = { Text("Ancho px") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                OutlinedTextField(resizeHeight, { resizeHeight = it }, Modifier.weight(1f), label = { Text("Alto px") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+            }
+            OutlinedButton(onClick = {
+                val w = resizeWidth.toIntOrNull()
+                val h = resizeHeight.toIntOrNull()
+                if (w != null && h != null && w in 1..4096 && h in 1..4096 && w.toLong() * h <= 16_000_000L) {
+                    image = image?.let { Bitmap.createScaledBitmap(it, w, h, true) }
+                    status = "Tamaño de imagen actualizado."
+                } else status = "Dimensiones no válidas. Máximo 4096 × 4096 y 16 megapíxeles."
+            }, enabled = image != null) { Text("Cambiar tamaño") }
+            image?.let { current ->
+                Image(current.asImageBitmap(), contentDescription = "Vista previa de imagen",
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp))
+                Text("${current.width} × ${current.height} px", color = Color.Gray, fontSize = 12.sp)
+            }
+        }
+        Text(status, color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+internal fun AudioPlayerTool() {
+    val context = LocalContext.current
+    val player = remember { MediaPlayer() }
+    var prepared by remember { mutableStateOf(false) }
+    var playing by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Selecciona un archivo de audio.") }
+    var fileName by remember { mutableStateOf("") }
+    DisposableEffect(player) {
+        onDispose { player.release() }
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                player.reset()
+                prepared = false
+                playing = false
+                fileName = uri.lastPathSegment ?: "Audio seleccionado"
+                player.setDataSource(context, uri)
+                player.setOnPreparedListener {
+                    prepared = true
+                    status = "Audio listo."
+                }
+                player.setOnCompletionListener {
+                    playing = false
+                    status = "Reproducción terminada."
+                }
+                player.setOnErrorListener { _, _, _ ->
+                    prepared = false
+                    playing = false
+                    status = "No se pudo reproducir este formato."
+                    true
+                }
+                status = "Cargando audio..."
+                player.prepareAsync()
+            } catch (e: Exception) {
+                prepared = false
+                playing = false
+                status = "Error: " + (e.message ?: "archivo no compatible")
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(onClick = { picker.launch(arrayOf("audio/*")) }) { Text("Seleccionar audio") }
+        if (fileName.isNotEmpty()) Text(fileName, color = Ink, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                if (prepared) {
+                    if (player.isPlaying) { player.pause(); playing = false }
+                    else { player.start(); playing = true; status = "Reproduciendo." }
+                }
+            }, enabled = prepared) { Text(if (playing) "Pausar" else "Reproducir") }
+            OutlinedButton(onClick = {
+                if (prepared) { player.pause(); player.seekTo(0); playing = false; status = "Audio detenido." }
+            }, enabled = prepared) { Text("Volver al inicio") }
+        }
+        Text(status, color = Color.Gray, fontSize = 12.sp)
+        Text("Reproductor local. No sube ni comparte el archivo.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+internal fun FileExplorerTool() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("pixelbox_files", 0) }
+    var folderUri by remember {
+        mutableStateOf(prefs.getString("folder_uri", null)?.let { Uri.parse(it) })
+    }
+    var entries by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
+    var status by remember { mutableStateOf("Selecciona una carpeta para explorar sus archivos.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                prefs.edit().putString("folder_uri", uri.toString()).apply()
+                folderUri = uri
+            } catch (e: Exception) {
+                status = "No se pudo guardar el acceso a la carpeta."
+            }
+        }
+    }
+    LaunchedEffect(folderUri) {
+        val root = folderUri?.let { DocumentFile.fromTreeUri(context, it) }
+        entries = root?.listFiles()?.sortedWith(compareBy<DocumentFile> { !it.isDirectory }.thenBy { it.name?.lowercase() ?: "" }) ?: emptyList()
+        status = if (root == null) "Selecciona una carpeta para comenzar." else "${entries.size} elementos encontrados."
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(folderUri) }) { Text(if (folderUri == null) "Elegir carpeta" else "Cambiar carpeta") }
+        Text(status, color = Color.Gray, fontSize = 12.sp)
+        if (entries.isEmpty() && folderUri != null) Text("La carpeta está vacía o Android no permite leer su contenido.", color = Color.Gray)
+        entries.forEach { item ->
+            Surface(color = Color.White, shape = RoundedCornerShape(10.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().clickable {
+                        if (!item.isDirectory) {
+                            try {
+                                val intent = Intent(Intent.ACTION_VIEW).apply {
+                                    setDataAndType(item.uri, item.type ?: "*/*")
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(intent, "Abrir archivo"))
+                            } catch (_: Exception) { status = "No hay una aplicación compatible para abrir este archivo." }
+                        } else status = "Para explorar subcarpetas, selecciona esa carpeta desde el selector de Android."
+                    }.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(if (item.isDirectory) "CARPETA" else "ARCHIVO", color = Color(0xFF718CA8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(item.name ?: "Sin nombre", color = Ink, fontSize = 13.sp, maxLines = 2)
+                        Text(if (item.isDirectory) "Carpeta" else "${item.length()} bytes", color = Color.Gray, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+        Text("El acceso se limita a la carpeta que selecciones. No se solicita permiso general de almacenamiento.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+internal fun SvgTool() {
+    val context = LocalContext.current
+    var source by remember { mutableStateOf("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"240\" height=\"160\" viewBox=\"0 0 240 160\">\n  <rect x=\"20\" y=\"20\" width=\"200\" height=\"120\" rx=\"16\" fill=\"#D5E1ED\"/>\n</svg>") }
+    var report by remember { mutableStateOf("") }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/svg+xml")) { uri ->
+        if (uri != null) {
+            report = try {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(source) }
+                    ?: error("No se pudo crear el archivo.")
+                "SVG guardado."
+            } catch (e: Exception) { "Error al guardar: " + (e.message ?: "desconocido") }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(source, { source = it; report = "" }, Modifier.fillMaxWidth().heightIn(min = 230.dp),
+            label = { Text("Código SVG") }, minLines = 9)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                report = try {
+                    require(!source.contains("<!DOCTYPE", true) && !source.contains("<!ENTITY", true)) { "No se permite DTD ni entidades externas." }
+                    val parser = Xml.newPullParser()
+                    parser.setInput(StringReader(source))
+                    var root = ""
+                    var shapes = 0
+                    while (parser.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                        if (parser.eventType == org.xmlpull.v1.XmlPullParser.START_TAG) {
+                            if (root.isEmpty()) root = parser.name
+                            if (parser.name in listOf("path", "rect", "circle", "ellipse", "line", "polygon", "polyline")) shapes++
+                        }
+                    }
+                    require(root == "svg") { "El elemento raíz debe ser <svg>." }
+                    "SVG válido. Elementos gráficos detectados: $shapes."
+                } catch (e: Exception) { "SVG no válido: " + (e.message ?: "error de sintaxis") }
+            }, enabled = source.isNotBlank()) { Text("Validar SVG") }
+            OutlinedButton(onClick = { save.launch("Pixelbox-dibujo.svg") }, enabled = source.isNotBlank()) { Text("Guardar SVG") }
+        }
+        if (report.isNotEmpty()) Text(report, color = Ink, fontSize = 12.sp)
+        Text("Editor de código SVG y validador XML básico. La vista previa vectorial se añadirá en el módulo gráfico.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+internal fun SettingsPage(
+    fontScale: Float,
+    onFontScale: (Float) -> Unit,
+    palette: String,
+    onPalette: (String) -> Unit,
+    favorites: List<String>,
+    onImportFavorites: (List<String>) -> Unit,
+    onClearData: () -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    var message by remember { mutableStateOf("") }
+    var customHex by remember { mutableStateOf("#B8756E") }
+    var confirmClear by remember { mutableStateOf(false) }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            try {
+                val data = org.json.JSONObject()
+                    .put("version", 1)
+                    .put("fontScale", fontScale.toDouble())
+                    .put("palette", palette)
+                    .put("favorites", org.json.JSONArray(favorites))
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(data.toString(2)) }
+                    ?: error("No se pudo crear el archivo.")
+                message = "Configuración exportada."
+            } catch (e: Exception) { message = "Error al exportar: " + (e.message ?: "desconocido") }
+        }
+    }
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                val json = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    ?: error("No se pudo leer el archivo.")
+                val data = org.json.JSONObject(json)
+                val scale = data.optDouble("fontScale", 1.0).toFloat().coerceIn(.85f, 1.3f)
+                val rawPalette = data.optString("palette", "soft")
+                val selectedPalette = if (rawPalette in listOf("soft", "lavender", "sage", "sand")) rawPalette else try { AndroidColor.parseColor(rawPalette); rawPalette } catch (_: Exception) { "soft" }
+                val array = data.optJSONArray("favorites") ?: org.json.JSONArray()
+                val imported = buildList {
+                    for (i in 0 until array.length()) {
+                        val id = array.optString(i)
+                        if (catalog.any { it.id == id }) add(id)
+                    }
+                }
+                onFontScale(scale)
+                onPalette(selectedPalette)
+                onImportFavorites(imported)
+                message = "Configuración importada."
+            } catch (e: Exception) { message = "Archivo de configuración no válido: " + (e.message ?: "error") }
+        }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(onClick = onBack) { Text("← Volver") }
+        Text("Ajustes", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Ink)
+        Text("Tamaño del texto: ${(fontScale * 100).toInt()}%", color = Ink)
+        Slider(value = fontScale, onValueChange = onFontScale, valueRange = .85f..1.3f)
+        Text("Paleta de colores", color = Ink, fontWeight = FontWeight.SemiBold)
+        listOf("soft" to "Rojo y azul suave", "lavender" to "Lavanda", "sage" to "Salvia", "sand" to "Arena").forEach { option ->
+            FilterChip(selected = palette == option.first, onClick = { onPalette(option.first) }, label = { Text(option.second) })
+        }
+        OutlinedTextField(customHex, { customHex = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color personalizado HEX") }, singleLine = true)
+        OutlinedButton(onClick = {
+            try { AndroidColor.parseColor(customHex); onPalette(customHex) ; message = "Color personalizado aplicado." }
+            catch (_: Exception) { message = "Formato HEX no válido." }
+        }) { Text("Aplicar color") }
+        Divider()
+        Text("Configuración", color = Ink, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { export.launch("Pixelbox-configuracion.json") }) { Text("Exportar") }
+            OutlinedButton(onClick = { importPicker.launch(arrayOf("application/json", "text/*")) }) { Text("Importar") }
+        }
+        if (message.isNotEmpty()) Text(message, color = Color.Gray, fontSize = 12.sp)
+        Divider()
+        Text("Diagnóstico", color = Ink, fontWeight = FontWeight.SemiBold)
+        Text("Versión de Android: ${Build.VERSION.RELEASE}", color = Ink, fontSize = 13.sp)
+        Text("Nivel de API: ${Build.VERSION.SDK_INT}", color = Ink, fontSize = 13.sp)
+        Text("Herramientas registradas: ${catalog.size}", color = Ink, fontSize = 13.sp)
+        Text("Favoritos guardados: ${favorites.size}", color = Ink, fontSize = 13.sp)
+        Text("Pixelbox Lite procesa las herramientas compatibles en el dispositivo. No necesita una cuenta.", color = Color.Gray, fontSize = 12.sp)
+        Divider()
+        OutlinedButton(onClick = { confirmClear = true }) { Text("Borrar configuración y favoritos") }
+        Text("Los documentos que guardaste fuera de la aplicación no se borran.", color = Color.Gray, fontSize = 12.sp)
+    }
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("Borrar datos de Pixelbox Lite") },
+            text = { Text("Se borrarán favoritos, ajustes y el acceso guardado a la carpeta. Los archivos que guardaste fuera de la app permanecerán intactos.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onClearData()
+                    confirmClear = false
+                    message = "Configuración y favoritos borrados."
+                }) { Text("Borrar") }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancelar") } }
+        )
+    }
+}
+
+
+private val pixelPatterns = mapOf(
+    "timer" to listOf("00100", "01110", "10001", "10101", "01110"),
+    "units" to listOf("00100", "01110", "10101", "01110", "00100"),
+    "text" to listOf("01110", "10001", "11111", "10001", "10001"),
+    "textcase" to listOf("11010", "10101", "11111", "10101", "10101"),
+    "reverse" to listOf("00111", "01000", "11111", "01000", "11100"),
+    "wordfreq" to listOf("00100", "10100", "10110", "10110", "11111"),
+    "base" to listOf("11010", "10101", "10101", "10101", "11010"),
+    "calc" to listOf("00100", "00100", "11111", "00100", "00100"),
+    "percent" to listOf("11001", "11010", "00100", "01011", "10011"),
+    "ratio" to listOf("10001", "00100", "11111", "00100", "10001"),
+    "roman" to listOf("10001", "11011", "10101", "10001", "10001"),
+    "prime" to listOf("11110", "10001", "11110", "10000", "10000"),
+    "fraction" to listOf("00010", "00100", "01110", "00100", "01000"),
+    "equation" to listOf("10001", "00110", "01100", "00110", "10001"),
+    "geometry" to listOf("00100", "01110", "10101", "11111", "10001"),
+    "ohm" to listOf("10001", "10001", "11111", "10001", "10001"),
+    "density" to listOf("00100", "01010", "10001", "11111", "00100"),
+    "motion" to listOf("10000", "11000", "11100", "11110", "11111"),
+    "energy" to listOf("00010", "00110", "01100", "11000", "10000"),
+    "pressure" to listOf("11111", "10101", "11111", "00100", "00100"),
+    "countdown" to listOf("11011", "10001", "10101", "10001", "11011"),
+    "datediff" to listOf("11111", "10001", "10111", "10001", "11111"),
+    "timestamp" to listOf("00100", "01110", "10101", "00100", "00100"),
+    "transfer" to listOf("11000", "01100", "00110", "00011", "00001"),
+    "uuid" to listOf("10001", "11111", "10101", "11111", "10001"),
+    "random" to listOf("10101", "01110", "11111", "01110", "10101"),
+    "slug" to listOf("10000", "10000", "11110", "00010", "00010"),
+    "textsort" to listOf("11111", "00100", "00100", "00100", "11111"),
+    "regex" to listOf("11001", "00110", "01100", "00110", "11001"),
+    "contrast" to listOf("11111", "00000", "01110", "00000", "11111"),
+    "jsonminify" to listOf("01110", "01010", "01010", "01010", "01110"),
+    "password" to listOf("01110", "10001", "11111", "11011", "11111"),
+    "stats" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "vector" to listOf("10001", "11011", "01110", "00100", "00100"),
+    "matrix" to listOf("11111", "10101", "11011", "10101", "11111"),
+    "factorial" to listOf("11111", "10000", "11110", "10000", "10000"),
+    "fibonacci" to listOf("10101", "01110", "00100", "01110", "10101"),
+    "derivative" to listOf("00100", "10101", "01110", "10101", "00100"),
+    "integral" to listOf("10001", "10001", "01010", "01010", "00100"),
+    "html" to listOf("10101", "11111", "10001", "11111", "10101"),
+    "files" to listOf("11110", "10001", "11111", "10001", "11111"),
+    "pdf" to listOf("11111", "10001", "11110", "10000", "10000"),
+    "image" to listOf("11111", "10001", "10101", "10011", "11111"),
+    "layers" to listOf("11111", "10101", "00100", "10101", "11111"),
+    "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
+    "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
+    "network" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "hash" to listOf("01010", "11111", "01010", "11111", "01010"),
+    "json" to listOf("01110", "01000", "01100", "01000", "01110"),
+    "base64" to listOf("11011", "10101", "11111", "10101", "11011"),
+    "url" to listOf("10001", "10101", "00100", "10101", "10001"),
+    "color" to listOf("01110", "10001", "10101", "10001", "01110"),
+    "qr" to listOf("11011", "11011", "00100", "10111", "10111"),
+    "notes" to listOf("11111", "10000", "11110", "10000", "11111")
+)
+
+@Composable
+internal fun PixelIcon(id: String, background: Color) {
+    val pattern = pixelPatterns[id] ?: listOf("11111", "10001", "10101", "10001", "11111")
+    Box(Modifier.size(36.dp).background(background, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(26.dp)) {
+            val cell = size.width / 5f
+            pattern.forEachIndexed { y, row ->
+                row.forEachIndexed { x, bit ->
+                    if (bit == '1') drawRect(
+                        color = Ink,
+                        topLeft = Offset(x * cell, y * cell),
+                        size = Size(cell * .82f, cell * .82f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+internal fun HtmlExecutorTool() {
+    val context = LocalContext.current
+    var html by remember { mutableStateOf("<h1>Hola, Pixelbox</h1>\n<p>Tu proyecto funciona sin conexión.</p>") }
+    var css by remember { mutableStateOf("body { font-family: sans-serif; padding: 20px; background: #f8f5f1; color: #34383e; }") }
+    var js by remember { mutableStateOf("console.log('Pixelbox Lite listo');") }
+    var tab by remember { mutableStateOf("HTML") }
+    var document by remember { mutableStateOf("") }
+    var preview by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/html")) { uri ->
+        if (uri != null) {
+            status = try {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(document) }
+                    ?: error("No se pudo crear el archivo.")
+                "Proyecto HTML guardado."
+            } catch (e: Exception) { "Error al guardar: " + (e.message ?: "desconocido") }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("HTML", "CSS", "JS").forEach { name ->
+                FilterChip(selected = tab == name, onClick = { tab = name }, label = { Text(name) })
+            }
+        }
+        when (tab) {
+            "HTML" -> OutlinedTextField(html, { html = it }, Modifier.fillMaxWidth().heightIn(min = 180.dp), label = { Text("HTML") }, minLines = 7)
+            "CSS" -> OutlinedTextField(css, { css = it }, Modifier.fillMaxWidth().heightIn(min = 180.dp), label = { Text("CSS") }, minLines = 7)
+            else -> OutlinedTextField(js, { js = it }, Modifier.fillMaxWidth().heightIn(min = 180.dp), label = { Text("JavaScript") }, minLines = 7)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                document = "<!doctype html><html><head><meta charset=\"utf-8\"><style>$css</style></head><body>$html<script>$js</script></body></html>"
+                preview = true
+                status = "Vista previa local. Las solicitudes de red están bloqueadas."
+            }) { Text("Ejecutar") }
+            OutlinedButton(onClick = {
+                document = "<!doctype html><html><head><meta charset=\"utf-8\"><style>$css</style></head><body>$html<script>$js</script></body></html>"
+                save.launch("Pixelbox-proyecto.html")
+            }) { Text("Guardar HTML") }
+        }
+        if (preview) {
+            Text("Vista previa", color = Ink, fontWeight = FontWeight.SemiBold)
+            AndroidView(
+                modifier = Modifier.fillMaxWidth().height(330.dp),
+                factory = { viewContext ->
+                    WebView(viewContext).apply {
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = false
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
+                        settings.blockNetworkLoads = true
+                        webViewClient = WebViewClient()
+                    }
+                },
+                update = { it.loadDataWithBaseURL(null, document, "text/html", "UTF-8", null) }
+            )
+        }
+        if (status.isNotEmpty()) Text(status, color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+private data class PaintStroke(
+    val points: SnapshotStateList<Offset>,
+    val color: Color,
+    val layer: Int
+)
+
+@Composable
+internal fun LayerDrawingTool() {
+    val strokes = remember { mutableStateListOf<PaintStroke>() }
+    val visibility = remember { mutableStateListOf(true) }
+    var activeLayer by remember { mutableIntStateOf(0) }
+    var activeColor by remember { mutableStateOf(Color(0xFF34383E)) }
+    var currentStroke by remember { mutableStateOf<PaintStroke?>(null) }
+    var canvasWidth by remember { mutableFloatStateOf(1f) }
+    var canvasHeight by remember { mutableFloatStateOf(1f) }
+    val colors = listOf(Color(0xFF34383E), Color(0xFFB8756E), Color(0xFF718CA8), Color(0xFF718E7A))
+    val context = LocalContext.current
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        if (uri != null) {
+            try {
+                val width = 1000
+                val height = 700
+                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                bitmap.eraseColor(AndroidColor.WHITE)
+                val canvas = AndroidCanvas(bitmap)
+                val scaleX = width / canvasWidth.coerceAtLeast(1f)
+                val scaleY = height / canvasHeight.coerceAtLeast(1f)
+                strokes.filter { visibility.getOrElse(it.layer) { true } }.forEach { stroke ->
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = stroke.color.toArgb()
+                        strokeWidth = 5f * scaleX
+                        strokeCap = Paint.Cap.ROUND
+                        strokeJoin = Paint.Join.ROUND
+                    }
+                    stroke.points.zipWithNext().forEach { (a, b) ->
+                        canvas.drawLine(a.x * scaleX, a.y * scaleY, b.x * scaleX, b.y * scaleY, paint)
+                    }
+                    if (stroke.points.size == 1) {
+                        val p = stroke.points.first()
+                        canvas.drawCircle(p.x * scaleX, p.y * scaleY, 3f * scaleX, paint)
+                    }
+                }
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) error("No se pudo exportar.")
+                } ?: error("No se pudo crear el archivo.")
+                bitmap.recycle()
+            } catch (e: Exception) { }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Capa ${activeLayer + 1}", color = Ink, fontWeight = FontWeight.SemiBold)
+            OutlinedButton(onClick = {
+                if (visibility.size < 5) {
+                    visibility.add(true)
+                    activeLayer = visibility.lastIndex
+                }
+            }, enabled = visibility.size < 5) { Text("Añadir capa") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            visibility.indices.forEach { index ->
+                FilterChip(selected = activeLayer == index, onClick = { activeLayer = index },
+                    label = { Text("Capa ${index + 1}") })
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            colors.forEach { color ->
+                Box(Modifier.size(28.dp).background(color, RoundedCornerShape(6.dp)).clickable { activeColor = color })
+            }
+            OutlinedButton(onClick = { visibility[activeLayer] = !visibility[activeLayer] }) {
+                Text(if (visibility[activeLayer]) "Ocultar" else "Mostrar")
+            }
+        }
+        Canvas(
+            Modifier.fillMaxWidth().height(350.dp).background(Color.White, RoundedCornerShape(10.dp))
+                .onSizeChanged { canvasWidth = it.width.toFloat(); canvasHeight = it.height.toFloat() }
+                .pointerInput(activeLayer, activeColor) {
+                    detectDragGestures(
+                        onDragStart = { position ->
+                            val stroke = PaintStroke(mutableStateListOf(position), activeColor, activeLayer)
+                            strokes.add(stroke)
+                            currentStroke = stroke
+                        },
+                        onDrag = { change, _ ->
+                            currentStroke?.points?.add(change.position)
+                            change.consume()
+                        },
+                        onDragEnd = { currentStroke = null },
+                        onDragCancel = { currentStroke = null }
+                    )
+                }
+        ) {
+            strokes.filter { visibility.getOrElse(it.layer) { true } }.forEach { stroke ->
+                if (stroke.points.size == 1) {
+                    drawCircle(stroke.color, 3.dp.toPx(), stroke.points.first())
+                } else {
+                    stroke.points.zipWithNext().forEach { (a, b) ->
+                        drawLine(stroke.color, a, b, strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round)
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { strokes.removeAll { it.layer == activeLayer } }) { Text("Limpiar capa") }
+            OutlinedButton(onClick = { strokes.lastOrNull { it.layer == activeLayer }?.let { strokes.remove(it) } }) { Text("Deshacer") }
+            Button(onClick = { save.launch("Pixelbox-dibujo.png") }, enabled = strokes.isNotEmpty()) { Text("Exportar PNG") }
+        }
+        Text("Dibujo multicapa básico. Puedes mostrar, ocultar, limpiar y exportar cada composición.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+internal fun FractionTool() {
+    var a by remember { mutableStateOf("1") }
+    var b by remember { mutableStateOf("2") }
+    var c by remember { mutableStateOf("1") }
+    var d by remember { mutableStateOf("3") }
+    var operation by remember { mutableStateOf("+") }
+    val values = listOf(a, b, c, d).map { it.toLongOrNull() }
+    val result = remember(a, b, c, d, operation) {
+        try {
+            val (n1, d1, n2, d2) = values
+            if (listOf(n1, d1, n2, d2).any { it == null || it == Long.MIN_VALUE || kotlin.math.abs(it) > 1_000_000_000L } || d1 == 0L || d2 == 0L) null
+            else {
+                val x = n1!!; val y = d1!!; val z = n2!!; val w = d2!!
+                val numerator = when (operation) { "+" -> x * w + z * y; "-" -> x * w - z * y; "×" -> x * z; else -> x * w }
+                val denominator = when (operation) { "+", "-" -> y * w; "×" -> y * w; else -> y * z }
+                if (denominator == 0L) null else {
+                    val divisor = gcdLong(kotlin.math.abs(numerator), kotlin.math.abs(denominator)).coerceAtLeast(1L)
+                    "${numerator / divisor}/${denominator / divisor}"
+                }
+            }
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Primera fracción", color = Ink, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(a, { a = it }, Modifier.weight(1f), label = { Text("Numerador") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            OutlinedTextField(b, { b = it }, Modifier.weight(1f), label = { Text("Denominador") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("+", "-", "×", "÷").forEach { op -> FilterChip(selected = operation == op, onClick = { operation = op }, label = { Text(op) }) }
+        }
+        Text("Segunda fracción", color = Ink, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(c, { c = it }, Modifier.weight(1f), label = { Text("Numerador") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            OutlinedTextField(d, { d = it }, Modifier.weight(1f), label = { Text("Denominador") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        }
+        Text("Resultado: ${result ?: "Revisa los valores y evita dividir por cero."}", color = Ink, fontSize = 20.sp)
+    }
+}
+
+@Composable
+internal fun EquationTool() {
+    var a by remember { mutableStateOf("1") }
+    var b by remember { mutableStateOf("-3") }
+    var c by remember { mutableStateOf("2") }
+    val result = remember(a, b, c) {
+        val av = a.toDoubleOrNull()
+        val bv = b.toDoubleOrNull()
+        val cv = c.toDoubleOrNull()
+        if (av == null || bv == null || cv == null || !av.isFinite() || !bv.isFinite() || !cv.isFinite()) "Introduce coeficientes válidos."
+        else if (av == 0.0 && bv == 0.0) "No hay una ecuación lineal o cuadrática válida."
+        else if (av == 0.0) "x = ${formatNumber(-cv / bv)}"
+        else {
+            val discriminant = bv * bv - 4 * av * cv
+            if (discriminant >= 0) {
+                val root = sqrt(discriminant)
+                "x₁ = ${formatNumber((-bv + root) / (2 * av))}\nx₂ = ${formatNumber((-bv - root) / (2 * av))}"
+            } else {
+                val real = -bv / (2 * av)
+                val imaginary = sqrt(-discriminant) / abs(2 * av)
+                "x₁ = ${formatNumber(real)} + ${formatNumber(imaginary)}i\nx₂ = ${formatNumber(real)} - ${formatNumber(imaginary)}i"
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Resuelve ax² + bx + c = 0", color = Ink, fontWeight = FontWeight.SemiBold)
+        listOf("a" to a, "b" to b, "c" to c).forEach { (label, value) ->
+            OutlinedTextField(value, { new -> when (label) { "a" -> a = new; "b" -> b = new; else -> c = new } },
+                Modifier.fillMaxWidth(), label = { Text("Coeficiente $label") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+        }
+        Text(result, color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun GeometryTool() {
+    var shape by remember { mutableStateOf("Círculo") }
+    var first by remember { mutableStateOf("5") }
+    var second by remember { mutableStateOf("8") }
+    val x = first.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val y = second.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Círculo", "Rectángulo", "Triángulo").forEach { item ->
+                FilterChip(selected = shape == item, onClick = { shape = item }, label = { Text(item) })
+            }
+        }
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text(if (shape == "Círculo") "Radio" else "Base o ancho") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (shape != "Círculo") OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text(if (shape == "Rectángulo") "Alto" else "Altura") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (x == null || (shape != "Círculo" && y == null)) Text("Introduce medidas positivas.", color = Color.Gray)
+        else if (shape == "Círculo") {
+            Text("Área: ${formatNumber(PI * x * x)}", color = Ink)
+            Text("Perímetro: ${formatNumber(2 * PI * x)}", color = Ink)
+        } else if (shape == "Rectángulo") {
+            Text("Área: ${formatNumber(x * y!!)}", color = Ink)
+            Text("Perímetro: ${formatNumber(2 * (x + y))}", color = Ink)
+        } else Text("Área: ${formatNumber(x * y!! / 2)}", color = Ink)
+    }
+}
+
+@Composable
+internal fun StatisticsTool() {
+    var input by remember { mutableStateOf("4, 8, 6, 5, 3, 7, 9") }
+    val values = remember(input) {
+        input.split(",", ";", " ", "\n", "\t").mapNotNull { it.trim().replace(',', '.').toDoubleOrNull()?.takeIf { n -> n.isFinite() } }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Números separados por coma o espacio") }, minLines = 3)
+        if (values.isEmpty()) Text("No se detectaron números.", color = Color.Gray)
+        else {
+            val sorted = values.sorted()
+            val mean = values.average()
+            val median = if (sorted.size % 2 == 1) sorted[sorted.size / 2] else (sorted[sorted.size / 2 - 1] + sorted[sorted.size / 2]) / 2
+            val variance = values.map { (it - mean) * (it - mean) }.average()
+            listOf(
+                "Cantidad" to values.size.toString(),
+                "Media" to formatNumber(mean),
+                "Mediana" to formatNumber(median),
+                "Mínimo" to formatNumber(sorted.first()),
+                "Máximo" to formatNumber(sorted.last()),
+                "Desviación estándar poblacional" to formatNumber(sqrt(variance))
+            ).forEach { (label, value) -> Text("$label: $value", color = Ink) }
+        }
+    }
+}
+
+@Composable
+internal fun VectorTool() {
+    var input by remember { mutableStateOf("1, 2, 3; 4, 5, 6") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Vector A; Vector B (x,y,z)") }, minLines = 2)
+        if (values.size != 6) Text("Introduce seis valores: x,y,z; x,y,z.", color = Color.Gray)
+        else {
+            val (ax, ay, az, bx, by, bz) = values
+            Text("A · B = ${formatNumber(ax * bx + ay * by + az * bz)}", color = Ink)
+            Text("A × B = (${formatNumber(ay * bz - az * by)}, ${formatNumber(az * bx - ax * bz)}, ${formatNumber(ax * by - ay * bx)})", color = Ink)
+            Text("|A| = ${formatNumber(sqrt(ax * ax + ay * ay + az * az))}", color = Ink)
+            Text("|B| = ${formatNumber(sqrt(bx * bx + by * by + bz * bz))}", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun MatrixTool() {
+    var input by remember { mutableStateOf("1,2,3,4; 5,6,7,8") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Matriz A (4 valores); Matriz B (4 valores)") }, minLines = 2)
+        if (values.size != 8) Text("Introduce 8 números para dos matrices 2×2.", color = Color.Gray)
+        else {
+            val a = values.take(4); val b = values.drop(4)
+            val detA = a[0] * a[3] - a[1] * a[2]
+            val detB = b[0] * b[3] - b[1] * b[2]
+            Text("det(A) = ${formatNumber(detA)}", color = Ink)
+            Text("det(B) = ${formatNumber(detB)}", color = Ink)
+            Text("A × B", color = Ink, fontWeight = FontWeight.SemiBold)
+            Text("${formatNumber(a[0]*b[0]+a[1]*b[2])}, ${formatNumber(a[0]*b[1]+a[1]*b[3])}\n${formatNumber(a[2]*b[0]+a[3]*b[2])}, ${formatNumber(a[2]*b[1]+a[3]*b[3])}", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun FactorialTool() {
+    var input by remember { mutableStateOf("10") }
+    val n = input.toIntOrNull()
+    val result = remember(n) {
+        if (n == null || n !in 0..20) null else (1L..n.toLong()).fold(1L) { acc, value -> acc * value }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entero de 0 a 20") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(result?.let { "$n! = $it" } ?: "Introduce un entero entre 0 y 20.", color = Ink, fontSize = 20.sp)
+    }
+}
+
+@Composable
+internal fun FibonacciTool() {
+    var input by remember { mutableStateOf("20") }
+    val n = input.toIntOrNull()
+    val result = remember(n) {
+        if (n == null || n !in 0..100) null else {
+            var a = BigInteger.ZERO
+            var b = BigInteger.ONE
+            repeat(n) { val next = a + b; a = b; b = next }
+            a
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Posición (0 a 100)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(result?.let { "F($n) = $it" } ?: "Introduce una posición entre 0 y 100.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun DerivativeTool() {
+    var expression by remember { mutableStateOf("x^2 + 3*x") }
+    var point by remember { mutableStateOf("2") }
+    val result = remember(expression, point) {
+        val x = point.toDoubleOrNull()
+        if (x == null || !x.isFinite()) null else try {
+            val h = 0.00001
+            val plus = ExpressionParser(expression, mapOf("x" to x + h)).parse()
+            val minus = ExpressionParser(expression, mapOf("x" to x - h)).parse()
+            formatNumber((plus - minus) / (2 * h))
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(expression, { expression = it }, Modifier.fillMaxWidth(), label = { Text("f(x)") })
+        OutlinedTextField(point, { point = it }, Modifier.fillMaxWidth(), label = { Text("Punto x") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text("f'(x) ≈ ${result ?: "Expresión no válida."}", color = Ink, fontSize = 19.sp)
+        Text("Aproximación numérica por diferencias centrales.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+@Composable
+internal fun IntegralTool() {
+    var expression by remember { mutableStateOf("x^2") }
+    var lower by remember { mutableStateOf("0") }
+    var upper by remember { mutableStateOf("3") }
+    val result = remember(expression, lower, upper) {
+        val a = lower.toDoubleOrNull()
+        val b = upper.toDoubleOrNull()
+        if (a == null || b == null || !a.isFinite() || !b.isFinite() || a == b) null else try {
+            val n = 200
+            val h = (b - a) / n
+            var sum = ExpressionParser(expression, mapOf("x" to a)).parse() + ExpressionParser(expression, mapOf("x" to b)).parse()
+            for (i in 1 until n) {
+                val x = a + i * h
+                val y = ExpressionParser(expression, mapOf("x" to x)).parse()
+                sum += if (i % 2 == 0) 2 * y else 4 * y
+            }
+            formatNumber(sum * h / 3.0)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(expression, { expression = it }, Modifier.fillMaxWidth(), label = { Text("f(x)") })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(lower, { lower = it }, Modifier.weight(1f), label = { Text("Límite inferior") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            OutlinedTextField(upper, { upper = it }, Modifier.weight(1f), label = { Text("Límite superior") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        }
+        Text("Integral ≈ ${result ?: "Expresión o límites no válidos."}", color = Ink, fontSize = 19.sp)
+        Text("Regla de Simpson compuesta con 200 subintervalos.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+internal fun OhmTool() {
+    var voltage by remember { mutableStateOf("12") }
+    var current by remember { mutableStateOf("2") }
+    val v = voltage.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val i = current.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(voltage, { voltage = it }, Modifier.fillMaxWidth(), label = { Text("Voltaje (V)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(current, { current = it }, Modifier.fillMaxWidth(), label = { Text("Corriente (A)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (v == null || i == null || i == 0.0) Text("Introduce valores válidos y una corriente distinta de cero.", color = Color.Gray)
+        else {
+            Text("Resistencia: ${formatNumber(v / i)} Ω", color = Ink)
+            Text("Potencia: ${formatNumber(v * i)} W", color = Ink)
+        }
+        Text("Cálculo teórico mediante V = I × R y P = V × I.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+@Composable
+internal fun DensityTool() {
+    var mass by remember { mutableStateOf("100") }
+    var volume by remember { mutableStateOf("20") }
+    val m = mass.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val v = volume.toDoubleOrNull()?.takeIf { it.isFinite() && it != 0.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(mass, { mass = it }, Modifier.fillMaxWidth(), label = { Text("Masa (g)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(volume, { volume = it }, Modifier.fillMaxWidth(), label = { Text("Volumen (cm³)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (m != null && v != null) "Densidad: ${formatNumber(m / v)} g/cm³" else "Introduce una masa y un volumen válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun MotionTool() {
+    var distance by remember { mutableStateOf("100") }
+    var time by remember { mutableStateOf("10") }
+    val d = distance.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val t = time.toDoubleOrNull()?.takeIf { it.isFinite() && it != 0.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(distance, { distance = it }, Modifier.fillMaxWidth(), label = { Text("Distancia (metros)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(time, { time = it }, Modifier.fillMaxWidth(), label = { Text("Tiempo (segundos)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (d != null && t != null) {
+            Text("Velocidad media: ${formatNumber(d / t)} m/s", color = Ink, fontSize = 19.sp)
+            Text("Equivalente: ${formatNumber(d / t * 3.6)} km/h", color = Ink)
+        } else Text("Introduce distancia y tiempo válidos.", color = Color.Gray)
+    }
+}
+
+@Composable
+internal fun EnergyTool() {
+    var mass by remember { mutableStateOf("2") }
+    var speed by remember { mutableStateOf("5") }
+    val m = mass.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val v = speed.toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(mass, { mass = it }, Modifier.fillMaxWidth(), label = { Text("Masa (kg)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(speed, { speed = it }, Modifier.fillMaxWidth(), label = { Text("Velocidad (m/s)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (m != null && v != null) "Energía cinética: ${formatNumber(0.5 * m * v * v)} J" else "Introduce valores válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun PressureTool() {
+    var force by remember { mutableStateOf("100") }
+    var area by remember { mutableStateOf("2") }
+    val f = force.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val a = area.toDoubleOrNull()?.takeIf { it.isFinite() && it != 0.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(force, { force = it }, Modifier.fillMaxWidth(), label = { Text("Fuerza (N)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(area, { area = it }, Modifier.fillMaxWidth(), label = { Text("Área (m²)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (f != null && a != null) "Presión: ${formatNumber(f / a)} Pa" else "Introduce valores válidos y un área distinta de cero.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+
+@Composable
+internal fun CountdownTool() {
+    var secondsInput by remember { mutableStateOf("60") }
+    var remaining by remember { mutableLongStateOf(60L) }
+    var running by remember { mutableStateOf(false) }
+    var endAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(running) {
+        while (running) {
+            remaining = ((endAt - SystemClock.elapsedRealtime()).coerceAtLeast(0L) + 999L) / 1000L
+            if (remaining == 0L) running = false else delay(100)
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(secondsInput, {
+            secondsInput = it
+            if (!running) remaining = it.toLongOrNull()?.coerceIn(1L, 86_400L) ?: 0L
+        }, Modifier.fillMaxWidth(), label = { Text("Duración en segundos") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text("$remaining s", color = Ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                if (running) running = false
+                else {
+                    if (remaining <= 0L) remaining = secondsInput.toLongOrNull()?.coerceIn(1L, 86_400L) ?: 60L
+                    endAt = SystemClock.elapsedRealtime() + remaining * 1000L
+                    running = true
+                }
+            }, enabled = running || secondsInput.toLongOrNull()?.let { it in 1L..86_400L } == true) { Text(if (running) "Pausar" else "Iniciar") }
+            OutlinedButton(onClick = {
+                running = false
+                remaining = secondsInput.toLongOrNull()?.coerceIn(1L, 86_400L) ?: 60L
+            }) { Text("Reiniciar") }
+        }
+        if (!running && remaining == 0L) Text("Tiempo terminado.", color = Color(0xFFB8756E), fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+internal fun DateDifferenceTool() {
+    var start by remember { mutableStateOf("2026-01-01") }
+    var end by remember { mutableStateOf("2026-12-31") }
+    val days = remember(start, end) {
+        try {
+            val format = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false; timeZone = TimeZone.getTimeZone("UTC") }
+            val a = format.parse(start)?.time ?: return@remember null
+            val b = format.parse(end)?.time ?: return@remember null
+            kotlin.math.abs((b - a) / 86_400_000L)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(start, { start = it }, Modifier.fillMaxWidth(), label = { Text("Fecha inicial (AAAA-MM-DD)") })
+        OutlinedTextField(end, { end = it }, Modifier.fillMaxWidth(), label = { Text("Fecha final (AAAA-MM-DD)") })
+        Text(days?.let { "Diferencia: $it días" } ?: "Formato de fecha no válido.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun TimestampTool() {
+    var input by remember { mutableStateOf("0") }
+    var milliseconds by remember { mutableStateOf(false) }
+    val date = remember(input, milliseconds) {
+        input.toLongOrNull()?.let {
+            try {
+                val value = if (milliseconds) it else Math.multiplyExact(it, 1000L)
+                SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(Date(value))
+            } catch (_: Exception) { null }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Marca de tiempo Unix") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = milliseconds, onCheckedChange = { milliseconds = it })
+            Text("La entrada está en milisegundos", color = Ink, fontSize = 13.sp)
+        }
+        Text(date ?: "Marca de tiempo no válida.", color = Ink, fontSize = 17.sp)
+    }
+}
+
+@Composable
+internal fun TransferTimeTool() {
+    var megabytes by remember { mutableStateOf("100") }
+    var megabits by remember { mutableStateOf("20") }
+    val size = megabytes.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val speed = megabits.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(megabytes, { megabytes = it }, Modifier.fillMaxWidth(), label = { Text("Tamaño del archivo (MB)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(megabits, { megabits = it }, Modifier.fillMaxWidth(), label = { Text("Velocidad (Mbps)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (size != null && speed != null) {
+            val seconds = size * 8 / speed
+            Text("Tiempo teórico: ${formatNumber(seconds)} segundos", color = Ink, fontSize = 19.sp)
+            Text("No incluye latencia ni pérdidas de red.", color = Color.Gray, fontSize = 12.sp)
+        } else Text("Introduce valores válidos.", color = Color.Gray)
+    }
+}
+
+
+@Composable
+internal fun UuidTool() {
+    var value by remember { mutableStateOf(UUID.randomUUID().toString()) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Identificador único universal (UUID v4)", color = Color.Gray, fontSize = 12.sp)
+        Text(value, color = Ink, fontSize = 17.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { value = UUID.randomUUID().toString() }) { Text("Generar otro") }
+            CopyTextButton(value)
+        }
+    }
+}
+
+@Composable
+internal fun RandomNumberTool() {
+    var minimum by remember { mutableStateOf("1") }
+    var maximum by remember { mutableStateOf("100") }
+    var result by remember { mutableStateOf<Long?>(null) }
+    val min = minimum.toLongOrNull()
+    val max = maximum.toLongOrNull()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(minimum, { minimum = it; result = null }, Modifier.fillMaxWidth(), label = { Text("Mínimo") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(maximum, { maximum = it; result = null }, Modifier.fillMaxWidth(), label = { Text("Máximo") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Button(onClick = {
+            if (min != null && max != null && max >= min && min >= Int.MIN_VALUE.toLong() && max <= Int.MAX_VALUE.toLong() && max - min < Int.MAX_VALUE) {
+                result = min + SecureRandom().nextInt((max - min + 1).toInt())
+            }
+        }, enabled = min != null && max != null && max >= min && max - min < Int.MAX_VALUE) { Text("Generar") }
+        result?.let { Text("Resultado: $it", color = Ink, fontSize = 23.sp) }
+    }
+}
+
+@Composable
+internal fun SlugTool() {
+    var input by remember { mutableStateOf("") }
+    val slug = remember(input) {
+        Normalizer.normalize(input.lowercase(), Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .replace(Regex("[^a-z0-9]+"), "-")
+            .trim('-')
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto original") }, minLines = 3)
+        Text("Slug", color = Color.Gray, fontSize = 12.sp)
+        Text(slug, color = Ink, fontSize = 17.sp)
+        if (slug.isNotEmpty()) CopyTextButton(slug)
+    }
+}
+
+@Composable
+internal fun TextSortTool() {
+    var input by remember { mutableStateOf("") }
+    var descending by remember { mutableStateOf(false) }
+    var unique by remember { mutableStateOf(false) }
+    val lines = remember(input, descending, unique) {
+        val list = input.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val prepared = if (unique) list.distinct() else list
+        if (descending) prepared.sortedDescending() else prepared.sorted()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Una entrada por línea") }, minLines = 5)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(descending, { descending = it }); Text("Z → A", color = Ink)
+            Spacer(Modifier.width(12.dp))
+            Checkbox(unique, { unique = it }); Text("Quitar duplicados", color = Ink, fontSize = 12.sp)
+        }
+        Text(lines.joinToString("\n"), color = Ink)
+        if (lines.isNotEmpty()) CopyTextButton(lines.joinToString("\n"))
+    }
+}
+
+@Composable
+internal fun RegexTool() {
+    var pattern by remember { mutableStateOf("[A-Z]+") }
+    var input by remember { mutableStateOf("ABC 123 DEF") }
+    val matches = remember(pattern, input) {
+        try { Regex(pattern).findAll(input).take(100).map { it.value }.toList() to "" }
+        catch (e: Exception) { emptyList<String>() to (e.message ?: "Patrón inválido") }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(pattern, { pattern = it }, Modifier.fillMaxWidth(), label = { Text("Expresión regular") }, singleLine = true)
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto de prueba") }, minLines = 3)
+        if (matches.second.isNotEmpty()) Text("Error: ${matches.second}", color = Color(0xFFB04D45))
+        else {
+            Text("Coincidencias: ${matches.first.size}", color = Ink, fontWeight = FontWeight.SemiBold)
+            Text(matches.first.joinToString("\n").ifEmpty { "Sin coincidencias." }, color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun ContrastTool() {
+    var foreground by remember { mutableStateOf("#34383E") }
+    var background by remember { mutableStateOf("#FFFFFF") }
+    val ratio = remember(foreground, background) {
+        try {
+            fun luminance(hex: String): Double {
+                val color = AndroidColor.parseColor(hex)
+                val channels = listOf((color shr 16 and 255), (color shr 8 and 255), (color and 255)).map { channel ->
+                    val value = channel / 255.0
+                    if (value <= .04045) value / 12.92 else ((value + .055) / 1.055).pow(2.4)
+                }
+                return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2]
+            }
+            val a = luminance(foreground); val b = luminance(background)
+            val high = maxOf(a, b); val low = minOf(a, b)
+            (high + .05) / (low + .05)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(foreground, { foreground = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color de texto HEX") })
+        OutlinedTextField(background, { background = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color de fondo HEX") })
+        Text(ratio?.let { "Contraste: ${String.format(Locale.US, "%.2f:1", it)}" } ?: "Uno de los colores no es válido.", color = Ink, fontSize = 19.sp)
+        ratio?.let {
+            Text(if (it >= 7.0) "Cumple AAA para texto normal." else if (it >= 4.5) "Cumple AA para texto normal." else "No alcanza AA para texto normal.", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun JsonMinifyTool() {
+    var source by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(source, { source = it }, Modifier.fillMaxWidth(), label = { Text("JSON") }, minLines = 5)
+        Button(onClick = {
+            try {
+                val trimmed = source.trim()
+                result = when {
+                    trimmed.startsWith("{") -> org.json.JSONObject(trimmed).toString()
+                    trimmed.startsWith("[") -> org.json.JSONArray(trimmed).toString()
+                    else -> error("El JSON debe comenzar con { o [")
+                }
+                error = ""
+            } catch (e: Exception) { result = ""; error = e.message ?: "JSON inválido" }
+        }, enabled = source.isNotBlank()) { Text("Minificar") }
+        if (error.isNotEmpty()) Text(error, color = Color(0xFFB04D45))
+        if (result.isNotEmpty()) { Text(result, color = Ink, fontSize = 12.sp); CopyTextButton(result) }
+    }
+}
+
+@Composable
+internal fun PasswordTool() {
+    var length by remember { mutableIntStateOf(16) }
+    var includeSymbols by remember { mutableStateOf(true) }
+    var generated by remember { mutableStateOf("") }
+    val upper = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+    val lower = "abcdefghijkmnopqrstuvwxyz"
+    val digits = "23456789"
+    val symbols = "!@#$%&*+-=?_"
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Longitud: $length", color = Ink)
+        Slider(value = length.toFloat(), onValueChange = { length = it.toInt(); generated = "" }, valueRange = 8f..64f, steps = 55)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(includeSymbols, { includeSymbols = it; generated = "" })
+            Text("Incluir símbolos", color = Ink)
+        }
+        Button(onClick = {
+            val pool = upper + lower + digits + (if (includeSymbols) symbols else "")
+            val random = SecureRandom()
+            generated = buildString { repeat(length) { append(pool[random.nextInt(pool.length)]) } }
+        }) { Text("Generar contraseña") }
+        if (generated.isNotEmpty()) {
+            Text(generated, color = Ink, fontSize = 17.sp)
+            CopyTextButton(generated)
+        }
+        Text("No se guarda en la aplicación. Cópiala solo en un lugar seguro.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
