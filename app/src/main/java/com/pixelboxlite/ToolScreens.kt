@@ -1279,6 +1279,8 @@ internal fun SettingsPage(
     palette: String,
     onPalette: (String) -> Unit,
     favorites: List<String>,
+    dataFolder: String?,
+    onPickDataFolder: () -> Unit,
     onImportFavorites: (List<String>) -> Unit,
     onClearData: () -> Unit,
     onBack: () -> Unit
@@ -1358,6 +1360,10 @@ internal fun SettingsPage(
         Text("• Archivos: el acceso se concede mediante el selector de documentos o carpetas de Android.", color = Color.Gray, fontSize = 12.sp)
         Text("• Audio: reproduce archivos seleccionados; no utiliza el micrófono.", color = Color.Gray, fontSize = 12.sp)
         Text("No se solicita ubicación, contactos, cámara ni acceso general al almacenamiento.", color = Color.Gray, fontSize = 12.sp)
+        Divider()
+        Text("Carpeta de datos de usuario", color = Ink, fontWeight = FontWeight.SemiBold)
+        Text(if (dataFolder == null) "Todavía no hay una carpeta configurada." else "Carpeta de datos configurada. Los archivos se guardan allí cuando una herramienta ofrece guardado directo.", color = Color.Gray, fontSize = 12.sp)
+        OutlinedButton(onClick = onPickDataFolder) { Text(if (dataFolder == null) "Elegir carpeta" else "Cambiar carpeta") }
         Divider()
         OutlinedButton(onClick = { confirmClear = true }) { Text("Borrar configuración y favoritos") }
         Text("Los documentos que guardaste fuera de la aplicación no se borran.", color = Color.Gray, fontSize = 12.sp)
