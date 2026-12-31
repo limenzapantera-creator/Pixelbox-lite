@@ -1197,7 +1197,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Pistas de audio", color = Color.White, fontSize = 12.sp)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (isVoiceRecording) Button(onClick = { stopVoiceRecording() }) { Text("Detener grabación") }
-                        else OutlinedButton(onClick = { requestMicrophone.launch(Manifest.permission.RECORD_AUDIO) }) { Text("Grabar voz") }
+                        else OutlinedButton(onClick = { requestMicrophone.launch(Manifest.permission.RECORD_AUDIO) }, enabled = !exporting && !importingProject) { Text("Grabar voz") }
                         Text(if (isVoiceRecording) "● Grabando" else "Grabación local", color = if (isVoiceRecording) Color(0xFFFF8B82) else Color.LightGray, fontSize = 10.sp)
                     }
                     Text("La grabación solo empieza al pulsar el botón y se guarda localmente. Al salir del editor se detiene.", color = Color.LightGray, fontSize = 10.sp)
@@ -1218,7 +1218,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Añade música o una pista sonora externa.", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
-                        Button(onClick = { importAudio.launch(arrayOf("audio/*")) }) { Icon(Icons.Filled.MusicNote, null); Text(" Importar") }
+                        Button(onClick = { importAudio.launch(arrayOf("audio/*")) }, enabled = !exporting && !importingProject && !isVoiceRecording) { Icon(Icons.Filled.MusicNote, null); Text(" Importar") }
                     }
                     audioTracks.forEachIndexed { index, audio ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
