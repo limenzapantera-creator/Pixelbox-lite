@@ -16,6 +16,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -191,7 +193,7 @@ private fun PixelboxApp() {
 
 @Composable
 private fun ToolPage(tool: Tool, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(18.dp)) {
+    Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState())) {
         TextButton(onClick = onBack) { Text("← Categorías") }
         Text(tool.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
         Text(tool.category, color = Color.Gray, fontSize = 13.sp)
@@ -261,7 +263,7 @@ private fun UnitConverterTool() {
     val result = parsed?.let { convertUnits(it, group, from, to) }
     Spacer(Modifier.height(10.dp))
     Text("Tipo de conversión", color = Ink, fontWeight = FontWeight.SemiBold)
-    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         groups.forEach { name ->
             FilterChip(selected = group == name, onClick = { group = name }, label = { Text(name, fontSize = 11.sp) })
         }
@@ -434,12 +436,12 @@ private class ExpressionParser(private val source: String) {
             require(eat(')'))
             return x
         }
+        if (pos < source.length && source[pos] == 'π') { pos++; return PI }
         val start = pos
         while (pos < source.length && (source[pos].isDigit() || source[pos] == '.' || source[pos] == ',')) pos++
         if (pos > start) return source.substring(start, pos).replace(',', '.').toDouble()
         val wordStart = pos
         while (pos < source.length && source[pos].isLetter()) pos++
-        if (pos == wordStart && pos < source.length && source[pos] == 'π') { pos++; return PI }
         val word = source.substring(wordStart, pos).lowercase()
         if (word == "pi") return PI
         if (word == "e") return E
