@@ -1,10 +1,16 @@
 # Pixelbox Lite
 
-Catálogo actual: 290 herramientas nativas, cada una con un icono pixel-art propio.
+Catálogo actual: 292 herramientas nativas, cada una con un icono pixel-art propio.
 
 Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una web empaquetada; el visor HTML es una herramienta aislada para ejecutar proyectos locales. No requiere cuenta.
 
 ## Herramientas implementadas
+
+
+### Special
+- Calculadora científica, accesible desde la categoría Special.
+- Editor de audio local: importa WAV y formatos compatibles con el decodificador multimedia de Android; recorta, divide, une, ajusta volumen, normaliza, aplica fundidos, invierte, cambia velocidad, añade eco, reproduce una vista previa y exporta WAV PCM de 16 bits. La edición se limita para proteger la memoria del dispositivo.
+- Traductor con descarga bajo demanda de modelos de español, inglés y portugués. Los paquetes descargados permiten traducir sin conexión. English (UK) se ofrece como perfil separado de interfaz y aplica ajustes comunes de ortografía británica sobre el modelo inglés compartido; no es un modelo regional independiente.
 
 ### Matemáticas y ciencia
 - Calculadora científica con variables, paréntesis, potencias, trigonometría en grados, raíces y logaritmos.
