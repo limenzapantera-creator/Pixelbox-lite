@@ -184,6 +184,7 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "notes" -> NotesTool()
             "pdf" -> PdfViewerTool()
             "files" -> FileExplorerTool()
+            "archive" -> ArchiveTool()
             "qr" -> QrGeneratorTool()
             "network" -> NetworkDiagnosticTool()
             "html" -> HtmlExecutorTool()
@@ -2896,4 +2897,93 @@ private fun readZipEntryLimited(zip: ZipInputStream, limit: Int): ByteArray {
         output.write(buffer, 0, count)
     }
     return output.toByteArray()
+}
+
+
+@Composable
+internal fun ArchiveTool() {
+    val context = LocalContext.current
+    var selectedUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var pendingArchiveUri by remember { mutableStateOf<Uri?>(null) }
+    var status by remember { mutableStateOf("Crea o extrae archivos ZIP localmente.") }
+    val selectFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        selectedUris = uris
+        status = if (uris.isEmpty()) "No se seleccionaron archivos." else "${uris.size} archivos seleccionados."
+    }
+    val createZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { destination ->
+        if (destination != null && selectedUris.isNotEmpty()) {
+            status = try {
+                context.contentResolver.openOutputStream(destination)?.use { output ->
+                    ZipOutputStream(output).use { zip ->
+                        val used = mutableSetOf<String>()
+                        selectedUris.forEachIndexed { index, uri ->
+                            val displayName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                                if (cursor.moveToFirst()) cursor.getString(0) else null
+                            } ?: "archivo_$index"
+                            var safeName = displayName.substringAfterLast('/').substringAfterLast('\\').replace("..", "_")
+                            if (safeName.isBlank()) safeName = "archivo_$index"
+                            var unique = safeName
+                            var suffix = 1
+                            while (!used.add(unique)) { unique = "$suffix-$safeName"; suffix++ }
+                            zip.putNextEntry(ZipEntry(unique))
+                            context.contentResolver.openInputStream(uri)?.use { it.copyTo(zip) }
+                                ?: error("No se pudo leer $safeName.")
+                            zip.closeEntry()
+                        }
+                    }
+                } ?: error("No se pudo crear el ZIP.")
+                "Archivo ZIP creado con ${selectedUris.size} elementos."
+            } catch (e: Exception) { "Error al comprimir: " + (e.message ?: "desconocido") }
+        }
+    }
+    val zipPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { archiveUri ->
+        if (archiveUri != null) {
+            pendingArchiveUri = archiveUri
+            status = "ZIP seleccionado. Elige una carpeta de destino."
+        }
+    }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folderUri ->
+        val archiveUri = pendingArchiveUri
+        if (folderUri != null && archiveUri != null) {
+            status = try {
+                val root = DocumentFile.fromTreeUri(context, folderUri) ?: error("Carpeta no disponible.")
+                context.contentResolver.openInputStream(archiveUri)?.use { input ->
+                    ZipInputStream(input).use { zip ->
+                        var extracted = 0
+                        while (true) {
+                            val entry = zip.nextEntry ?: break
+                            if (!entry.isDirectory) {
+                                val filename = entry.name.substringAfterLast('/').substringAfterLast('\\')
+                                    .replace("..", "_").takeIf { it.isNotBlank() } ?: "archivo_$extracted"
+                                val file = root.createFile("application/octet-stream", filename)
+                                    ?: error("No se pudo crear $filename.")
+                                context.contentResolver.openOutputStream(file.uri)?.use { output ->
+                                    zip.copyTo(output)
+                                } ?: error("No se pudo escribir $filename.")
+                                extracted++
+                            }
+                            zip.closeEntry()
+                        }
+                        "Extracción terminada: $extracted archivos."
+                    }
+                } ?: error("No se pudo leer el ZIP.")
+            } catch (e: Exception) { "Error al extraer: " + (e.message ?: "archivo dañado") }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Crear archivo ZIP", color = Ink, fontWeight = FontWeight.SemiBold)
+        Button(onClick = { selectFiles.launch(arrayOf("*/*")) }) { Text("Seleccionar archivos") }
+        if (selectedUris.isNotEmpty()) {
+            Text("${selectedUris.size} archivos listos para comprimir.", color = Ink)
+            Button(onClick = { createZip.launch("Pixelbox-archivo.zip") }) { Text("Crear ZIP") }
+        }
+        Divider()
+        Text("Extraer archivo ZIP", color = Ink, fontWeight = FontWeight.SemiBold)
+        OutlinedButton(onClick = { zipPicker.launch(arrayOf("application/zip", "application/octet-stream")) }) { Text("Elegir ZIP") }
+        if (pendingArchiveUri != null) {
+            Button(onClick = { folderPicker.launch(null) }) { Text("Elegir carpeta de destino") }
+        }
+        Text(status, color = Color.Gray, fontSize = 12.sp)
+        Text("La extracción aplana las subcarpetas del ZIP para evitar rutas peligrosas.", color = Color.Gray, fontSize = 12.sp)
+    }
 }
