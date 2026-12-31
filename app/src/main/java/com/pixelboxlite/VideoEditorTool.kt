@@ -116,6 +116,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var imageOverlayUri by remember { mutableStateOf<Uri?>(null) }
     var imageOverlayScale by remember { mutableFloatStateOf(0.35f) }
     var imageOverlayAlpha by remember { mutableFloatStateOf(1f) }
+    var imageOverlayX by remember { mutableFloatStateOf(0.75f) }
+    var imageOverlayY by remember { mutableFloatStateOf(0.75f) }
     var textSize by remember { mutableFloatStateOf(28f) }
     var overlayColor by remember { mutableIntStateOf(android.graphics.Color.WHITE) }
     var brightness by remember { mutableFloatStateOf(0f) }
@@ -251,7 +253,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             overlays.add(TextOverlay.createStaticTextOverlay(styledText))
                         }
                         imageOverlayUri?.let { imageUri ->
-                            overlays.add(BitmapOverlay.createStaticBitmapOverlay(context, imageUri, StaticOverlaySettings.Builder().setScale(imageOverlayScale, imageOverlayScale).setAlphaScale(imageOverlayAlpha).setBackgroundFrameAnchor(0.75f, 0.75f).setOverlayFrameAnchor(1f, 1f).build()))
+                            overlays.add(BitmapOverlay.createStaticBitmapOverlay(context, imageUri, StaticOverlaySettings.Builder().setScale(imageOverlayScale, imageOverlayScale).setAlphaScale(imageOverlayAlpha).setBackgroundFrameAnchor(imageOverlayX, imageOverlayY).setOverlayFrameAnchor(0f, 0f).build()))
                         }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
@@ -372,6 +374,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("imageOverlayUri", imageOverlayUri?.toString() ?: "")
             root.put("imageOverlayScale", imageOverlayScale.toDouble())
             root.put("imageOverlayAlpha", imageOverlayAlpha.toDouble())
+            root.put("imageOverlayX", imageOverlayX.toDouble())
+            root.put("imageOverlayY", imageOverlayY.toDouble())
             root.put("textSize", textSize.toDouble())
             root.put("overlayColor", overlayColor)
             root.put("musicGain", musicGain.toDouble())
@@ -439,6 +443,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     imageOverlayUri = root.optString("imageOverlayUri", "").takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
                     imageOverlayScale = root.optDouble("imageOverlayScale", 0.35).toFloat().coerceIn(0.1f, 1f)
                     imageOverlayAlpha = root.optDouble("imageOverlayAlpha", 1.0).toFloat().coerceIn(0f, 1f)
+                    imageOverlayX = root.optDouble("imageOverlayX", 0.75).toFloat().coerceIn(-1f, 1f)
+                    imageOverlayY = root.optDouble("imageOverlayY", 0.75).toFloat().coerceIn(-1f, 1f)
                     textSize = root.optDouble("textSize", 28.0).toFloat().coerceIn(12f, 72f)
                     overlayColor = root.optInt("overlayColor", android.graphics.Color.WHITE)
                     musicGain = root.optDouble("musicGain", 0.8).toFloat().coerceIn(0f, 1f)
@@ -514,7 +520,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         )
                     }
                     imageOverlayUri?.let { uri ->
-                        VideoImageOverlayPreview(uri, Modifier.align(Alignment.TopEnd).fillMaxWidth(imageOverlayScale.coerceIn(0.1f, 1f)).padding(10.dp).alpha(imageOverlayAlpha))
+                        VideoImageOverlayPreview(uri, Modifier.align(Alignment.TopEnd).fillMaxWidth(imageOverlayScale.coerceIn(0.1f, 1f)).padding(10.dp).offset(x = (imageOverlayX * 35f).dp, y = (-imageOverlayY * 35f).dp).alpha(imageOverlayAlpha))
                     }
                 }
             }
@@ -736,6 +742,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         Slider(value = imageOverlayScale, onValueChange = { imageOverlayScale = it }, valueRange = 0.1f..1f)
                         Text("Opacidad: ${(imageOverlayAlpha * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
                         Slider(value = imageOverlayAlpha, onValueChange = { imageOverlayAlpha = it }, valueRange = 0f..1f)
+                        Text("Posición horizontal", color = Color.LightGray, fontSize = 10.sp)
+                        Slider(value = imageOverlayX, onValueChange = { imageOverlayX = it }, valueRange = -1f..1f)
+                        Text("Posición vertical", color = Color.LightGray, fontSize = 10.sp)
+                        Slider(value = imageOverlayY, onValueChange = { imageOverlayY = it }, valueRange = -1f..1f)
                     }
                     Text("El texto y la imagen se incorporan al vídeo exportado.", color = Color.LightGray, fontSize = 10.sp)
                 }
