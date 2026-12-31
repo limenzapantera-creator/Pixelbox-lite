@@ -92,7 +92,6 @@ private data class VideoClip(val uri: Uri, val name: String, val durationMs: Lon
 private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long, val gain: Float = 0.8f, val muted: Boolean = false, val trimStartMs: Long = 0L, val trimEndMs: Long = durationMs)
 private data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
 private data class OverlayKeyframe(val timeMs: Long, val textX: Float, val textY: Float, val textSize: Float, val textAlpha: Float, val imageX: Float, val imageY: Float, val imageScale: Float, val imageAlpha: Float, val textRotation: Float = 0f, val imageRotation: Float = 0f)
-private data class OverlayKeyframe(val timeMs: Long, val textX: Float, val textY: Float, val textSize: Float, val textAlpha: Float, val imageX: Float, val imageY: Float, val imageScale: Float, val imageAlpha: Float)
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -462,11 +461,6 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 overlayKeysJson.put(JSONObject().put("timeMs", key.timeMs).put("textX", key.textX.toDouble()).put("textY", key.textY.toDouble()).put("textSize", key.textSize.toDouble()).put("textAlpha", key.textAlpha.toDouble()).put("imageX", key.imageX.toDouble()).put("imageY", key.imageY.toDouble()).put("imageScale", key.imageScale.toDouble()).put("imageAlpha", key.imageAlpha.toDouble()).put("textRotation", key.textRotation.toDouble()).put("imageRotation", key.imageRotation.toDouble()))
             }
             root.put("overlayKeyframes", overlayKeysJson)
-            val overlayKeysJson = JSONArray()
-            overlayKeyframes.forEach { key ->
-                overlayKeysJson.put(JSONObject().put("timeMs", key.timeMs).put("textX", key.textX.toDouble()).put("textY", key.textY.toDouble()).put("textSize", key.textSize.toDouble()).put("textAlpha", key.textAlpha.toDouble()).put("imageX", key.imageX.toDouble()).put("imageY", key.imageY.toDouble()).put("imageScale", key.imageScale.toDouble()).put("imageAlpha", key.imageAlpha.toDouble()))
-            }
-            root.put("overlayKeyframes", overlayKeysJson)
             root.put("maskEnabled", maskEnabled)
             val currentMask = JSONArray()
             maskPoints.forEach { point -> currentMask.put(JSONArray().put(point.x.toDouble()).put(point.y.toDouble())) }
@@ -562,11 +556,6 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     for (i in 0 until savedOverlayKeys.length()) {
                         val key = savedOverlayKeys.getJSONObject(i)
                         overlayKeyframes = overlayKeyframes + OverlayKeyframe(key.optLong("timeMs", 0L), key.optDouble("textX", 0.0).toFloat(), key.optDouble("textY", -0.75).toFloat(), key.optDouble("textSize", 28.0).toFloat(), key.optDouble("textAlpha", 1.0).toFloat(), key.optDouble("imageX", 0.75).toFloat(), key.optDouble("imageY", 0.75).toFloat(), key.optDouble("imageScale", 0.35).toFloat(), key.optDouble("imageAlpha", 1.0).toFloat(), key.optDouble("textRotation", 0.0).toFloat(), key.optDouble("imageRotation", 0.0).toFloat())
-                    }
-                    val savedOverlayKeys = root.optJSONArray("overlayKeyframes") ?: JSONArray()
-                    for (i in 0 until savedOverlayKeys.length()) {
-                        val key = savedOverlayKeys.getJSONObject(i)
-                        overlayKeyframes = overlayKeyframes + OverlayKeyframe(key.optLong("timeMs", 0L), key.optDouble("textX", 0.0).toFloat(), key.optDouble("textY", -0.75).toFloat(), key.optDouble("textSize", 28.0).toFloat(), key.optDouble("textAlpha", 1.0).toFloat(), key.optDouble("imageX", 0.75).toFloat(), key.optDouble("imageY", 0.75).toFloat(), key.optDouble("imageScale", 0.35).toFloat(), key.optDouble("imageAlpha", 1.0).toFloat())
                     }
                     for (i in 0 until savedKeys.length()) {
                         val key = savedKeys.getJSONObject(i)
@@ -1032,7 +1021,7 @@ private fun interpolateOverlayKeyframe(timeMs: Long, keyframes: List<OverlayKeyf
     if (before == after || after.timeMs <= before.timeMs) return before
     val t = (timeMs - before.timeMs).toFloat() / (after.timeMs - before.timeMs)
     fun mix(a: Float, b: Float): Float = a + (b - a) * t
-    return OverlayKeyframe(timeMs, mix(before.textX, after.textX), mix(before.textY, after.textY), mix(before.textSize, after.textSize), mix(before.textAlpha, after.textAlpha), mix(before.imageX, after.imageX), mix(before.imageY, after.imageY), mix(before.imageScale, after.imageScale), mix(before.imageAlpha, after.imageAlpha))
+    return OverlayKeyframe(timeMs, mix(before.textX, after.textX), mix(before.textY, after.textY), mix(before.textSize, after.textSize), mix(before.textAlpha, after.textAlpha), mix(before.imageX, after.imageX), mix(before.imageY, after.imageY), mix(before.imageScale, after.imageScale), mix(before.imageAlpha, after.imageAlpha), mix(before.textRotation, after.textRotation), mix(before.imageRotation, after.imageRotation))
 }
 
 private fun loadEditorOverlayBitmap(context: Context, uri: Uri): Bitmap? {
