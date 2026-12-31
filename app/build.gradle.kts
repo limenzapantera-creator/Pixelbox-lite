@@ -28,6 +28,7 @@ dependencies {
  implementation("androidx.compose.material:material-icons-extended")
  implementation("com.google.zxing:core:3.5.3")
  implementation("androidx.documentfile:documentfile:1.0.1")
+ implementation("com.google.mlkit:translate:17.0.3")
  debugImplementation("androidx.compose.ui:ui-tooling")
  testImplementation("junit:junit:4.13.2")
 }
