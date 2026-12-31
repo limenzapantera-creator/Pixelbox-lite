@@ -1033,7 +1033,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             Row(Modifier.fillMaxSize()) {
                                 val thumbnailSamples = if (android.os.Build.VERSION.SDK_INT >= 27) listOf(0.12f, 0.5f, 0.88f) else listOf(0.5f)
                                 thumbnailSamples.forEach { fraction ->
-                                    VideoClipThumbnail(clip.uri, clip.sourceStartMs + (clip.segmentDurationMs * fraction).toLong(), Modifier.weight(1f).fillMaxHeight())
+                                    VideoClipThumbnail(clip.uri, clip.sourceStartMs + (clip.segmentDurationMs * (clip.trimStart + (clip.trimEnd - clip.trimStart) * fraction)).toLong(), Modifier.weight(1f).fillMaxHeight())
                                 }
                             }
                             Box(Modifier.fillMaxSize().background(Color(0x66000000)))
