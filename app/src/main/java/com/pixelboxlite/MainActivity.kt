@@ -212,6 +212,7 @@ internal val catalog = listOf(
     Tool("flip", "Voltear imagen", "Imágenes", "FLIP", true),
     Tool("crop", "Recortador de imagen", "Imágenes", "CROP", true),
     Tool("bgremove", "Quitar fondo uniforme", "Imágenes", "BG", true),
+    Tool("vectorizer", "Vectorizador PNG a SVG", "Imágenes", "SVG", true),
     Tool("mediainfo", "Información multimedia", "Audio y vídeo", "META", true),
     Tool("pdfinfo", "Información PDF", "Archivos", "PDF+", true),
     Tool("network", "Diagnóstico de red", "Redes", "NET", true),
