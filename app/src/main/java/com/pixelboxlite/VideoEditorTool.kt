@@ -265,11 +265,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         return effects
     }
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, isVoiceRecording) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP && isVoiceRecording) stopVoiceRecording() }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+
     DisposableEffect(Unit) {
         onDispose {
             if (!voiceRecordingFinalized.get()) {
@@ -706,6 +702,16 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             draftStatus = "Borrador guardado en el dispositivo"
             if (showStatus) status = draftStatus
         }.onFailure { if (showStatus) status = "No se pudo guardar el borrador: ${it.message}" }
+    }
+    DisposableEffect(lifecycleOwner, isVoiceRecording) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                if (isVoiceRecording) stopVoiceRecording()
+                saveDraft(showStatus = false)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(Unit) {
         while (true) {
