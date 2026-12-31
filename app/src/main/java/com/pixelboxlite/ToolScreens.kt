@@ -7122,3 +7122,212 @@ internal fun HexAlphaTool() {
         output?.let { CopyTextButton(it) }
     }
 }
+
+
+private fun csvCell(value: String): String =
+    if (value.contains(",") || value.contains("\"") || value.contains("\n")) "\"" + value.replace("\"", "\"\"") + "\"" else value
+
+@Composable
+internal fun JsonToCsvTool() {
+    var input by remember { mutableStateOf("[{\"name\":\"Ana\",\"age\":12},{\"name\":\"Luis\",\"age\":13}]") }
+    val output = remember(input) {
+        try {
+            val array = org.json.JSONArray(input)
+            require(array.length() > 0) { "El array está vacío." }
+            val first = array.getJSONObject(0)
+            val keys = first.keys().asSequence().toList()
+            val rows = (0 until array.length()).map { index ->
+                val item = array.getJSONObject(index)
+                keys.joinToString(",") { key -> csvCell(if (item.isNull(key)) "" else item.get(key).toString()) }
+            }
+            (keys.joinToString(",") { csvCell(it) } + "\n" + rows.joinToString("\n"))
+        } catch (e: Exception) { "Error: " + (e.message ?: "JSON no válido") }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Array JSON de objetos") }, minLines = 5)
+        Text(output, color = Ink, fontSize = 12.sp)
+        if (!output.startsWith("Error:")) CopyTextButton(output)
+    }
+}
+
+private fun convertCsvDelimiter(input: String, from: Char, to: Char): String {
+    val out = StringBuilder()
+    var quoted = false
+    input.forEach { ch ->
+        if (ch == '"') quoted = !quoted
+        out.append(if (ch == from && !quoted) to else ch)
+    }
+    return out.toString()
+}
+
+@Composable
+internal fun CsvDelimiterTool() {
+    var input by remember { mutableStateOf("name,age\nAna,12\nLuis,13") }
+    var from by remember { mutableStateOf(",") }
+    var to by remember { mutableStateOf(";") }
+    val output = remember(input, from, to) { convertCsvDelimiter(input, from.first(), to.first()) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("," to "Coma", ";" to "Punto y coma", "\t" to "Tab").forEach { (symbol, label) ->
+                FilterChip(selected = from == symbol, onClick = { from = symbol }, label = { Text("Origen $label", fontSize = 9.sp) })
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("," to "Coma", ";" to "Punto y coma", "\t" to "Tab").forEach { (symbol, label) ->
+                FilterChip(selected = to == symbol, onClick = { to = symbol }, label = { Text("Destino $label", fontSize = 9.sp) })
+            }
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("CSV") }, minLines = 4)
+        Text(output, color = Ink, fontSize = 12.sp); CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun MarkdownTableTool() {
+    var input by remember { mutableStateOf("Nombre,Edad\nAna,12\nLuis,13") }
+    val output = remember(input) {
+        val rows = input.lines().filter { it.isNotBlank() }.map { it.split(",").map { cell -> cell.trim() } }
+        if (rows.isEmpty()) "" else {
+            val width = rows.maxOf { it.size }
+            val normalized = rows.map { it + List(width-it.size) { "" } }
+            val header = normalized.first().joinToString(" | ")
+            val separator = List(width) { "---" }.joinToString(" | ")
+            "| $header |\n| $separator |\n" + normalized.drop(1).joinToString("\n") { "| " + it.joinToString(" | ") + " |" }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Filas y columnas separadas por coma") }, minLines = 4)
+        Text(output, color = Ink, fontSize = 12.sp); CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun HtmlMinifyTool() {
+    var input by remember { mutableStateOf("<div>\n  <h1>Pixelbox</h1>\n  <p> Lite </p>\n</div>") }
+    val output = remember(input) {
+        input.replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
+            .replace(Regex(">\\s+<"), "><")
+            .replace(Regex("\\s{2,}"), " ")
+            .trim()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("HTML") }, minLines = 5)
+        Text(output, color = Ink, fontSize = 12.sp); CopyTextButton(output)
+        Text("Minificación básica. No analiza JavaScript ni contenido sensible a espacios.", color = Color.Gray, fontSize = 11.sp)
+    }
+}
+
+@Composable
+internal fun CssMinifyTool() {
+    var input by remember { mutableStateOf(".card {\n  padding: 12px;\n  color: #333;\n}") }
+    val output = remember(input) {
+        input.replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "")
+            .replace(Regex("\\s*([{}:;,])\\s*"), "$1")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("CSS") }, minLines = 5)
+        Text(output, color = Ink, fontSize = 12.sp); CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun JsonPointerTool() {
+    var input by remember { mutableStateOf("{\"user\":{\"name\":\"Ana\",\"scores\":[7,9]}}") }
+    var pointer by remember { mutableStateOf("/user/scores/1") }
+    val result = remember(input, pointer) {
+        try {
+            var current: Any = org.json.JSONTokener(input).nextValue()
+            pointer.split("/").drop(1).forEach { raw ->
+                val key = raw.replace("~1", "/").replace("~0", "~")
+                current = when (current) {
+                    is org.json.JSONObject -> (current as org.json.JSONObject).get(key)
+                    is org.json.JSONArray -> (current as org.json.JSONArray).get(key.toInt())
+                    else -> error("El puntero atraviesa un valor escalar.")
+                }
+            }
+            current.toString()
+        } catch (e: Exception) { "Error: " + (e.message ?: "puntero no válido") }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("JSON") }, minLines = 4)
+        OutlinedTextField(pointer, { pointer = it }, Modifier.fillMaxWidth(), label = { Text("JSON Pointer RFC 6901") })
+        Text(result, color = Ink); if (!result.startsWith("Error:")) CopyTextButton(result)
+    }
+}
+
+@Composable
+internal fun JsonDiffTool() {
+    var first by remember { mutableStateOf("{\"name\":\"Ana\",\"age\":12}") }
+    var second by remember { mutableStateOf("{\"name\":\"Ana\",\"age\":13}") }
+    val result = remember(first, second) {
+        try {
+            val a = org.json.JSONObject(first)
+            val b = org.json.JSONObject(second)
+            val keys = (a.keys().asSequence() + b.keys().asSequence()).toSet().sorted()
+            keys.mapNotNull { key ->
+                val av = if (a.has(key)) a.get(key).toString() else "(ausente)"
+                val bv = if (b.has(key)) b.get(key).toString() else "(ausente)"
+                if (av == bv) null else "$key: $av → $bv"
+            }.joinToString("\n").ifEmpty { "Los objetos son iguales en sus claves principales." }
+        } catch (e: Exception) { "Error: " + (e.message ?: "JSON no válido") }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("JSON A") }, minLines = 3)
+        OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("JSON B") }, minLines = 3)
+        Text(result, color = Ink, fontSize = 12.sp)
+    }
+}
+
+@Composable
+internal fun CsvStatsTool() {
+    var input by remember { mutableStateOf("name,age\nAna,12\nLuis,13") }
+    val rows = remember(input) { input.lines().filter { it.isNotBlank() } }
+    val columns = remember(rows) { rows.map { it.count { ch -> ch == ',' } + 1 } }
+    val consistent = columns.distinct().size <= 1
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("CSV separado por comas") }, minLines = 4)
+        Text("Filas: ${rows.size}\nColumnas detectadas por fila: ${columns.joinToString(", ")}\nEstructura: ${if (consistent) "uniforme" else "irregular"}", color = Ink)
+    }
+}
+
+@Composable
+internal fun CsvTransposeTool() {
+    var input by remember { mutableStateOf("a,b,c\n1,2,3\nx,y,z") }
+    val output = remember(input) {
+        val rows = input.lines().filter { it.isNotBlank() }.map { it.split(",") }
+        if (rows.isEmpty()) "" else {
+            val width = rows.maxOf { it.size }
+            (0 until width).joinToString("\n") { col -> rows.joinToString(",") { it.getOrElse(col) { "" } } }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("CSV") }, minLines = 4)
+        Text(output, color = Ink, fontSize = 12.sp); CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun JsonFlattenTool() {
+    var input by remember { mutableStateOf("{\"user\":{\"name\":\"Ana\",\"active\":true},\"count\":2}") }
+    val output = remember(input) {
+        try {
+            val root = org.json.JSONObject(input)
+            val lines = mutableListOf<String>()
+            fun walk(value: Any, path: String) {
+                when (value) {
+                    is org.json.JSONObject -> value.keys().forEach { key -> walk(value.get(key), if (path.isEmpty()) key else "$path.$key") }
+                    is org.json.JSONArray -> for (i in 0 until value.length()) walk(value.get(i), "$path[$i]")
+                    else -> lines.add("$path = $value")
+                }
+            }
+            walk(root, "")
+            lines.joinToString("\n")
+        } catch (e: Exception) { "Error: " + (e.message ?: "JSON no válido") }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("JSON") }, minLines = 4)
+        Text(output, color = Ink, fontSize = 12.sp); if (!output.startsWith("Error:")) CopyTextButton(output)
+    }
+}
