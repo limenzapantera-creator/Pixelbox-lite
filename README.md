@@ -15,7 +15,7 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 - Estadística descriptiva: media, mediana, extremos y desviación estándar.
 - Aritmética compleja, vectores 3D, matrices 2×2 y 3×3, graficador de funciones, MCD/MCM, sistemas lineales y polinomios.
 - Logaritmos, triángulos trigonométricos, progresiones, combinatoria, potencias modulares, criba de primos, matrices inversas y geometría analítica 2D/3D.
-- Ley de Ohm, densidad, movimiento, energía cinética, presión, fuerza, trabajo, potencia, momento, ondas y calor específico.
+- Ley de Ohm, densidad, movimiento, energía cinética, presión, fuerza, trabajo, potencia, momento, ondas, calor específico, óptica, resistencias, empuje y ley de Hooke.
 - Factoriales y sucesión de Fibonacci.
 - Derivadas numéricas e integrales aproximadas por Simpson.
 - Cuenta regresiva, Pomodoro, diferencia y suma de fechas, marcas de tiempo Unix y estimador de transferencia.
