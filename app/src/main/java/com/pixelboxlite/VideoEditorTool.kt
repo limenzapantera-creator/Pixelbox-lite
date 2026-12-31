@@ -1251,10 +1251,6 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         Text("Recorte: " + formatVideoTime(audio.trimStartMs) + " – " + formatVideoTime(audio.trimEndMs), color = Color.LightGray, fontSize = 9.sp)
                         Slider(value = audio.trimStartMs.toFloat().coerceIn(0f, (audio.trimEndMs - 1L).coerceAtLeast(0L).toFloat()), onValueChange = { value -> beginClipEdit(); audioTracks[index] = audio.copy(trimStartMs = value.toLong().coerceIn(0L, (audio.trimEndMs - 1L).coerceAtLeast(0L))) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..audio.durationMs.toFloat().coerceAtLeast(1f))
                         Slider(value = audio.trimEndMs.toFloat().coerceIn((audio.trimStartMs + 1L).toFloat(), audio.durationMs.toFloat().coerceAtLeast((audio.trimStartMs + 1L).toFloat())), onValueChange = { value -> beginClipEdit(); audioTracks[index] = audio.copy(trimEndMs = value.toLong().coerceIn(audio.trimStartMs + 1L, audio.durationMs.coerceAtLeast(audio.trimStartMs + 1L))) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..audio.durationMs.toFloat().coerceAtLeast(1f))
-                        Text("Fundido de entrada: ${audio.fadeInMs.toInt()} ms", color = Color.LightGray, fontSize = 9.sp)
-                        Slider(value = audio.fadeInMs, onValueChange = { value -> beginClipEdit(); audioTracks[index] = audio.copy(fadeInMs = value) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..5000f)
-                        Text("Fundido de salida: ${audio.fadeOutMs.toInt()} ms", color = Color.LightGray, fontSize = 9.sp)
-                        Slider(value = audio.fadeOutMs, onValueChange = { value -> beginClipEdit(); audioTracks[index] = audio.copy(fadeOutMs = value) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..5000f)
                     }
                     if (audioTracks.isEmpty()) Text("Todavía no hay pistas externas. El audio original del vídeo se conserva.", color = Color.LightGray, fontSize = 10.sp)
                     else {
