@@ -169,8 +169,6 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             trimStart = 0f
             trimEnd = 1f
             playheadMs = 0L
-            maskPoints = emptyList()
-            maskKeyframes = emptyList()
             status = "${clips.size} clip(s) en la línea de tiempo"
         }
     }
@@ -623,9 +621,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             Text("Recortar clip seleccionado", color = Color.White, fontSize = 12.sp)
             if (current != null) {
                 Text("Inicio: ${formatVideoTime((current.segmentDurationMs * trimStart).toLong())}", color = Color.LightGray, fontSize = 10.sp)
-                Slider(value = trimStart, onValueChange = { trimStart = it.coerceIn(0f, trimEnd - .01f); playheadMs = (current.segmentDurationMs * trimStart).toLong() }, valueRange = 0f..1f)
+                Slider(value = trimStart, onValueChange = { trimStart = it.coerceIn(0f, trimEnd - .01f); playheadMs = (current.segmentDurationMs * trimStart).toLong(); player.seekTo(playheadMs) }, valueRange = 0f..1f)
                 Text("Final: ${formatVideoTime((current.segmentDurationMs * trimEnd).toLong())}", color = Color.LightGray, fontSize = 10.sp)
-                Slider(value = trimEnd, onValueChange = { trimEnd = it.coerceIn(trimStart + .01f, 1f); playheadMs = playheadMs.coerceAtMost((current.segmentDurationMs * trimEnd).toLong()) }, valueRange = 0f..1f)
+                Slider(value = trimEnd, onValueChange = { trimEnd = it.coerceIn(trimStart + .01f, 1f); playheadMs = playheadMs.coerceAtMost((current.segmentDurationMs * trimEnd).toLong()); player.seekTo(playheadMs) }, valueRange = 0f..1f)
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 listOf("Editar", "Máscara", "Audio", "Texto", "Filtros", "Velocidad", "Formato").forEach { name ->
@@ -651,7 +649,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
             }
             when (tool) {                "Máscara" -> {
-                    Text("Máscara animada · fotogramas clave", color = Color.White, fontSize = 12.sp)
+                    Text("Máscara personalizada · dibujo y fotogramas clave", color = Color.White, fontSize = 12.sp)
                     Text("Posición: ${formatVideoTime(playheadMs)}", color = Color.LightGray, fontSize = 10.sp)
                     if (current != null) {
                         Slider(
@@ -684,7 +682,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }) { Text("◆ Añadir rombo") }
                         OutlinedButton(onClick = { maskPoints = emptyList() }) { Text("Limpiar") }
                     }
-                    Text("Dibuja o modifica la forma en la vista previa y pulsa ◆ para guardar su forma en ese instante.", color = Color.LightGray, fontSize = 10.sp)
+                    Text("Dibuja la forma sobre la vista previa y pulsa ◆ para guardar su contorno en ese instante. El contorno aún no se incorpora al render exportado.", color = Color.LightGray, fontSize = 10.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         maskKeyframes.forEach { key ->
                             AssistChip(
@@ -921,7 +919,9 @@ private fun AnimatedMaskCanvas(points: List<Offset>, modifier: Modifier = Modifi
             val path = Path().apply {
                 moveTo(points.first().x * size.width, points.first().y * size.height)
                 points.drop(1).forEach { lineTo(it.x * size.width, it.y * size.height) }
+                close()
             }
+            drawPath(path, Color(0x44FFD36A))
             drawPath(path, Color(0xFFFFD36A), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
         }
     }
