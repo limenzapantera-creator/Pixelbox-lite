@@ -308,6 +308,26 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
                 if (position != playheadMs) playheadMs = position
                 playing = player.isPlaying
+                val projectPositionMs = if (selectedClip == null) 0L else {
+                    val previousDuration = clips.take(selected).sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }
+                    val trimIn = (selectedClip.segmentDurationMs * selectedClip.trimStart).toLong()
+                    previousDuration + ((position - trimIn).coerceAtLeast(0L) / selectedClip.speed).toLong()
+                }
+                audioTracks.forEachIndexed { index, track ->
+                    val audioPlayer = audioPreviewPlayers.getOrNull(index) ?: return@forEachIndexed
+                    val trackDuration = (track.trimEndMs - track.trimStartMs).coerceAtLeast(0L)
+                    if (player.isPlaying && projectPositionMs < trackDuration) {
+                        val targetPosition = track.trimStartMs + projectPositionMs
+                        if (kotlin.math.abs(audioPlayer.currentPosition - targetPosition) > 180L) audioPlayer.seekTo(targetPosition)
+                        val fadeIn = if (musicFadeInMs > 0f) (projectPositionMs / musicFadeInMs).coerceIn(0f, 1f) else 1f
+                        val fadeOut = if (musicFadeOutMs > 0f) ((trackDuration - projectPositionMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f
+                        audioPlayer.volume = if (track.muted) 0f else (track.gain * musicGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
+                        if (!audioPlayer.isPlaying) audioPlayer.play()
+                    } else {
+                        audioPlayer.pause()
+                        audioPlayer.volume = 0f
+                    }
+                }
             }
             kotlinx.coroutines.delay(120)
         }
