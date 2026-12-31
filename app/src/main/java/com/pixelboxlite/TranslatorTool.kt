@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -192,16 +193,19 @@ private fun TranslatorTool() {
 }
 
 @Composable
-private fun LanguagePicker(
+private fun RowScope.LanguagePicker(
     label: String,
     selected: PixelboxLanguage,
     options: List<PixelboxLanguage>,
     onSelect: (PixelboxLanguage) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth(0.5f)) {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(selected.label, fontSize = 12.sp, maxLines = 1)
+    Box(Modifier.weight(1f)) {
+        Column {
+            Text(label, color = Color.Gray, fontSize = 11.sp)
+            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(selected.label, fontSize = 12.sp, maxLines = 1)
+            }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { language ->
