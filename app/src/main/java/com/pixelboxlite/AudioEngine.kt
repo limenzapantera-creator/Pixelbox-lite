@@ -41,7 +41,9 @@ internal object AudioEngine {
 
     fun join(first: PcmAudio, second: PcmAudio): PcmAudio {
         val normalized = convertFormat(second, first.sampleRate, first.channels)
-        val joined = ShortArray(first.samples.size + normalized.samples.size)
+        val totalSamples = first.samples.size.toLong() + normalized.samples.size.toLong()
+        require(totalSamples * 2L <= 24L * 1024L * 1024L) { "La unión supera el límite de memoria del editor." }
+        val joined = ShortArray(totalSamples.toInt())
         first.samples.copyInto(joined)
         normalized.samples.copyInto(joined, first.samples.size)
         return PcmAudio(first.sampleRate, first.channels, joined)
@@ -90,6 +92,9 @@ internal object AudioEngine {
     fun speed(audio: PcmAudio, factor: Double): PcmAudio {
         require(factor.isFinite() && factor in 0.5..2.0)
         val outputFrames = (audio.frameCount / factor).roundToInt().coerceAtLeast(1)
+        require(outputFrames.toLong() * audio.channels * 2L <= 24L * 1024L * 1024L) {
+            "El cambio de velocidad supera el límite de memoria del editor."
+        }
         val output = ShortArray(outputFrames * audio.channels)
         for (frame in 0 until outputFrames) {
             val sourcePosition = frame * factor
@@ -127,6 +132,9 @@ internal object AudioEngine {
         if (sampleRate == audio.sampleRate && channels == audio.channels) return audio
         val outputFrames = (audio.frameCount.toDouble() * sampleRate / audio.sampleRate)
             .roundToInt().coerceAtLeast(1)
+        require(outputFrames.toLong() * channels * 2L <= 24L * 1024L * 1024L) {
+            "La conversión de formato supera el límite de memoria del editor."
+        }
         val output = ShortArray(outputFrames * channels)
         for (frame in 0 until outputFrames) {
             val position = frame.toDouble() * audio.sampleRate / sampleRate
