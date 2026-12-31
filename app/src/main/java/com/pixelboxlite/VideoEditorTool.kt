@@ -91,7 +91,7 @@ import java.util.Locale
 private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs, val audioGain: Float = 1f, val audioMuted: Boolean = false, val brightness: Float = 0f, val contrast: Float = 1f, val saturation: Float = 1f, val rotation: Int = 0, val cropH: Float = 0f, val cropV: Float = 0f, val zoom: Float = 1f, val fadeInMs: Float = 0f, val fadeOutMs: Float = 0f, val trimStart: Float = 0f, val trimEnd: Float = 1f) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
 private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long, val gain: Float = 0.8f, val muted: Boolean = false, val trimStartMs: Long = 0L, val trimEndMs: Long = durationMs)
 private data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
-private data class OverlayKeyframe(val timeMs: Long, val textX: Float, val textY: Float, val textSize: Float, val textAlpha: Float, val imageX: Float, val imageY: Float, val imageScale: Float, val imageAlpha: Float)
+private data class OverlayKeyframe(val timeMs: Long, val textX: Float, val textY: Float, val textSize: Float, val textAlpha: Float, val imageX: Float, val imageY: Float, val imageScale: Float, val imageAlpha: Float, val textRotation: Float = 0f, val imageRotation: Float = 0f)
 private data class OverlayKeyframe(val timeMs: Long, val textX: Float, val textY: Float, val textSize: Float, val textAlpha: Float, val imageX: Float, val imageY: Float, val imageScale: Float, val imageAlpha: Float)
 
 @OptIn(UnstableApi::class)
@@ -459,7 +459,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("maskKeyframes", keyframesJson)
             val overlayKeysJson = JSONArray()
             overlayKeyframes.forEach { key ->
-                overlayKeysJson.put(JSONObject().put("timeMs", key.timeMs).put("textX", key.textX.toDouble()).put("textY", key.textY.toDouble()).put("textSize", key.textSize.toDouble()).put("textAlpha", key.textAlpha.toDouble()).put("imageX", key.imageX.toDouble()).put("imageY", key.imageY.toDouble()).put("imageScale", key.imageScale.toDouble()).put("imageAlpha", key.imageAlpha.toDouble()))
+                overlayKeysJson.put(JSONObject().put("timeMs", key.timeMs).put("textX", key.textX.toDouble()).put("textY", key.textY.toDouble()).put("textSize", key.textSize.toDouble()).put("textAlpha", key.textAlpha.toDouble()).put("imageX", key.imageX.toDouble()).put("imageY", key.imageY.toDouble()).put("imageScale", key.imageScale.toDouble()).put("imageAlpha", key.imageAlpha.toDouble()).put("textRotation", key.textRotation.toDouble()).put("imageRotation", key.imageRotation.toDouble()))
             }
             root.put("overlayKeyframes", overlayKeysJson)
             val overlayKeysJson = JSONArray()
@@ -561,7 +561,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     val savedOverlayKeys = root.optJSONArray("overlayKeyframes") ?: JSONArray()
                     for (i in 0 until savedOverlayKeys.length()) {
                         val key = savedOverlayKeys.getJSONObject(i)
-                        overlayKeyframes = overlayKeyframes + OverlayKeyframe(key.optLong("timeMs", 0L), key.optDouble("textX", 0.0).toFloat(), key.optDouble("textY", -0.75).toFloat(), key.optDouble("textSize", 28.0).toFloat(), key.optDouble("textAlpha", 1.0).toFloat(), key.optDouble("imageX", 0.75).toFloat(), key.optDouble("imageY", 0.75).toFloat(), key.optDouble("imageScale", 0.35).toFloat(), key.optDouble("imageAlpha", 1.0).toFloat())
+                        overlayKeyframes = overlayKeyframes + OverlayKeyframe(key.optLong("timeMs", 0L), key.optDouble("textX", 0.0).toFloat(), key.optDouble("textY", -0.75).toFloat(), key.optDouble("textSize", 28.0).toFloat(), key.optDouble("textAlpha", 1.0).toFloat(), key.optDouble("imageX", 0.75).toFloat(), key.optDouble("imageY", 0.75).toFloat(), key.optDouble("imageScale", 0.35).toFloat(), key.optDouble("imageAlpha", 1.0).toFloat(), key.optDouble("textRotation", 0.0).toFloat(), key.optDouble("imageRotation", 0.0).toFloat())
                     }
                     val savedOverlayKeys = root.optJSONArray("overlayKeyframes") ?: JSONArray()
                     for (i in 0 until savedOverlayKeys.length()) {
@@ -605,7 +605,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         val key = interpolateOverlayKeyframe(playheadMs, overlayKeyframes)
         if (key != null) {
             textPositionX = key.textX; textPositionY = key.textY; textSize = key.textSize; textAlpha = key.textAlpha
-            imageOverlayX = key.imageX; imageOverlayY = key.imageY; imageOverlayScale = key.imageScale; imageOverlayAlpha = key.imageAlpha
+            imageOverlayX = key.imageX; imageOverlayY = key.imageY; imageOverlayScale = key.imageScale; imageOverlayAlpha = key.imageAlpha; textRotation = key.textRotation; imageOverlayRotation = key.imageRotation
         }
     }
 
@@ -931,7 +931,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                     Text("Animación de capas", color = Color.White, fontSize = 12.sp)
                     Button(onClick = {
-                        val key = OverlayKeyframe(playheadMs, textPositionX, textPositionY, textSize, textAlpha, imageOverlayX, imageOverlayY, imageOverlayScale, imageOverlayAlpha)
+                        val key = OverlayKeyframe(playheadMs, textPositionX, textPositionY, textSize, textAlpha, imageOverlayX, imageOverlayY, imageOverlayScale, imageOverlayAlpha, textRotation, imageOverlayRotation)
                         overlayKeyframes = (overlayKeyframes.filterNot { it.timeMs == playheadMs } + key).sortedBy { it.timeMs }
                         status = "Rombo de animación guardado"
                     }) { Text("◆ Añadir rombo en " + formatVideoTime(playheadMs)) }
@@ -1065,7 +1065,7 @@ private class AnimatedBitmapOverlay(
         return StaticOverlaySettings.Builder()
             .setScale(actualScale, actualScale)
             .setAlphaScale(actualAlpha)
-            .setRotationDegrees(rotation)
+            .setRotationDegrees(key?.imageRotation ?: rotation)
             .setBackgroundFrameAnchor((key?.imageX ?: x).coerceIn(-1f, 1f), (key?.imageY ?: y).coerceIn(-1f, 1f))
             .setOverlayFrameAnchor(0f, 0f)
             .build()
@@ -1125,7 +1125,7 @@ private class AnimatedTextCanvasOverlay(
         val py = (((1f - (key?.textY ?: y)) / 2f) * canvas.height).coerceIn(0f, canvas.height.toFloat())
         val baseline = (py + paint.textSize / 2f).coerceIn(paint.textSize, canvas.height.toFloat())
         canvas.save()
-        canvas.rotate(rotation, px, baseline)
+        canvas.rotate(key?.textRotation ?: rotation, px, baseline)
         val lines = text.split("\n")
         val lineHeight = paint.fontMetrics.bottom - paint.fontMetrics.top
         if (background) {
