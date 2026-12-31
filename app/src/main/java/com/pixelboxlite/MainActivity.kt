@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
 import java.util.Locale
 import kotlin.math.*
 
@@ -76,7 +78,7 @@ private val catalog = listOf(
     Tool("base64", "Codificador Base64", "Desarrollo", "B64", true),
     Tool("url", "Codificador URL", "Desarrollo", "%", true),
     Tool("color", "Selector de colores", "Diseño", "RGB", true),
-    Tool("qr", "Generador QR", "Utilidades", "QR", false),
+    Tool("qr", "Generador QR", "Utilidades", "QR", true),
     Tool("notes", "Bloc de notas", "Productividad", "TXT", true)
 )
 
@@ -221,6 +223,7 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "url" -> UrlTool()
             "notes" -> NotesTool()
             "pdf" -> PdfViewerTool()
+            "qr" -> QrGeneratorTool()
             else -> {
                 Text("Este módulo todavía no está implementado.", color = Ink)
                 Spacer(Modifier.height(8.dp))
@@ -744,6 +747,41 @@ private fun PdfViewerTool() {
         bitmap?.let { page ->
             Image(page.asImageBitmap(), contentDescription = "Página del documento PDF",
                 modifier = Modifier.fillMaxWidth().heightIn(max = 650.dp))
+        }
+    }
+}
+
+
+@Composable
+private fun QrGeneratorTool() {
+    var content by remember { mutableStateOf("") }
+    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var error by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(content, { content = it; error = "" }, Modifier.fillMaxWidth(),
+            label = { Text("Texto o enlace") }, minLines = 3)
+        Button(onClick = {
+            try {
+                require(content.isNotBlank()) { "Escribe el contenido primero." }
+                val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 512, 512)
+                val image = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
+                for (y in 0 until matrix.height) {
+                    for (x in 0 until matrix.width) {
+                        image.setPixel(x, y, if (matrix[x, y]) AndroidColor.BLACK else AndroidColor.WHITE)
+                    }
+                }
+                bitmap = image
+                error = ""
+            } catch (e: Exception) {
+                bitmap = null
+                error = e.message ?: "No se pudo generar el código."
+            }
+        }, enabled = content.isNotBlank()) { Text("Generar código QR") }
+        if (error.isNotEmpty()) Text(error, color = Color(0xFFB04D45), fontSize = 12.sp)
+        bitmap?.let { image ->
+            Image(image.asImageBitmap(), contentDescription = "Código QR generado",
+                modifier = Modifier.size(240.dp).align(Alignment.CenterHorizontally))
+            Text("El QR se genera sin conexión.", color = Color.Gray, fontSize = 12.sp)
         }
     }
 }
