@@ -121,6 +121,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var rotationDegrees by remember { mutableIntStateOf(0) }
     var cropHorizontal by remember { mutableFloatStateOf(0f) }
     var cropVertical by remember { mutableFloatStateOf(0f) }
+    var zoom by remember { mutableFloatStateOf(1f) }
 
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
@@ -203,7 +204,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 .build()
                         )
                         val videoEffects = mutableListOf<androidx.media3.common.Effect>()
-                        if (rotationDegrees != 0) videoEffects.add(ScaleAndRotateTransformation.Builder().setRotationDegrees(rotationDegrees.toFloat()).build())
+                        if (rotationDegrees != 0 || zoom != 1f) videoEffects.add(ScaleAndRotateTransformation.Builder().setRotationDegrees(rotationDegrees.toFloat()).setScale(zoom, zoom).build())
                         if (cropHorizontal > 0f || cropVertical > 0f) videoEffects.add(Crop(-1f + cropHorizontal, 1f - cropHorizontal, -1f + cropVertical, 1f - cropVertical))
                         val targetRatio = when (outputRatio) {
                             "16:9" -> 16f / 9f
@@ -366,6 +367,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("rotationDegrees", rotationDegrees)
             root.put("cropHorizontal", cropHorizontal.toDouble())
             root.put("cropVertical", cropVertical.toDouble())
+            root.put("zoom", zoom.toDouble())
             root.put("speed", speed.toDouble())
             val keyframesJson = JSONArray()
             maskKeyframes.forEach { key ->
@@ -428,6 +430,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     rotationDegrees = root.optInt("rotationDegrees", 0).let { if (it == 0 || it == 90 || it == 180 || it == 270) it else 0 }
                     cropHorizontal = root.optDouble("cropHorizontal", 0.0).toFloat().coerceIn(0f, 0.8f)
                     cropVertical = root.optDouble("cropVertical", 0.0).toFloat().coerceIn(0f, 0.8f)
+                    zoom = root.optDouble("zoom", 1.0).toFloat().coerceIn(1f, 2.5f)
                     speed = root.optDouble("speed", 1.0).toFloat().coerceIn(0.25f, 3f)
                     maskEnabled = root.optBoolean("maskEnabled", true)
                     val savedPoints = root.optJSONArray("maskPoints") ?: JSONArray()
@@ -468,7 +471,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 Text("Tu vídeo aparecerá aquí", color = Color.Gray)
             } else {
                 Box(Modifier.fillMaxSize()) {
-                    AndroidViewPlayer(player, Modifier.fillMaxSize().graphicsLayer(rotationZ = rotationDegrees.toFloat(), scaleX = 1f / (1f - cropHorizontal).coerceAtLeast(0.2f), scaleY = 1f / (1f - cropVertical).coerceAtLeast(0.2f))
+                    AndroidViewPlayer(player, Modifier.fillMaxSize().graphicsLayer(rotationZ = rotationDegrees.toFloat(), scaleX = zoom / (1f - cropHorizontal).coerceAtLeast(0.2f), scaleY = zoom / (1f - cropVertical).coerceAtLeast(0.2f))
                     if (tool == "Máscara" && maskEnabled) {
                         AnimatedMaskCanvas(maskPoints, Modifier.fillMaxSize()) { point, isStart ->
                             maskPoints = if (isStart) listOf(point) else maskPoints + point
@@ -752,6 +755,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                     }
                     Text("La salida se adapta con bandas cuando sea necesario, sin deformar la imagen.", color = Color.LightGray, fontSize = 10.sp)
+                }
+                "Editar" -> {
+                    Text("Transformación del vídeo", color = Color.White, fontSize = 12.sp)
+                    Text("Zoom: " + String.format(Locale.US, "%.2f", zoom) + "×", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 1f..2.5f)
+                    Text("Usa el zoom junto con el recorte para encuadrar el contenido.", color = Color.LightGray, fontSize = 10.sp)
                 }
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.ContentCut, null, tint = accent)
