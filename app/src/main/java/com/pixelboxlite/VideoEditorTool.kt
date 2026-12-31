@@ -97,8 +97,8 @@ import java.util.Locale
 private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs, val audioGain: Float = 1f, val audioMuted: Boolean = false, val brightness: Float = 0f, val contrast: Float = 1f, val saturation: Float = 1f, val rotation: Int = 0, val cropH: Float = 0f, val cropV: Float = 0f, val zoom: Float = 1f, val fadeInMs: Float = 0f, val fadeOutMs: Float = 0f, val trimStart: Float = 0f, val trimEnd: Float = 1f, val audioFadeInMs: Float = 0f, val audioFadeOutMs: Float = 0f) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
 private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long, val gain: Float = 0.8f, val muted: Boolean = false, val trimStartMs: Long = 0L, val trimEndMs: Long = durationMs)
 private data class EditorSnapshot(val clips: List<VideoClip>, val audioTracks: List<AudioTrackClip>)
-private data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
-private data class OverlayKeyframe(val timeMs: Long, val textX: Float, val textY: Float, val textSize: Float, val textAlpha: Float, val imageX: Float, val imageY: Float, val imageScale: Float, val imageAlpha: Float, val textRotation: Float = 0f, val imageRotation: Float = 0f)
+internal data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
+internal data class OverlayKeyframe(val timeMs: Long, val textX: Float, val textY: Float, val textSize: Float, val textAlpha: Float, val imageX: Float, val imageY: Float, val imageScale: Float, val imageAlpha: Float, val textRotation: Float = 0f, val imageRotation: Float = 0f)
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -1211,7 +1211,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     }
 }
 
-private fun resampleMaskPoints(points: List<Offset>, count: Int = 64): List<Offset> {
+internal fun resampleMaskPoints(points: List<Offset>, count: Int = 64): List<Offset> {
     if (points.size < 2 || count < 2) return points
     val closed = points + points.first()
     val lengths = closed.zipWithNext().map { (a, b) -> kotlin.math.hypot((b.x - a.x).toDouble(), (b.y - a.y).toDouble()).toFloat() }
@@ -1227,7 +1227,7 @@ private fun resampleMaskPoints(points: List<Offset>, count: Int = 64): List<Offs
     }
 }
 
-private fun buildMaskShape(shape: String, start: Offset, end: Offset): List<Offset> {
+internal fun buildMaskShape(shape: String, start: Offset, end: Offset): List<Offset> {
     val left = minOf(start.x, end.x); val right = maxOf(start.x, end.x)
     val top = minOf(start.y, end.y); val bottom = maxOf(start.y, end.y)
     if (shape == "Rectángulo") return listOf(Offset(left, top), Offset(right, top), Offset(right, bottom), Offset(left, bottom))
@@ -1239,7 +1239,7 @@ private fun buildMaskShape(shape: String, start: Offset, end: Offset): List<Offs
     return listOf(start, end)
 }
 
-private fun interpolateOverlayKeyframe(timeMs: Long, keyframes: List<OverlayKeyframe>): OverlayKeyframe? {
+internal fun interpolateOverlayKeyframe(timeMs: Long, keyframes: List<OverlayKeyframe>): OverlayKeyframe? {
     val ordered = keyframes.sortedBy { it.timeMs }
     val before = ordered.lastOrNull { it.timeMs <= timeMs } ?: return null
     val after = ordered.firstOrNull { it.timeMs >= timeMs } ?: return before
