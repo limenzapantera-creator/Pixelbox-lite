@@ -40,6 +40,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
+import androidx.media3.common.C
+import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.transformer.EditedMediaItem
@@ -176,7 +178,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             videoEffects.add(OverlayEffect(listOf(TextOverlay.createStaticTextOverlay(styledText))))
                         }
                         val effects = Effects(emptyList(), videoEffects)
-                        EditedMediaItem.Builder(mediaBuilder.build()).setEffects(effects).build()
+                        val speedProvider = object : SpeedProvider {
+                            override fun getSpeed(timeUs: Long): Float = video.speed
+                            override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
+                        }
+                        EditedMediaItem.Builder(mediaBuilder.build()).setEffects(effects).setSpeed(speedProvider).build()
                     }
                     val sequences = mutableListOf(EditedMediaItemSequence.withAudioAndVideoFrom(videoItems))
                     audioTracks.firstOrNull()?.let { audio ->
@@ -255,7 +261,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("savedAt", System.currentTimeMillis())
             val items = JSONArray()
             clips.forEach { clip ->
-                items.put(JSONObject().put("uri", clip.uri.toString()).put("name", clip.name).put("durationMs", clip.durationMs))
+                items.put(JSONObject().put("uri", clip.uri.toString()).put("name", clip.name).put("durationMs", clip.durationMs).put("speed", clip.speed.toDouble()))
             }
             root.put("clips", items)
             val audioItems = JSONArray()
@@ -277,7 +283,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     for (i in 0 until savedClips.length()) {
                         val item = savedClips.getJSONObject(i)
                         val uri = Uri.parse(item.getString("uri"))
-                        restored.add(VideoClip(uri, item.optString("name", "Clip"), item.optLong("durationMs", 0L)))
+                        restored.add(VideoClip(uri, item.optString("name", "Clip"), item.optLong("durationMs", 0L), item.optDouble("speed", 1.0).toFloat().coerceIn(.25f, 3f)))
                     }
                     clips.addAll(restored)
                     val savedAudio = root.optJSONArray("audioTracks") ?: JSONArray()
@@ -493,10 +499,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 "Velocidad" -> {
                     Text("Velocidad de reproducción", color = Color.White, fontSize = 12.sp)
                     Text("${String.format(Locale.US, "%.2f", speed)}×", color = Color.LightGray, fontSize = 12.sp)
-                    Slider(value = speed, onValueChange = { speed = it; player.setPlaybackSpeed(it) }, valueRange = .25f..3f)
+                    Slider(value = speed, onValueChange = { value -> speed = value; player.setPlaybackSpeed(value); current?.let { clip -> clips[selected] = clip.copy(speed = value) } }, valueRange = .25f..3f)
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf(.25f, .5f, 1f, 1.5f, 2f, 3f).forEach { v ->
-                            FilterChip(selected = speed == v, onClick = { speed = v; player.setPlaybackSpeed(v) }, label = { Text("${v}×") })
+                            FilterChip(selected = speed == v, onClick = { speed = v; player.setPlaybackSpeed(v); current?.let { clip -> clips[selected] = clip.copy(speed = v) } }, label = { Text("${v}×") })
                         }
                     }
                     Text("Controla la previsualización; falta aplicar velocidad variable al archivo exportado.", color = Color(0xFFFFD18A), fontSize = 10.sp)
