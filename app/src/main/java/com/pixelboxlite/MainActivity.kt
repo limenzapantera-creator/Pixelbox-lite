@@ -2132,7 +2132,7 @@ private fun UuidTool() {
         Text(value, color = Ink, fontSize = 17.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { value = UUID.randomUUID().toString() }) { Text("Generar otro") }
-            OutlinedButton(onClick = { CopyTextButton(value) }) { Text("Copiar") }
+            CopyTextButton(value)
         }
     }
 }
@@ -2148,7 +2148,7 @@ private fun RandomNumberTool() {
         OutlinedTextField(minimum, { minimum = it; result = null }, Modifier.fillMaxWidth(), label = { Text("Mínimo") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         OutlinedTextField(maximum, { maximum = it; result = null }, Modifier.fillMaxWidth(), label = { Text("Máximo") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         Button(onClick = {
-            if (min != null && max != null && max >= min && max - min < Int.MAX_VALUE) {
+            if (min != null && max != null && max >= min && min >= Int.MIN_VALUE && max <= Int.MAX_VALUE && max - min < Int.MAX_VALUE) {
                 result = min + SecureRandom().nextInt((max - min + 1).toInt())
             }
         }, enabled = min != null && max != null && max >= min && max - min < Int.MAX_VALUE) { Text("Generar") }
@@ -2283,7 +2283,7 @@ private fun PasswordTool() {
             Text("Incluir símbolos", color = Ink)
         }
         Button(onClick = {
-            val pool = upper + lower + digits + if (includeSymbols) symbols else ""
+            val pool = upper + lower + digits + (if (includeSymbols) symbols else "")
             val random = SecureRandom()
             generated = buildString { repeat(length) { append(pool[random.nextInt(pool.length)]) } }
         }) { Text("Generar contraseña") }
