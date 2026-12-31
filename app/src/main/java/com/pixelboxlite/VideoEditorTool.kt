@@ -224,7 +224,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         )
                         val videoEffects = mutableListOf<androidx.media3.common.Effect>()
                         if (videoFadeInMs > 0f || videoFadeOutMs > 0f) {
-                            val clipOutputDurationUs = (video.segmentDurationMs / video.speed * 1000L).coerceAtLeast(1L)
+                            val clipOutputDurationUs = (video.segmentDurationMs.toFloat() / video.speed * 1000f).toLong().coerceAtLeast(1L)
                             videoEffects.add(object : RgbMatrix {
                                 override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
                                     val timeMs = presentationTimeUs / 1000f
