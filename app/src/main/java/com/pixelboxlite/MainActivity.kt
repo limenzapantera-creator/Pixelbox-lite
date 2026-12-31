@@ -63,6 +63,9 @@ private val catalog = listOf(
     Tool("timer", "Cronómetro", "Utilidades", "00", true),
     Tool("units", "Conversor de unidades", "Conversores", "↔", true),
     Tool("text", "Analizador de texto", "Texto", "Aa", true),
+    Tool("textcase", "Mayúsculas y minúsculas", "Texto", "Aa", true),
+    Tool("reverse", "Invertir texto", "Texto", "↶", true),
+    Tool("wordfreq", "Frecuencia de palabras", "Texto", "W", true),
     Tool("base", "Conversor de bases", "Matemáticas", "010", true),
     Tool("calc", "Calculadora científica", "Matemáticas", "∑", true),
     Tool("html", "Editor HTML/CSS/JS", "Desarrollo", "HT", false),
@@ -214,6 +217,9 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "timer" -> StopwatchTool()
             "units" -> UnitConverterTool()
             "text" -> TextAnalyzerTool()
+            "textcase" -> TextCaseTool()
+            "reverse" -> ReverseTextTool()
+            "wordfreq" -> WordFrequencyTool()
             "base" -> BaseConverterTool()
             "calc" -> ScientificCalculatorTool()
             "json" -> JsonFormatterTool()
@@ -782,6 +788,65 @@ private fun QrGeneratorTool() {
             Image(image.asImageBitmap(), contentDescription = "Código QR generado",
                 modifier = Modifier.size(240.dp).align(Alignment.CenterHorizontally))
             Text("El QR se genera sin conexión.", color = Color.Gray, fontSize = 12.sp)
+        }
+    }
+}
+
+
+@Composable
+private fun TextCaseTool() {
+    var input by remember { mutableStateOf("") }
+    var output by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { output = input.uppercase() }, enabled = input.isNotEmpty()) { Text("MAYÚSCULAS") }
+            OutlinedButton(onClick = { output = input.lowercase() }, enabled = input.isNotEmpty()) { Text("minúsculas") }
+        }
+        OutlinedButton(onClick = {
+            output = input.split(" ").joinToString(" ") { word ->
+                word.lowercase().replaceFirstChar { it.titlecase() }
+            }
+        }, enabled = input.isNotEmpty()) { Text("Tipo título") }
+        if (output.isNotEmpty()) {
+            Text(output, color = Ink)
+            CopyTextButton(output)
+        }
+    }
+}
+
+@Composable
+private fun ReverseTextTool() {
+    var input by remember { mutableStateOf("") }
+    val output = remember(input) { input.reversed() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto original") }, minLines = 4)
+        Text("Resultado", color = Color.Gray, fontSize = 12.sp)
+        Text(output, color = Ink)
+        if (input.isNotEmpty()) CopyTextButton(output)
+    }
+}
+
+@Composable
+private fun WordFrequencyTool() {
+    var input by remember { mutableStateOf("") }
+    val words = remember(input) {
+        input.lowercase().split(" ", "\n", "\t")
+            .map { it.trim().trim(',', '.', ';', ':', '!', '?', '(', ')', '"') }
+            .filter { it.isNotBlank() }
+            .groupingBy { it }.eachCount().entries
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+            .take(30)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto para analizar") }, minLines = 5)
+        Text("Frecuencia de palabras", color = Ink, fontWeight = FontWeight.SemiBold)
+        if (words.isEmpty()) Text("Todavía no hay palabras.", color = Color.Gray)
+        words.forEach { item ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(item.key, color = Ink)
+                Text(item.value.toString(), color = Color.Gray)
+            }
         }
     }
 }
