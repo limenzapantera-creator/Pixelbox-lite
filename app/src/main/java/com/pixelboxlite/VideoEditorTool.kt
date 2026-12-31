@@ -640,7 +640,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             player.setPlaybackSpeed(restored.speed)
             playheadMs = (restored.segmentDurationMs * restored.trimStart).toLong()
             player.seekTo(playheadMs)
-        } else { player.stop(); playheadMs = 0L }
+            projectPlayheadMs = clips.take(selected).sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }
+        } else { player.stop(); playheadMs = 0L; projectPlayheadMs = 0L }
     }
     fun undoTimeline() {
         if (undoHistory.isNotEmpty()) {
