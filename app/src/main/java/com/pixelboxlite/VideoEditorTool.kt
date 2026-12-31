@@ -1119,7 +1119,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             IconButton(onClick = { checkpointTimeline(); audioTracks.removeAt(index); status = "Pista de audio eliminada" }) { Icon(Icons.Filled.Delete, null, tint = Color(0xFFFFA69D)) }
                         }
                         Text("Inicio en línea de tiempo: ${formatVideoTime(audio.timelineStartMs)}", color = Color.LightGray, fontSize = 9.sp)
-                        Slider(value = audio.timelineStartMs.toFloat(), onValueChange = { value -> beginClipEdit(); audioTracks[index] = audio.copy(timelineStartMs = value.toLong().coerceIn(0L, 600000L)) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..600000f)
+                        Slider(value = audio.timelineStartMs.toFloat(), onValueChange = { value -> beginClipEdit(); audioTracks[index] = audio.copy(timelineStartMs = value.toLong().coerceIn(0L, 600000L)) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..3600000f)
                         Text("Volumen individual: " + (audio.gain * 100).toInt() + "%", color = Color.LightGray, fontSize = 9.sp)
                         Slider(value = audio.gain, onValueChange = { value -> beginClipEdit(); audioTracks[index] = audio.copy(gain = value) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..1f)
                         Text("Fundido entrada: " + audio.fadeInMs.toInt() + " ms", color = Color.LightGray, fontSize = 9.sp)
