@@ -1132,6 +1132,8 @@ private fun ImageEditorTool() {
     val context = LocalContext.current
     var image by remember { mutableStateOf<Bitmap?>(null) }
     var original by remember { mutableStateOf<Bitmap?>(null) }
+    var resizeWidth by remember { mutableStateOf("") }
+    var resizeHeight by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Selecciona una imagen para editarla.") }
     val openPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -1145,6 +1147,8 @@ private fun ImageEditorTool() {
                     ?: error("No se pudo leer la imagen.")
                 image = decoded
                 original = decoded
+                resizeWidth = decoded.width.toString()
+                resizeHeight = decoded.height.toString()
                 status = "Imagen cargada: ${decoded.width} × ${decoded.height}"
             } catch (e: Exception) {
                 status = "Error al abrir la imagen: " + (e.message ?: "formato no compatible")
@@ -1182,11 +1186,36 @@ private fun ImageEditorTool() {
                         output
                     }
                 }) { Text("Blanco y negro") }
+                OutlinedButton(onClick = {
+                    image = image?.let { source ->
+                        val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+                        val invert = ColorMatrix(floatArrayOf(
+                            -1f, 0f, 0f, 0f, 255f,
+                            0f, -1f, 0f, 0f, 255f,
+                            0f, 0f, -1f, 0f, 255f,
+                            0f, 0f, 0f, 1f, 0f
+                        ))
+                        AndroidCanvas(output).drawBitmap(source, 0f, 0f, Paint().apply { colorFilter = ColorMatrixColorFilter(invert) })
+                        output
+                    }
+                }) { Text("Invertir") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { image = original }) { Text("Restaurar") }
                 Button(onClick = { savePicker.launch("Pixelbox-imagen.png") }) { Text("Guardar PNG") }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(resizeWidth, { resizeWidth = it }, Modifier.weight(1f), label = { Text("Ancho px") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                OutlinedTextField(resizeHeight, { resizeHeight = it }, Modifier.weight(1f), label = { Text("Alto px") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+            }
+            OutlinedButton(onClick = {
+                val w = resizeWidth.toIntOrNull()
+                val h = resizeHeight.toIntOrNull()
+                if (w != null && h != null && w in 1..4096 && h in 1..4096 && w.toLong() * h <= 16_000_000L) {
+                    image = image?.let { Bitmap.createScaledBitmap(it, w, h, true) }
+                    status = "Tamaño de imagen actualizado."
+                } else status = "Dimensiones no válidas. Máximo 4096 × 4096 y 16 megapíxeles."
+            }, enabled = image != null) { Text("Cambiar tamaño") }
             image?.let { current ->
                 Image(current.asImageBitmap(), contentDescription = "Vista previa de imagen",
                     modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp))
