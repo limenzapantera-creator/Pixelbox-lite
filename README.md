@@ -94,3 +94,4 @@ gradle :app:assembleDebug
 ```
 
 El APK se compilará al terminar el desarrollo y revisar las pruebas.
+- Herramienta inicial de máscara personalizada: permite dibujar trazos libres sobre la vista previa y limpiar el trazo; todavía es una guía visual y no modifica el vídeo exportado.
