@@ -536,7 +536,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
                                 if (video.audioMuted) return 0f
-                                val timeMs = samplePosition * 1000f / sampleRate
+                                val timeMs = (samplePosition * 1000f / sampleRate - startMs).coerceAtLeast(0f) / video.speed
                                 val durationMs = (video.segmentDurationMs.toFloat() * (video.trimEnd - video.trimStart).coerceAtLeast(0f) / video.speed)
                                 val fadeIn = if (video.audioFadeInMs > 0f) (timeMs / video.audioFadeInMs).coerceIn(0f, 1f) else 1f
                                 val fadeOut = if (video.audioFadeOutMs > 0f) ((durationMs - timeMs) / video.audioFadeOutMs).coerceIn(0f, 1f) else 1f
@@ -546,7 +546,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 if (video.audioMuted || originalAudioGain * video.audioGain < 0.999f) return C.TIME_UNSET
                                 val durationMs = video.segmentDurationMs.toFloat() * (video.trimEnd - video.trimStart).coerceAtLeast(0f) / video.speed
                                 val fadeOutStartMs = if (video.audioFadeOutMs > 0f) (durationMs - video.audioFadeOutMs).coerceAtLeast(0f) else Float.POSITIVE_INFINITY
-                                return if (fadeOutStartMs.isInfinite()) C.TIME_END_OF_SOURCE else (fadeOutStartMs * sampleRate / 1000f).toLong().coerceAtLeast(samplePosition + 1L)
+                                return if (fadeOutStartMs.isInfinite()) C.TIME_END_OF_SOURCE else ((startMs + fadeOutStartMs * video.speed) * sampleRate / 1000f).toLong().coerceAtLeast(samplePosition + 1L)
                             }
                         })
                         val effects = Effects(listOf(originalGain), videoEffects)
@@ -563,7 +563,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         val audioDurationMs = minOf((audio.trimEndMs - audio.trimStartMs).coerceAtLeast(1L), (projectDurationMs - audio.timelineStartMs).coerceAtLeast(1L)).toFloat()
                         val gain = GainProcessor(object : GainProcessor.GainProvider {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
-                                val timeMs = samplePosition * 1000f / sampleRate
+                                val timeMs = (samplePosition * 1000f / sampleRate - audio.trimStartMs).coerceAtLeast(0f)
                                 val durationMs = audioDurationMs
                                 val fadeIn = minOf(if (musicFadeInMs > 0f) (timeMs / musicFadeInMs).coerceIn(0f, 1f) else 1f, if (audio.fadeInMs > 0f) (timeMs / audio.fadeInMs).coerceIn(0f, 1f) else 1f)
                                 val fadeOut = minOf(if (musicFadeOutMs > 0f) ((durationMs - timeMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f, if (audio.fadeOutMs > 0f) ((durationMs - timeMs) / audio.fadeOutMs).coerceIn(0f, 1f) else 1f)
@@ -575,7 +575,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 val globalFadeStart = if (musicFadeOutMs > 0f) (durationMs - musicFadeOutMs).coerceAtLeast(0f) else Float.POSITIVE_INFINITY
                                 val trackFadeStart = if (audio.fadeOutMs > 0f) (durationMs - audio.fadeOutMs).coerceAtLeast(0f) else Float.POSITIVE_INFINITY
                                 val fadeOutStartMs = minOf(globalFadeStart, trackFadeStart)
-                                return if (fadeOutStartMs.isInfinite()) C.TIME_END_OF_SOURCE else (fadeOutStartMs * sampleRate / 1000f).toLong().coerceAtLeast(samplePosition + 1L)
+                                return if (fadeOutStartMs.isInfinite()) C.TIME_END_OF_SOURCE else ((audio.trimStartMs + fadeOutStartMs) * sampleRate / 1000f).toLong().coerceAtLeast(samplePosition + 1L)
                             }
                         })
                         val audioItem = MediaItem.Builder().setUri(audio.uri).setClippingConfiguration(
