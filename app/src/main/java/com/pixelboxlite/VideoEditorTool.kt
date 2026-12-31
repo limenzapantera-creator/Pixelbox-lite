@@ -46,6 +46,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.FileOutputStream
 import java.util.Locale
 
@@ -183,6 +185,42 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             status = "Cambio restaurado"
         }
     }
+    var draftStatus by remember { mutableStateOf("Borrador local") }
+    fun saveDraft() {
+        runCatching {
+            val root = JSONObject()
+            root.put("projectName", projectName)
+            root.put("savedAt", System.currentTimeMillis())
+            val items = JSONArray()
+            clips.forEach { clip ->
+                items.put(JSONObject().put("uri", clip.uri.toString()).put("name", clip.name).put("durationMs", clip.durationMs))
+            }
+            root.put("clips", items)
+            File(context.filesDir, "pixelbox_video_project.json").writeText(root.toString())
+            draftStatus = "Borrador guardado en el dispositivo"
+            status = draftStatus
+        }.onFailure { status = "No se pudo guardar el borrador: ${it.message}" }
+    }
+    LaunchedEffect(Unit) {
+        if (clips.isEmpty()) {
+            runCatching {
+                val file = File(context.filesDir, "pixelbox_video_project.json")
+                if (file.exists()) {
+                    val root = JSONObject(file.readText())
+                    val savedClips = root.optJSONArray("clips") ?: JSONArray()
+                    val restored = mutableListOf<VideoClip>()
+                    for (i in 0 until savedClips.length()) {
+                        val item = savedClips.getJSONObject(i)
+                        val uri = Uri.parse(item.getString("uri"))
+                        restored.add(VideoClip(uri, item.optString("name", "Clip"), item.optLong("durationMs", 0L)))
+                    }
+                    clips.addAll(restored)
+                    projectName = root.optString("projectName", "Mi proyecto")
+                    if (clips.isNotEmpty()) { selected = 0; player.setMediaItem(MediaItem.fromUri(clips[0].uri)); player.prepare(); status = "Borrador recuperado" }
+                }
+            }.onFailure { status = "No se pudo recuperar el borrador anterior" }
+        }
+    }
     val current = clips.getOrNull(selected)
     val bg = Color(0xFF17191D)
     val panel = Color(0xFF24272D)
@@ -195,6 +233,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 Text("Pixelbox Studio", color = Color.White, fontSize = 17.sp)
                 Text(projectName, color = Color.LightGray, fontSize = 11.sp)
             }
+            TextButton(onClick = { saveDraft() }) { Text("Guardar", color = accent) }
             TextButton(onClick = { if (current != null && !exporting) createExport.launch("Pixelbox_video.mp4") }, enabled = current != null && !exporting) {
                 Icon(Icons.Filled.Save, null, tint = accent)
                 Text(" Exportar", color = accent)
