@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
@@ -113,6 +114,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var musicFadeOutMs by remember { mutableFloatStateOf(0f) }
     var overlayText by remember { mutableStateOf("Tu texto") }
     var imageOverlayUri by remember { mutableStateOf<Uri?>(null) }
+    var imageOverlayScale by remember { mutableFloatStateOf(0.35f) }
+    var imageOverlayAlpha by remember { mutableFloatStateOf(1f) }
     var textSize by remember { mutableFloatStateOf(28f) }
     var overlayColor by remember { mutableIntStateOf(android.graphics.Color.WHITE) }
     var brightness by remember { mutableFloatStateOf(0f) }
@@ -248,7 +251,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             overlays.add(TextOverlay.createStaticTextOverlay(styledText))
                         }
                         imageOverlayUri?.let { imageUri ->
-                            overlays.add(BitmapOverlay.createStaticBitmapOverlay(context, imageUri, StaticOverlaySettings.Builder().build()))
+                            overlays.add(BitmapOverlay.createStaticBitmapOverlay(context, imageUri, StaticOverlaySettings.Builder().setScale(imageOverlayScale, imageOverlayScale).setAlphaScale(imageOverlayAlpha).setBackgroundFrameAnchor(0.75f, 0.75f).setOverlayFrameAnchor(1f, 1f).build()))
                         }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
@@ -367,6 +370,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("projectName", projectName)
             root.put("overlayText", overlayText)
             root.put("imageOverlayUri", imageOverlayUri?.toString() ?: "")
+            root.put("imageOverlayScale", imageOverlayScale.toDouble())
+            root.put("imageOverlayAlpha", imageOverlayAlpha.toDouble())
             root.put("textSize", textSize.toDouble())
             root.put("overlayColor", overlayColor)
             root.put("musicGain", musicGain.toDouble())
@@ -432,6 +437,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     projectName = root.optString("projectName", "Mi proyecto")
                     overlayText = root.optString("overlayText", "Tu texto")
                     imageOverlayUri = root.optString("imageOverlayUri", "").takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+                    imageOverlayScale = root.optDouble("imageOverlayScale", 0.35).toFloat().coerceIn(0.1f, 1f)
+                    imageOverlayAlpha = root.optDouble("imageOverlayAlpha", 1.0).toFloat().coerceIn(0f, 1f)
                     textSize = root.optDouble("textSize", 28.0).toFloat().coerceIn(12f, 72f)
                     overlayColor = root.optInt("overlayColor", android.graphics.Color.WHITE)
                     musicGain = root.optDouble("musicGain", 0.8).toFloat().coerceIn(0f, 1f)
@@ -507,7 +514,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         )
                     }
                     imageOverlayUri?.let { uri ->
-                        VideoImageOverlayPreview(uri, Modifier.align(Alignment.TopEnd).fillMaxWidth(0.28f).padding(10.dp))
+                        VideoImageOverlayPreview(uri, Modifier.align(Alignment.TopEnd).fillMaxWidth(imageOverlayScale.coerceIn(0.1f, 1f)).padding(10.dp).alpha(imageOverlayAlpha))
                     }
                 }
             }
@@ -724,6 +731,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         Button(onClick = { importOverlayImage.launch(arrayOf("image/*")) }) { Text("Añadir imagen") }
                     }
                     if (imageOverlayUri != null) OutlinedButton(onClick = { imageOverlayUri = null }) { Text("Quitar imagen") }
+                    if (imageOverlayUri != null) {
+                        Text("Tamaño de imagen: ${(imageOverlayScale * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
+                        Slider(value = imageOverlayScale, onValueChange = { imageOverlayScale = it }, valueRange = 0.1f..1f)
+                        Text("Opacidad: ${(imageOverlayAlpha * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
+                        Slider(value = imageOverlayAlpha, onValueChange = { imageOverlayAlpha = it }, valueRange = 0f..1f)
+                    }
                     Text("El texto y la imagen se incorporan al vídeo exportado.", color = Color.LightGray, fontSize = 10.sp)
                 }
                 "Filtros" -> {
