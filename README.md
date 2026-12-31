@@ -10,6 +10,11 @@ Todas estas herramientas se procesan localmente:
 - Conversor de longitud, área, masa, temperatura, volumen, velocidad y tiempo.
 - Analizador de texto: caracteres, palabras, líneas y oraciones.
 - Conversor entre bases numéricas 2, 8, 10 y 16.
+- Calculadora de porcentajes y aumentos/disminuciones.
+- Simplificador de razones enteras.
+- Conversor de números romanos y decimales.
+- Descomposición de números en factores primos.
+- Herramientas de texto: mayúsculas/minúsculas, inversión de texto y frecuencia de palabras.
 - Calculadora con paréntesis, potencias, trigonometría en grados, raíz cuadrada, logaritmos, pi y e.
 - Formateador y validador JSON.
 - Inspector de color HEX, RGB y HSL.
@@ -20,7 +25,7 @@ Todas estas herramientas se procesan localmente:
 - Visor PDF sin conexión con navegación por páginas.
 - Generador de códigos QR sin conexión.
 
-La aplicación incluye búsqueda, categorías y favoritos persistentes. Los módulos todavía no implementados no se anuncian como funcionales.
+La aplicación incluye búsqueda, categorías y favoritos persistentes. Se agregaron pruebas unitarias para operaciones matemáticas, conversión de unidades y utilidades numéricas. Los módulos todavía no implementados no se anuncian como funcionales.
 
 ## Arquitectura y compatibilidad
 
