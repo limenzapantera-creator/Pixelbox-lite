@@ -95,7 +95,7 @@ import java.io.FileOutputStream
 import java.util.Locale
 
 private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs, val audioGain: Float = 1f, val audioMuted: Boolean = false, val brightness: Float = 0f, val contrast: Float = 1f, val saturation: Float = 1f, val rotation: Int = 0, val cropH: Float = 0f, val cropV: Float = 0f, val zoom: Float = 1f, val fadeInMs: Float = 0f, val fadeOutMs: Float = 0f, val trimStart: Float = 0f, val trimEnd: Float = 1f, val audioFadeInMs: Float = 0f, val audioFadeOutMs: Float = 0f) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
-private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long, val gain: Float = 0.8f, val muted: Boolean = false, val trimStartMs: Long = 0L, val trimEndMs: Long = durationMs)
+private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long, val gain: Float = 0.8f, val muted: Boolean = false, val trimStartMs: Long = 0L, val trimEndMs: Long = durationMs, val fadeInMs: Float = 0f, val fadeOutMs: Float = 0f)
 private data class EditorSnapshot(val clips: List<VideoClip>, val audioTracks: List<AudioTrackClip>, val maskPoints: List<Offset>, val maskKeyframes: List<MaskKeyframe>, val overlayKeyframes: List<OverlayKeyframe>, val maskEnabled: Boolean, val maskShape: String, val maskOpacity: Float)
 internal data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
 internal data class OverlayKeyframe(val timeMs: Long, val textX: Float, val textY: Float, val textSize: Float, val textAlpha: Float, val imageX: Float, val imageY: Float, val imageScale: Float, val imageAlpha: Float, val textRotation: Float = 0f, val imageRotation: Float = 0f)
@@ -332,8 +332,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         val targetPosition = track.trimStartMs + projectPositionMs
                         if (audioPlayer.playbackState == Player.STATE_IDLE) audioPlayer.prepare()
                         if (kotlin.math.abs(audioPlayer.currentPosition - targetPosition) > 180L) audioPlayer.seekTo(targetPosition)
-                        val fadeIn = if (musicFadeInMs > 0f) (projectPositionMs / musicFadeInMs).coerceIn(0f, 1f) else 1f
-                        val fadeOut = if (musicFadeOutMs > 0f) ((trackDuration - projectPositionMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f
+                        val fadeIn = minOf(if (musicFadeInMs > 0f) (projectPositionMs / musicFadeInMs).coerceIn(0f, 1f) else 1f, if (track.fadeInMs > 0f) (projectPositionMs / track.fadeInMs).coerceIn(0f, 1f) else 1f)
+                        val fadeOut = minOf(if (musicFadeOutMs > 0f) ((trackDuration - projectPositionMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f, if (track.fadeOutMs > 0f) ((trackDuration - projectPositionMs) / track.fadeOutMs).coerceIn(0f, 1f) else 1f)
                         audioPlayer.volume = if (track.muted) 0f else (track.gain * musicGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
                         if (!audioPlayer.isPlaying) audioPlayer.play()
                     } else {
@@ -475,8 +475,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
                                 val timeMs = samplePosition * 1000f / sampleRate
                                 val durationMs = (audio.trimEndMs - audio.trimStartMs).coerceAtLeast(1L).toFloat()
-                                val fadeIn = if (musicFadeInMs > 0f) (timeMs / musicFadeInMs).coerceIn(0f, 1f) else 1f
-                                val fadeOut = if (musicFadeOutMs > 0f) ((durationMs - timeMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f
+                                val fadeIn = minOf(if (musicFadeInMs > 0f) (timeMs / musicFadeInMs).coerceIn(0f, 1f) else 1f, if (audio.fadeInMs > 0f) (timeMs / audio.fadeInMs).coerceIn(0f, 1f) else 1f)
+                                val fadeOut = minOf(if (musicFadeOutMs > 0f) ((durationMs - timeMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f, if (audio.fadeOutMs > 0f) ((durationMs - timeMs) / audio.fadeOutMs).coerceIn(0f, 1f) else 1f)
                                 return (if (audio.muted) 0f else audio.gain * musicGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
                             }
                             override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long =
@@ -650,7 +650,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             }
             root.put("clips", items)
             val audioItems = JSONArray()
-            audioTracks.forEach { audio -> audioItems.put(JSONObject().put("uri", audio.uri.toString()).put("name", audio.name).put("durationMs", audio.durationMs).put("gain", audio.gain.toDouble()).put("muted", audio.muted).put("trimStartMs", audio.trimStartMs).put("trimEndMs", audio.trimEndMs)) }
+            audioTracks.forEach { audio -> audioItems.put(JSONObject().put("uri", audio.uri.toString()).put("name", audio.name).put("durationMs", audio.durationMs).put("gain", audio.gain.toDouble()).put("muted", audio.muted).put("trimStartMs", audio.trimStartMs).put("trimEndMs", audio.trimEndMs).put("fadeInMs", audio.fadeInMs.toDouble()).put("fadeOutMs", audio.fadeOutMs.toDouble())) }
             root.put("audioTracks", audioItems)
             File(context.filesDir, "pixelbox_video_project.json").writeText(root.toString())
             draftStatus = "Borrador guardado en el dispositivo"
@@ -693,7 +693,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                     clips.addAll(restored)
                     val savedAudio = root.optJSONArray("audioTracks") ?: JSONArray()
-                    for (i in 0 until savedAudio.length()) { val item = savedAudio.getJSONObject(i); audioTracks.add(AudioTrackClip(Uri.parse(item.getString("uri")), item.optString("name", "Audio"), item.optLong("durationMs", 0L), item.optDouble("gain", 0.8).toFloat().coerceIn(0f, 1f), item.optBoolean("muted", false), item.optLong("trimStartMs", 0L), item.optLong("trimEndMs", item.optLong("durationMs", 0L)))) }
+                    for (i in 0 until savedAudio.length()) { val item = savedAudio.getJSONObject(i); audioTracks.add(AudioTrackClip(Uri.parse(item.getString("uri")), item.optString("name", "Audio"), item.optLong("durationMs", 0L), item.optDouble("gain", 0.8).toFloat().coerceIn(0f, 1f), item.optBoolean("muted", false), item.optLong("trimStartMs", 0L), item.optLong("trimEndMs", item.optLong("durationMs", 0L)), item.optDouble("fadeInMs", 0.0).toFloat().coerceIn(0f, 10000f), item.optDouble("fadeOutMs", 0.0).toFloat().coerceIn(0f, 10000f))) }
                     projectName = root.optString("projectName", "Mi proyecto")
                     overlayText = root.optString("overlayText", "Tu texto")
                     imageOverlayUri = root.optString("imageOverlayUri", "").takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
