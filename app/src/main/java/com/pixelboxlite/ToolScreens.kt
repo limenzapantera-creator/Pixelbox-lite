@@ -305,6 +305,16 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "snakecase" -> SnakeCaseTool()
             "kebabcase" -> KebabCaseTool()
             "palindrome" -> PalindromeTool()
+            "textrepeat" -> TextRepeatTool()
+            "lineprefix" -> LinePrefixTool()
+            "extractemail" -> ExtractEmailTool()
+            "extracturl" -> ExtractUrlTool()
+            "sentencecount" -> SentenceCountTool()
+            "textwrap" -> TextWrapTool()
+            "spaces" -> SpacesTool()
+            "removeaccents" -> RemoveAccentsTool()
+            "rot13" -> Rot13Tool()
+            "textsha" -> TextShaTool()
             "macformat" -> MacFormatterTool()
             "ipv4binary" -> Ipv4BinaryTool()
             "ipv4hex" -> Ipv4HexTool()
@@ -1618,6 +1628,16 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "textrepeat" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "lineprefix" to listOf("10001", "11011", "10101", "11011", "10001"),
+    "extractemail" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "extracturl" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "sentencecount" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "textwrap" to listOf("11111", "10001", "10001", "10001", "11111"),
+    "spaces" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "removeaccents" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "rot13" to listOf("10001", "11011", "00100", "11011", "10001"),
+    "textsha" to listOf("11111", "10001", "10101", "10001", "11111"),
     "dayofyear" to listOf("11111", "00000", "00011", "10001", "11111"),
     "weeknumber" to listOf("11111", "00000", "00011", "10010", "11111"),
     "leapyear" to listOf("11111", "00000", "00011", "10011", "11111"),
