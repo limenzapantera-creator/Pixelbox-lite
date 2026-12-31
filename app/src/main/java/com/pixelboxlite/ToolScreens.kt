@@ -284,6 +284,16 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "opacity" -> OpacityTool()
             "cssborder" -> CssBorderTool()
             "colorconvert" -> ColorConvertTool()
+            "colorblend" -> ColorBlendTool()
+            "complementary" -> ComplementaryTool()
+            "luminance" -> LuminanceTool()
+            "temperaturecolor" -> TemperatureColorTool()
+            "tintshade" -> TintShadeTool()
+            "randomcolor" -> RandomColorTool()
+            "coloralpha" -> ColorAlphaTool()
+            "textcontrast" -> TextContrastTool()
+            "colorchannels" -> ColorChannelsTool()
+            "hexalpha" -> HexAlphaTool()
             "gradient" -> GradientTool()
             "boxshadow" -> BoxShadowTool()
             "textshadow" -> TextShadowTool()
@@ -1638,6 +1648,16 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "colorblend" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "complementary" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "luminance" to listOf("11111", "10001", "11111", "10001", "11111"),
+    "temperaturecolor" to listOf("00100", "01110", "11111", "01110", "00100"),
+    "tintshade" to listOf("10001", "11011", "10101", "11011", "10001"),
+    "randomcolor" to listOf("10101", "01110", "11111", "01110", "10101"),
+    "coloralpha" to listOf("11111", "10001", "10001", "10001", "11111"),
+    "textcontrast" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "colorchannels" to listOf("10001", "11011", "10101", "11011", "10001"),
+    "hexalpha" to listOf("11111", "10001", "11111", "10001", "11111"),
     "fontstyle" to listOf("11111", "00000", "00100", "00101", "11111"),
     "lineheight" to listOf("11111", "00000", "00100", "00110", "11111"),
     "letterspacing" to listOf("11111", "00000", "00100", "00111", "11111"),
