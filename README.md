@@ -1,46 +1,61 @@
 # Pixelbox Lite
 
-Aplicación Android nativa en Kotlin + Jetpack Compose. No es una web empaquetada, no utiliza WebView para su interfaz y no requiere cuenta.
+Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una web empaquetada; el visor HTML es una herramienta aislada para ejecutar proyectos locales. No requiere cuenta.
 
-## Funciones implementadas
+## Herramientas implementadas
 
-Todas estas herramientas se procesan localmente:
-
-- Cronómetro con inicio, pausa y reinicio.
+### Matemáticas y ciencia
+- Calculadora científica con variables, paréntesis, potencias, trigonometría en grados, raíces y logaritmos.
+- Conversor de bases 2, 8, 10 y 16.
+- Porcentajes, razones, fracciones, números romanos y factorización prima.
+- Solucionador de ecuaciones cuadráticas con resultados complejos.
+- Geometría de círculos, rectángulos y triángulos.
+- Estadística descriptiva: media, mediana, extremos y desviación estándar.
+- Vectores 3D y matrices 2×2.
+- Factoriales y sucesión de Fibonacci.
+- Derivadas numéricas e integrales aproximadas por Simpson.
 - Conversor de longitud, área, masa, temperatura, volumen, velocidad y tiempo.
-- Analizador de texto: caracteres, palabras, líneas y oraciones.
-- Conversor entre bases numéricas 2, 8, 10 y 16.
-- Calculadora de porcentajes y aumentos/disminuciones.
-- Simplificador de razones enteras.
-- Conversor de números romanos y decimales.
-- Descomposición de números en factores primos.
-- Herramientas de texto: mayúsculas/minúsculas, inversión de texto y frecuencia de palabras.
-- Calculadora con paréntesis, potencias, trigonometría en grados, raíz cuadrada, logaritmos, pi y e.
+
+### Texto y desarrollo
+- Analizador de texto, cambio de mayúsculas/minúsculas, inversión y frecuencia de palabras.
 - Formateador y validador JSON.
-- Inspector de color HEX, RGB y HSL.
-- Huella SHA-256 para texto y archivos.
-- Codificador y decodificador Base64.
-- Codificador y decodificador URL.
-- Bloc de notas con guardado mediante el selector de documentos de Android.
+- Codificador/decodificador Base64 y URL.
+- Editor HTML/CSS/JavaScript con vista previa local y solicitudes de red bloqueadas.
+- Editor/validador SVG con exportación de archivos.
+- Generador de huellas SHA-256 para texto y archivos.
+
+### Archivos, imágenes y multimedia
+- Explorador de carpetas con acceso limitado al directorio seleccionado.
 - Visor PDF sin conexión con navegación por páginas.
+- Editor básico de imágenes: rotación, escala de grises y exportación PNG.
+- Dibujo multicapa con visibilidad, deshacer y exportación PNG.
+- Reproductor de audio local.
+- Bloc de notas con guardado mediante el selector de documentos de Android.
 - Generador de códigos QR sin conexión.
 
-La aplicación incluye búsqueda, categorías y favoritos persistentes. Se agregaron pruebas unitarias para operaciones matemáticas, conversión de unidades y utilidades numéricas. Los módulos todavía no implementados no se anuncian como funcionales.
+### Sistema y personalización
+- Diagnóstico de conectividad de Android.
+- Favoritos persistentes, búsqueda por nombre/categoría/etiquetas.
+- Ajuste de tamaño de texto y paletas predefinidas o HEX personalizadas.
+- Importación y exportación de configuración.
+- Diagnóstico del dispositivo y restablecimiento de ajustes/favoritos.
 
-## Arquitectura y compatibilidad
+Las herramientas se procesan localmente siempre que la función lo permite. Los documentos guardados mediante el selector de Android permanecen en la ubicación elegida por el usuario.
+
+## Arquitectura
 
 - Kotlin + Jetpack Compose.
 - Min SDK 23.
 - Android SDK 35 / JDK 17.
-- Sin registro ni envío de documentos a servidores.
-- Acceso a archivos mediante selectores del sistema, solicitando acceso solo cuando se utiliza la función.
+- Sin registro de usuario.
+- Permisos mínimos: estado de red; los archivos se eligen mediante el selector del sistema.
 - GitHub Actions manual para evitar compilar APK en cada commit de desarrollo.
 
-## Compilar y probar
+## Pruebas y compilación
 
 ```bash
 gradle :app:testDebugUnitTest
 gradle :app:assembleDebug
 ```
 
-El APK final se generará cuando termine el desarrollo y se hayan revisado las pruebas y la compilación.
+El APK se compilará al terminar el desarrollo y revisar las pruebas.
