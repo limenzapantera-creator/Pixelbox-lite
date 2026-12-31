@@ -1260,7 +1260,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("La grabación solo empieza al pulsar el botón y se guarda localmente. Al salir del editor se detiene.", color = Color.LightGray, fontSize = 10.sp)
                     Text("La vista previa mezcla el audio original y las pistas externas sincronizadas; la exportación conserva esa mezcla.", color = Color.LightGray, fontSize = 10.sp)
                     Text("Volumen del audio original: ${(originalAudioGain * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = originalAudioGain, onValueChange = { originalAudioGain = it }, valueRange = 0f..1f)
+                    Slider(value = originalAudioGain, onValueChange = { beginClipEdit(); originalAudioGain = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..1f)
                     if (current != null) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Audio del clip seleccionado", color = Color.White, fontSize = 10.sp, modifier = Modifier.weight(1f))
@@ -1305,11 +1305,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     if (audioTracks.isEmpty()) Text("Todavía no hay pistas externas. El audio original del vídeo se conserva.", color = Color.LightGray, fontSize = 10.sp)
                     else {
                         Text("Volumen de música: ${(musicGain * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
-                        Slider(value = musicGain, onValueChange = { musicGain = it }, valueRange = 0f..1f)
+                        Slider(value = musicGain, onValueChange = { beginClipEdit(); musicGain = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..1f)
                         Text("Fundido de entrada: ${musicFadeInMs.toInt()} ms", color = Color.LightGray, fontSize = 10.sp)
-                        Slider(value = musicFadeInMs, onValueChange = { musicFadeInMs = it }, valueRange = 0f..5000f)
+                        Slider(value = musicFadeInMs, onValueChange = { beginClipEdit(); musicFadeInMs = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..5000f)
                         Text("Fundido de salida: ${musicFadeOutMs.toInt()} ms", color = Color.LightGray, fontSize = 10.sp)
-                        Slider(value = musicFadeOutMs, onValueChange = { musicFadeOutMs = it }, valueRange = 0f..5000f)
+                        Slider(value = musicFadeOutMs, onValueChange = { beginClipEdit(); musicFadeOutMs = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..5000f)
                         Text("Las pistas se mezclan con el vídeo y respetan su recorte. Puedes ajustar el volumen y silenciar cada pista por separado.", color = Color.LightGray, fontSize = 10.sp)
                     }
                 }
