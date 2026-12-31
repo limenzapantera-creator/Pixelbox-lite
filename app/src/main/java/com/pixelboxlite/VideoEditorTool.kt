@@ -879,7 +879,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Añade música o una pista sonora externa.", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
-                        Button(onClick = { importAudio.launch(arrayOf("audio/*")) }) { Icon(Icons.Filled.MusicNote, null); Text(" Importar") }
+                        Button(onClick = { checkpointTimeline(); importAudio.launch(arrayOf("audio/*")) }) { Icon(Icons.Filled.MusicNote, null); Text(" Importar") }
                     }
                     audioTracks.forEachIndexed { index, audio ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -888,16 +888,16 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 Text(audio.name, color = Color.White, fontSize = 11.sp, maxLines = 1)
                                 Text(formatVideoTime(audio.durationMs), color = Color.LightGray, fontSize = 9.sp)
                             }
-                            TextButton(onClick = { if (index > 0) { val item = audioTracks.removeAt(index); audioTracks.add(index - 1, item) } }, enabled = index > 0) { Text("↑", color = Color.White) }
-                            TextButton(onClick = { if (index < audioTracks.lastIndex) { val item = audioTracks.removeAt(index); audioTracks.add(index + 1, item) } }, enabled = index < audioTracks.lastIndex) { Text("↓", color = Color.White) }
-                            FilterChip(selected = audio.muted, onClick = { audioTracks[index] = audio.copy(muted = !audio.muted) }, label = { Text(if (audio.muted) "Silenciada" else "Activa", fontSize = 9.sp) })
-                            IconButton(onClick = { audioTracks.removeAt(index); status = "Pista de audio eliminada" }) { Icon(Icons.Filled.Delete, null, tint = Color(0xFFFFA69D)) }
+                            TextButton(onClick = { if (index > 0) { checkpointTimeline(); val item = audioTracks.removeAt(index); audioTracks.add(index - 1, item) } }, enabled = index > 0) { Text("↑", color = Color.White) }
+                            TextButton(onClick = { if (index < audioTracks.lastIndex) { checkpointTimeline(); val item = audioTracks.removeAt(index); audioTracks.add(index + 1, item) } }, enabled = index < audioTracks.lastIndex) { Text("↓", color = Color.White) }
+                            FilterChip(selected = audio.muted, onClick = { checkpointTimeline(); audioTracks[index] = audio.copy(muted = !audio.muted) }, label = { Text(if (audio.muted) "Silenciada" else "Activa", fontSize = 9.sp) })
+                            IconButton(onClick = { checkpointTimeline(); audioTracks.removeAt(index); status = "Pista de audio eliminada" }) { Icon(Icons.Filled.Delete, null, tint = Color(0xFFFFA69D)) }
                         }
                         Text("Volumen individual: " + (audio.gain * 100).toInt() + "%", color = Color.LightGray, fontSize = 9.sp)
-                        Slider(value = audio.gain, onValueChange = { audioTracks[index] = audio.copy(gain = it) }, valueRange = 0f..1f)
+                        Slider(value = audio.gain, onValueChange = { value -> beginClipEdit(); audioTracks[index] = audio.copy(gain = value) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..1f)
                         Text("Recorte: " + formatVideoTime(audio.trimStartMs) + " – " + formatVideoTime(audio.trimEndMs), color = Color.LightGray, fontSize = 9.sp)
-                        Slider(value = audio.trimStartMs.toFloat().coerceIn(0f, (audio.trimEndMs - 1L).coerceAtLeast(0L).toFloat()), onValueChange = { audioTracks[index] = audio.copy(trimStartMs = it.toLong().coerceIn(0L, (audio.trimEndMs - 1L).coerceAtLeast(0L))) }, valueRange = 0f..audio.durationMs.toFloat().coerceAtLeast(1f))
-                        Slider(value = audio.trimEndMs.toFloat().coerceIn((audio.trimStartMs + 1L).toFloat(), audio.durationMs.toFloat().coerceAtLeast((audio.trimStartMs + 1L).toFloat())), onValueChange = { audioTracks[index] = audio.copy(trimEndMs = it.toLong().coerceIn(audio.trimStartMs + 1L, audio.durationMs.coerceAtLeast(audio.trimStartMs + 1L))) }, valueRange = 0f..audio.durationMs.toFloat().coerceAtLeast(1f))
+                        Slider(value = audio.trimStartMs.toFloat().coerceIn(0f, (audio.trimEndMs - 1L).coerceAtLeast(0L).toFloat()), onValueChange = { value -> beginClipEdit(); audioTracks[index] = audio.copy(trimStartMs = value.toLong().coerceIn(0L, (audio.trimEndMs - 1L).coerceAtLeast(0L))) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..audio.durationMs.toFloat().coerceAtLeast(1f))
+                        Slider(value = audio.trimEndMs.toFloat().coerceIn((audio.trimStartMs + 1L).toFloat(), audio.durationMs.toFloat().coerceAtLeast((audio.trimStartMs + 1L).toFloat())), onValueChange = { value -> beginClipEdit(); audioTracks[index] = audio.copy(trimEndMs = value.toLong().coerceIn(audio.trimStartMs + 1L, audio.durationMs.coerceAtLeast(audio.trimStartMs + 1L))) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..audio.durationMs.toFloat().coerceAtLeast(1f))
                     }
                     if (audioTracks.isEmpty()) Text("Todavía no hay pistas externas. El audio original del vídeo se conserva.", color = Color.LightGray, fontSize = 10.sp)
                     else {
