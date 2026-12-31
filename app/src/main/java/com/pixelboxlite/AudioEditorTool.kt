@@ -70,6 +70,8 @@ private fun AudioEditorTool() {
     var splitAt by remember { mutableStateOf("10") }
     var fadeSeconds by remember { mutableStateOf("2") }
     var echoDelay by remember { mutableStateOf("0.25") }
+    var filterCutoff by remember { mutableStateOf("800") }
+    var mixGain by remember { mutableFloatStateOf(0.7f) }
     var gain by remember { mutableFloatStateOf(1f) }
     var splitFirst by remember { mutableStateOf<PcmAudio?>(null) }
     var splitSecond by remember { mutableStateOf<PcmAudio?>(null) }
@@ -347,6 +349,24 @@ private fun AudioEditorTool() {
             else applyEdit("Eco") { AudioEngine.echo(it, seconds) }
         }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Aplicar eco") }
     }
+    Text("Filtros de frecuencia", color = Ink, fontWeight = FontWeight.SemiBold)
+    OutlinedTextField(
+        filterCutoff, { filterCutoff = it }, modifier = Modifier.fillMaxWidth(),
+        label = { Text("Frecuencia de corte (Hz)") }, singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = {
+            val hz = filterCutoff.replace(',', '.').toDoubleOrNull()
+            if (hz == null) status = "Frecuencia no válida."
+            else applyEdit("Filtro pasa bajos") { AudioEngine.lowPass(it, hz) }
+        }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Pasa bajos") }
+        OutlinedButton(onClick = {
+            val hz = filterCutoff.replace(',', '.').toDoubleOrNull()
+            if (hz == null) status = "Frecuencia no válida."
+            else applyEdit("Filtro pasa altos") { AudioEngine.highPass(it, hz) }
+        }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Pasa altos") }
+    }
 
     Divider(color = Color(0xFFE9E5E0))
     Text("Unir pistas", color = Ink, fontWeight = FontWeight.SemiBold)
@@ -365,8 +385,23 @@ private fun AudioEditorTool() {
     }, enabled = secondAudio != null && !busy, modifier = Modifier.fillMaxWidth()) {
         Text("Unir al final")
     }
+    Text("Mezclar pistas", color = Ink, fontWeight = FontWeight.SemiBold)
+    Text("Superpone el segundo audio desde el inicio de la pista actual.", color = Color.Gray, fontSize = 12.sp)
+    Text("Volumen de la segunda pista: ${String.format(java.util.Locale.US, "%.2f", mixGain)}×",
+        color = Color.Gray, fontSize = 12.sp)
+    Slider(value = mixGain, onValueChange = { mixGain = it }, valueRange = 0f..2f)
+    OutlinedButton(onClick = {
+        val other = secondAudio
+        if (other == null) status = "Primero importa el segundo audio."
+        else {
+            applyEdit("Mezcla de pistas") { AudioEngine.mix(it, other, mixGain.toDouble()) }
+            secondAudio = null
+        }
+    }, enabled = secondAudio != null && !busy, modifier = Modifier.fillMaxWidth()) {
+        Text("Mezclar con la pista actual")
+    }
     Text(
-        "La exportación se realiza en WAV PCM de 16 bits. El audio se procesa en el dispositivo; el tamaño máximo de pista editable está limitado para proteger la memoria del teléfono.",
+        "El cambio de velocidad también modifica el tono. La exportación se realiza en WAV PCM de 16 bits. El audio se procesa en el dispositivo y hay límites de tamaño para proteger la memoria del teléfono.",
         color = Color.Gray, fontSize = 11.sp
     )
 }
