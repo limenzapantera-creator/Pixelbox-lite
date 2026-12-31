@@ -1237,6 +1237,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             }
                             TextButton(onClick = { if (index > 0) { checkpointTimeline(); val item = audioTracks.removeAt(index); audioTracks.add(index - 1, item) } }, enabled = index > 0) { Text("↑", color = Color.White) }
                             TextButton(onClick = { if (index < audioTracks.lastIndex) { checkpointTimeline(); val item = audioTracks.removeAt(index); audioTracks.add(index + 1, item) } }, enabled = index < audioTracks.lastIndex) { Text("↓", color = Color.White) }
+                            TextButton(onClick = { checkpointTimeline(); audioTracks.add(index + 1, audio.copy(name = audio.name.take(20) + " copia")) }, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Duplicar", fontSize = 9.sp, color = Color.White) }
                             FilterChip(selected = audio.muted, onClick = { checkpointTimeline(); audioTracks[index] = audio.copy(muted = !audio.muted) }, label = { Text(if (audio.muted) "Silenciada" else "Activa", fontSize = 9.sp) })
                             IconButton(onClick = { checkpointTimeline(); audioTracks.removeAt(index); status = "Pista de audio eliminada" }) { Icon(Icons.Filled.Delete, null, tint = Color(0xFFFFA69D)) }
                         }
