@@ -527,6 +527,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             status = draftStatus
         }.onFailure { status = "No se pudo guardar el borrador: ${it.message}" }
     }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(10000)
+            saveDraft()
+        }
+    }
     val exportProjectBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
             saveDraft()
