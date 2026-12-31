@@ -355,7 +355,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         for (j in 0 until pointArray.length()) { val p = pointArray.getJSONArray(j); points.add(Offset(p.optDouble(0).toFloat(), p.optDouble(1).toFloat())) }
                         maskKeyframes.add(MaskKeyframe(key.optLong("timeMs", 0L), points))
                     }
-                    if (clips.isNotEmpty()) { selected = 0; player.setMediaItem(MediaItem.fromUri(clips[0].uri)); player.prepare(); status = "Borrador recuperado" }
+                    if (clips.isNotEmpty()) { selected = selected.coerceIn(0, clips.lastIndex); speed = clips[selected].speed; player.setMediaItem(MediaItem.fromUri(clips[selected].uri)); player.prepare(); player.setPlaybackSpeed(speed); status = "Borrador recuperado" }
                 }
             }.onFailure { status = "No se pudo recuperar el borrador anterior" }
         }
