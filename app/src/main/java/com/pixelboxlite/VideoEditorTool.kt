@@ -910,6 +910,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Slider(value = textPositionX, onValueChange = { textPositionX = it }, valueRange = -1f..1f)
                     Text("Posición vertical", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = textPositionY, onValueChange = { textPositionY = it }, valueRange = -1f..1f)
+                    Text("Rotación del texto: ${textRotation.toInt()}°", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = textRotation, onValueChange = { textRotation = it }, valueRange = -180f..180f)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(if (imageOverlayUri == null) "Sin imagen superpuesta" else "Imagen superpuesta añadida", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
                         Button(onClick = { importOverlayImage.launch(arrayOf("image/*")) }) { Text("Añadir imagen") }
@@ -924,6 +926,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         Slider(value = imageOverlayX, onValueChange = { imageOverlayX = it }, valueRange = -1f..1f)
                         Text("Posición vertical", color = Color.LightGray, fontSize = 10.sp)
                         Slider(value = imageOverlayY, onValueChange = { imageOverlayY = it }, valueRange = -1f..1f)
+                        Text("Rotación de imagen: ${imageOverlayRotation.toInt()}°", color = Color.LightGray, fontSize = 10.sp)
+                        Slider(value = imageOverlayRotation, onValueChange = { imageOverlayRotation = it }, valueRange = -180f..180f)
                     }
                     Text("Animación de capas", color = Color.White, fontSize = 12.sp)
                     Button(onClick = {
