@@ -39,6 +39,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
+import androidx.media3.common.audio.SpeedProvider
+import androidx.media3.effect.CanvasOverlay
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.transformer.EditedMediaItem
@@ -245,7 +247,6 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             add(OverlayEffect(listOf(TextOverlay.createStaticTextOverlay(styled))))
                         }
                     }
-                    val effects = Effects(emptyList(), videoEffects)
                     val editedClips = clips.mapIndexedNotNull { index, timelineClip ->
                         val start = if (index == selected) timelineClip.startMs + (timelineClip.durationMs * trimStart).toLong() else timelineClip.startMs
                         val end = if (index == selected) timelineClip.startMs + (timelineClip.durationMs * trimEnd).toLong() else timelineClip.endMs
@@ -253,7 +254,47 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             val media = MediaItem.Builder().setUri(timelineClip.uri)
                                 .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder()
                                     .setStartPositionMs(start).setEndPositionMs(end).build()).build()
-                            EditedMediaItem.Builder(media).setRemoveAudio(muteOriginalAudio).setEffects(effects).build()
+                            val clipEffects = videoEffects.toMutableList()
+                            if (index == selected && maskEnabled && (maskPoints.size >= 2 || maskKeyframes.isNotEmpty())) {
+                                val savedKeys = maskKeyframes.toList()
+                                val savedPoints = maskPoints.toList()
+                                val maskOverlay = object : CanvasOverlay(true) {
+                                    override fun onDraw(canvas: android.graphics.Canvas, presentationTimeUs: Long) {
+                                        val points = interpolateMask(savedKeys, presentationTimeUs / 1000L) ?: savedPoints
+                                        if (points.size < 2) return
+                                        val path = android.graphics.Path().apply {
+                                            moveTo(points.first().x * canvas.width, points.first().y * canvas.height)
+                                            points.drop(1).forEach { lineTo(it.x * canvas.width, it.y * canvas.height) }
+                                            if (points.size >= 3) close()
+                                        }
+                                        if (points.size >= 3) {
+                                            canvas.drawPath(path, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                                                color = android.graphics.Color.argb(48, 255, 205, 90)
+                                                style = android.graphics.Paint.Style.FILL
+                                            })
+                                        }
+                                        canvas.drawPath(path, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                                            color = android.graphics.Color.rgb(255, 205, 90)
+                                            style = android.graphics.Paint.Style.STROKE
+                                            strokeWidth = (canvas.width * 0.004f).coerceAtLeast(3f)
+                                            strokeJoin = android.graphics.Paint.Join.ROUND
+                                            strokeCap = android.graphics.Paint.Cap.ROUND
+                                        })
+                                    }
+                                }
+                                clipEffects.add(OverlayEffect(listOf(maskOverlay)))
+                            }
+                            val builder = EditedMediaItem.Builder(media)
+                                .setRemoveAudio(muteOriginalAudio)
+                                .setEffects(Effects(emptyList(), clipEffects))
+                            if (index == selected && speed != 1f) {
+                                val selectedSpeed = speed
+                                builder.setSpeed(object : SpeedProvider {
+                                    override fun getSpeed(presentationTimeUs: Long): Float = selectedSpeed
+                                    override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = androidx.media3.common.C.TIME_UNSET
+                                })
+                            }
+                            builder.build()
                         }
                     }
                     require(editedClips.isNotEmpty()) { "La línea de tiempo no contiene clips exportables" }
@@ -470,7 +511,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             )
                         }
                     }
-                    Text("Interpolación entre rombos cuando ambos tienen la misma cantidad de puntos.", color = Color.LightGray, fontSize = 9.sp)
+                    Text("La forma se interpola entre rombos y se dibuja también en el vídeo exportado.", color = Color.LightGray, fontSize = 9.sp)
                 }
                 "Audio" -> {
                     Text("Pistas de audio", color = Color.White, fontSize = 12.sp)
@@ -516,7 +557,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             FilterChip(selected = speed == v, onClick = { speed = v; player.setPlaybackSpeed(v) }, label = { Text("${v}×") })
                         }
                     }
-                    Text("Controla la previsualización; falta aplicar velocidad variable al archivo exportado.", color = Color(0xFFFFD18A), fontSize = 10.sp)
+                    Text("La velocidad del clip seleccionado también se aplica al exportar. El audio original mantiene su tono natural.", color = Color(0xFFFFD18A), fontSize = 10.sp)
                 }
                 "Formato" -> {
                     Text("Exportación MP4", color = Color.White, fontSize = 12.sp)
