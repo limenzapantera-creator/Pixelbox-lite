@@ -1,6 +1,9 @@
 package com.pixelboxlite
 
 import android.content.Context
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
+import android.text.Spanned
 import android.net.Uri
 import android.media.MediaMetadataRetriever
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -41,6 +44,13 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Composition
+import androidx.media3.transformer.Effects
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.Brightness
+import androidx.media3.effect.Contrast
+import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.RgbFilter
+import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
@@ -81,6 +91,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var backgroundAudioUri by remember { mutableStateOf<Uri?>(null) }
     var backgroundAudioName by remember { mutableStateOf<String?>(null) }
     var muteOriginalAudio by remember { mutableStateOf(false) }
+    var filterMode by remember { mutableStateOf("Normal") }
 
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
@@ -129,6 +140,20 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             scope.launch {
                 try {
                     val temp = File(context.cacheDir, "pixelbox_export_${System.currentTimeMillis()}.mp4")
+                    val videoEffects = buildList<androidx.media3.common.Effect> {
+                        if (brightness != 0f) add(Brightness(brightness.coerceIn(-1f, 1f)))
+                        if (contrast != 1f) add(Contrast((contrast - 1f).coerceIn(-1f, 1f)))
+                        when (filterMode) {
+                            "Blanco y negro" -> add(RgbFilter.createGrayscaleFilter())
+                            "Invertido" -> add(RgbFilter.createInvertedFilter())
+                        }
+                        if (overlayText.isNotBlank()) {
+                            val styled = SpannableString(overlayText)
+                            styled.setSpan(ForegroundColorSpan(android.graphics.Color.WHITE), 0, styled.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            add(OverlayEffect(listOf(TextOverlay.createStaticTextOverlay(styled))))
+                        }
+                    }
+                    val effects = Effects(emptyList(), videoEffects)
                     val editedClips = clips.mapIndexedNotNull { index, timelineClip ->
                         val start = if (index == selected) timelineClip.startMs + (timelineClip.durationMs * trimStart).toLong() else timelineClip.startMs
                         val end = if (index == selected) timelineClip.startMs + (timelineClip.durationMs * trimEnd).toLong() else timelineClip.endMs
@@ -136,7 +161,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             val media = MediaItem.Builder().setUri(timelineClip.uri)
                                 .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder()
                                     .setStartPositionMs(start).setEndPositionMs(end).build()).build()
-                            EditedMediaItem.Builder(media).setRemoveAudio(muteOriginalAudio).build()
+                            EditedMediaItem.Builder(media).setRemoveAudio(muteOriginalAudio).setEffects(effects).build()
                         }
                     }
                     require(editedClips.isNotEmpty()) { "La línea de tiempo no contiene clips exportables" }
@@ -195,6 +220,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             } else {
                 Box(Modifier.fillMaxSize()) {
                     AndroidViewPlayer(player, Modifier.fillMaxSize())
+                    if (overlayText.isNotBlank()) {
+                        Text(overlayText, color = Color.White, fontSize = (textSize / 2.2f).sp,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(18.dp))
+                    }
                     if (tool == "Máscara" && maskEnabled) {
                         AnimatedMaskCanvas(maskPoints, Modifier.fillMaxSize()) { point, isStart ->
                             maskPoints = if (isStart) listOf(point) else maskPoints + point
@@ -349,7 +378,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     OutlinedTextField(value = overlayText, onValueChange = { overlayText = it }, label = { Text("Contenido") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Text("Tamaño: ${textSize.toInt()}", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = textSize, onValueChange = { textSize = it }, valueRange = 12f..72f)
-                    Text("Esta capa todavía no se incrusta en el vídeo exportado.", color = Color(0xFFFFD18A), fontSize = 10.sp)
+                    Text("La capa de texto se incrusta en todos los clips al exportar.", color = Color.LightGray, fontSize = 10.sp)
                 }
                 "Filtros" -> {
                     Text("Ajustes de imagen", color = Color.White, fontSize = 12.sp)
@@ -359,7 +388,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Slider(value = contrast, onValueChange = { contrast = it }, valueRange = 0f..2f)
                     Text("Saturación: ${String.format(Locale.US, "%.1f", saturation)}", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..2f)
-                    Text("Ajustes de interfaz; falta aplicarlos al render de exportación.", color = Color(0xFFFFD18A), fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf("Normal", "Blanco y negro", "Invertido").forEach { mode ->
+                            FilterChip(selected = filterMode == mode, onClick = { filterMode = mode }, label = { Text(mode, fontSize = 10.sp) })
+                        }
+                    }
+                    Text("Brillo, contraste y filtros se aplican al vídeo exportado.", color = Color.LightGray, fontSize = 10.sp)
                 }
                 "Velocidad" -> {
                     Text("Velocidad de reproducción", color = Color.White, fontSize = 12.sp)
