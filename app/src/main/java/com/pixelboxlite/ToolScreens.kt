@@ -34,6 +34,7 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.Cipher
+import javax.crypto.Mac
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
@@ -176,6 +177,16 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "complex" -> ComplexTool()
             "graph" -> GraphTool()
             "matrix3" -> Matrix3Tool()
+            "angle" -> AngleTool()
+            "pythagoras" -> PythagorasTool()
+            "primecheck" -> PrimeCheckTool()
+            "divisors" -> DivisorsTool()
+            "binarycalc" -> BinaryCalculatorTool()
+            "dateadd" -> DateAddTool()
+            "weekday" -> WeekdayTool()
+            "sql" -> SqlFormatterTool()
+            "hmac" -> HmacTool()
+            "base32" -> Base32Tool()
             "json" -> JsonFormatterTool()
             "color" -> ColorTool()
             "hash" -> HashTool()
@@ -2986,5 +2997,239 @@ internal fun ArchiveTool() {
         }
         Text(status, color = Color.Gray, fontSize = 12.sp)
         Text("La extracción aplana las subcarpetas del ZIP para evitar rutas peligrosas.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+internal fun AngleTool() {
+    var value by remember { mutableStateOf("180") }
+    var radiansMode by remember { mutableStateOf(false) }
+    val number = value.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !radiansMode, onClick = { radiansMode = false }, label = { Text("Grados → radianes") })
+            FilterChip(selected = radiansMode, onClick = { radiansMode = true }, label = { Text("Radianes → grados") })
+        }
+        OutlinedTextField(value, { value = it }, Modifier.fillMaxWidth(), label = { Text("Ángulo") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(number?.let { if (radiansMode) "${formatNumber(Math.toDegrees(it))}°" else "${formatNumber(Math.toRadians(it))} rad" } ?: "Valor no válido.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun PythagorasTool() {
+    var a by remember { mutableStateOf("3") }
+    var b by remember { mutableStateOf("4") }
+    var findHypotenuse by remember { mutableStateOf(true) }
+    val x = a.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val y = b.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = findHypotenuse, onClick = { findHypotenuse = true }, label = { Text("Calcular hipotenusa") })
+            FilterChip(selected = !findHypotenuse, onClick = { findHypotenuse = false }, label = { Text("Calcular cateto") })
+        }
+        OutlinedTextField(a, { a = it }, Modifier.fillMaxWidth(), label = { Text(if (findHypotenuse) "Cateto A" else "Hipotenusa") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(b, { b = it }, Modifier.fillMaxWidth(), label = { Text(if (findHypotenuse) "Cateto B" else "Cateto conocido") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        val result = if (x == null || y == null || (!findHypotenuse && y > x)) null
+            else if (findHypotenuse) sqrt(x * x + y * y) else sqrt(x * x - y * y)
+        Text(result?.let { "Resultado: ${formatNumber(it)}" } ?: "Introduce longitudes válidas.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun PrimeCheckTool() {
+    var input by remember { mutableStateOf("97") }
+    val n = input.toLongOrNull()
+    val prime = remember(n) {
+        if (n == null || n < 2 || n > 1_000_000_000_000L) null
+        else if (n == 2L) true
+        else if (n % 2L == 0L) false
+        else {
+            var divisor = 3L
+            var isPrime = true
+            while (divisor <= n / divisor) {
+                if (n % divisor == 0L) { isPrime = false; break }
+                divisor += 2L
+            }
+            isPrime
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entero entre 2 y 1 billón") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(prime?.let { if (it) "$n es primo." else "$n no es primo." } ?: "Número fuera del rango.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun DivisorsTool() {
+    var input by remember { mutableStateOf("36") }
+    val n = input.toLongOrNull()
+    val divisors = remember(n) {
+        if (n == null || n < 1 || n > 1_000_000_000_000L) null else {
+            val result = sortedSetOf<Long>()
+            var d = 1L
+            while (d <= n / d) {
+                if (n % d == 0L) { result.add(d); result.add(n / d) }
+                d++
+            }
+            result.toList()
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entero positivo") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(divisors?.let { "Divisores (${it.size}):\n" + it.take(200).joinToString(", ") } ?: "Introduce un número entre 1 y 1 billón.", color = Ink)
+    }
+}
+
+@Composable
+internal fun BinaryCalculatorTool() {
+    var first by remember { mutableStateOf("1010") }
+    var second by remember { mutableStateOf("11") }
+    var operation by remember { mutableStateOf("+") }
+    val result = remember(first, second, operation) {
+        try {
+            require(first.isNotEmpty() && second.isNotEmpty() && first.all { it == '0' || it == '1' } && second.all { it == '0' || it == '1' })
+            val a = BigInteger(first, 2)
+            val b = BigInteger(second, 2)
+            val value = when (operation) { "+" -> a + b; "-" -> a - b; "×" -> a * b; else -> if (b == BigInteger.ZERO) null else a / b }
+            value?.let { it.toString(2) to it.toString() }
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Primer número binario") })
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("+", "-", "×", "÷").forEach { op -> FilterChip(selected = operation == op, onClick = { operation = op }, label = { Text(op) }) }
+        }
+        OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("Segundo número binario") })
+        Text(result?.let { "Binario: ${it.first}\nDecimal: ${it.second}" } ?: "Binario no válido o división por cero.", color = Ink)
+    }
+}
+
+@Composable
+internal fun DateAddTool() {
+    var date by remember { mutableStateOf("2026-01-01") }
+    var days by remember { mutableStateOf("30") }
+    val result = remember(date, days) {
+        try {
+            val format = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false; timeZone = TimeZone.getTimeZone("UTC") }
+            val parsed = format.parse(date) ?: return@remember null
+            val amount = days.toIntOrNull() ?: return@remember null
+            val calendar = java.util.Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { time = parsed; add(java.util.Calendar.DAY_OF_YEAR, amount) }
+            format.format(calendar.time)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(date, { date = it }, Modifier.fillMaxWidth(), label = { Text("Fecha (AAAA-MM-DD)") })
+        OutlinedTextField(days, { days = it }, Modifier.fillMaxWidth(), label = { Text("Días a sumar o restar") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Text(result ?: "Fecha o cantidad no válida.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun WeekdayTool() {
+    var date by remember { mutableStateOf("2026-12-31") }
+    val day = remember(date) {
+        try {
+            val format = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false; timeZone = TimeZone.getTimeZone("UTC") }
+            format.parse(date)?.let { SimpleDateFormat("EEEE", Locale("es", "ES")).format(it) }
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(date, { date = it }, Modifier.fillMaxWidth(), label = { Text("Fecha (AAAA-MM-DD)") })
+        Text(day?.replaceFirstChar { it.uppercase() } ?: "Fecha no válida.", color = Ink, fontSize = 20.sp)
+    }
+}
+
+@Composable
+internal fun SqlFormatterTool() {
+    var input by remember { mutableStateOf("select id, name from users where active = 1 order by name") }
+    val output = remember(input) {
+        val keywords = listOf("SELECT", "FROM", "WHERE", "GROUP BY", "ORDER BY", "HAVING", "LIMIT", "INSERT INTO", "VALUES", "UPDATE", "SET", "DELETE", "LEFT JOIN", "RIGHT JOIN", "INNER JOIN", "JOIN", "ON")
+        var text = input.trim().replace(Regex("\\s+"), " ")
+        keywords.sortedByDescending { it.length }.forEach { keyword ->
+            text = text.replace(Regex("(?i)\\b" + Regex.escape(keyword) + "\\b"), "\n" + keyword)
+        }
+        text.trim()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Consulta SQL") }, minLines = 5)
+        Text(output, color = Ink, fontSize = 13.sp)
+        if (output.isNotEmpty()) CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun HmacTool() {
+    var message by remember { mutableStateOf("") }
+    var key by remember { mutableStateOf("") }
+    val output = remember(message, key) {
+        if (message.isEmpty() || key.isEmpty()) "" else try {
+            val mac = Mac.getInstance("HmacSHA256")
+            mac.init(SecretKeySpec(key.toByteArray(Charsets.UTF_8), "HmacSHA256"))
+            mac.doFinal(message.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        } catch (_: Exception) { "" }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(message, { message = it }, Modifier.fillMaxWidth(), label = { Text("Mensaje") }, minLines = 3)
+        OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), label = { Text("Clave secreta") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        Text(output.ifEmpty { "El HMAC aparecerá aquí." }, color = Ink, fontSize = 12.sp)
+        if (output.isNotEmpty()) CopyTextButton(output)
+    }
+}
+
+private val base32Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+
+private fun base32Encode(bytes: ByteArray): String {
+    var buffer = 0
+    var bits = 0
+    val out = StringBuilder()
+    bytes.forEach { byte ->
+        buffer = (buffer shl 8) or (byte.toInt() and 255)
+        bits += 8
+        while (bits >= 5) {
+            out.append(base32Alphabet[(buffer shr (bits - 5)) and 31])
+            bits -= 5
+        }
+    }
+    if (bits > 0) out.append(base32Alphabet[(buffer shl (5 - bits)) and 31])
+    while (out.length % 8 != 0) out.append('=')
+    return out.toString()
+}
+
+private fun base32Decode(text: String): ByteArray {
+    var buffer = 0
+    var bits = 0
+    val out = java.io.ByteArrayOutputStream()
+    text.uppercase().filterNot { it == '=' || it.isWhitespace() }.forEach { char ->
+        val value = base32Alphabet.indexOf(char)
+        require(value >= 0) { "Carácter Base32 no válido." }
+        buffer = (buffer shl 5) or value
+        bits += 5
+        if (bits >= 8) {
+            out.write((buffer shr (bits - 8)) and 255)
+            bits -= 8
+        }
+    }
+    return out.toByteArray()
+}
+
+@Composable
+internal fun Base32Tool() {
+    var input by remember { mutableStateOf("Pixelbox") }
+    var decode by remember { mutableStateOf(false) }
+    val result = remember(input, decode) {
+        try {
+            if (decode) String(base32Decode(input), Charsets.UTF_8)
+            else base32Encode(input.toByteArray(Charsets.UTF_8))
+        } catch (e: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !decode, onClick = { decode = false }, label = { Text("Codificar") })
+            FilterChip(selected = decode, onClick = { decode = true }, label = { Text("Decodificar") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entrada") }, minLines = 3)
+        Text(result ?: "Entrada Base32 no válida.", color = Ink)
+        result?.let { CopyTextButton(it) }
     }
 }
