@@ -5637,7 +5637,7 @@ internal fun FilenameTool() {
     var input by remember { mutableStateOf("Mi archivo: versión 1?.png") }
     val output = remember(input) {
         Normalizer.normalize(input, Normalizer.Form.NFKC)
-            .replace(Regex("[\\\\/:*?\\"<>|\\p{Cntrl}]"), "_")
+            .replace(Regex("""[\\/:*?"<>|\p{Cntrl}]"""), "_")
             .replace(Regex("\\s+"), "_")
             .trim('_', '.')
             .take(180)
