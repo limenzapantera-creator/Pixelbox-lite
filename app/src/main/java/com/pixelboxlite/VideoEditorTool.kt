@@ -60,6 +60,7 @@ import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
 import androidx.media3.effect.Brightness
 import androidx.media3.effect.Contrast
+import androidx.media3.effect.Crop
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
@@ -118,6 +119,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var outputHeight by remember { mutableIntStateOf(720) }
     var outputRatio by remember { mutableStateOf("Original") }
     var rotationDegrees by remember { mutableIntStateOf(0) }
+    var cropHorizontal by remember { mutableFloatStateOf(0f) }
+    var cropVertical by remember { mutableFloatStateOf(0f) }
 
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
@@ -201,6 +204,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         )
                         val videoEffects = mutableListOf<androidx.media3.common.Effect>()
                         if (rotationDegrees != 0) videoEffects.add(ScaleAndRotateTransformation.Builder().setRotationDegrees(rotationDegrees.toFloat()).build())
+                        if (cropHorizontal > 0f || cropVertical > 0f) videoEffects.add(Crop(-1f + cropHorizontal, 1f - cropHorizontal, -1f + cropVertical, 1f - cropVertical))
                         val targetRatio = when (outputRatio) {
                             "16:9" -> 16f / 9f
                             "9:16" -> 9f / 16f
@@ -360,6 +364,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("outputHeight", outputHeight)
             root.put("outputRatio", outputRatio)
             root.put("rotationDegrees", rotationDegrees)
+            root.put("cropHorizontal", cropHorizontal.toDouble())
+            root.put("cropVertical", cropVertical.toDouble())
             root.put("speed", speed.toDouble())
             val keyframesJson = JSONArray()
             maskKeyframes.forEach { key ->
@@ -420,6 +426,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     outputHeight = root.optInt("outputHeight", 720).coerceIn(480, 1080)
                     outputRatio = root.optString("outputRatio", "Original").takeIf { it == "Original" || it == "16:9" || it == "9:16" || it == "1:1" } ?: "Original"
                     rotationDegrees = root.optInt("rotationDegrees", 0).let { if (it == 0 || it == 90 || it == 180 || it == 270) it else 0 }
+                    cropHorizontal = root.optDouble("cropHorizontal", 0.0).toFloat().coerceIn(0f, 0.8f)
+                    cropVertical = root.optDouble("cropVertical", 0.0).toFloat().coerceIn(0f, 0.8f)
                     speed = root.optDouble("speed", 1.0).toFloat().coerceIn(0.25f, 3f)
                     maskEnabled = root.optBoolean("maskEnabled", true)
                     val savedPoints = root.optJSONArray("maskPoints") ?: JSONArray()
@@ -460,7 +468,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 Text("Tu vídeo aparecerá aquí", color = Color.Gray)
             } else {
                 Box(Modifier.fillMaxSize()) {
-                    AndroidViewPlayer(player, Modifier.fillMaxSize().graphicsLayer(rotationZ = rotationDegrees.toFloat()))
+                    AndroidViewPlayer(player, Modifier.fillMaxSize().graphicsLayer(rotationZ = rotationDegrees.toFloat(), scaleX = 1f / (1f - cropHorizontal).coerceAtLeast(0.2f), scaleY = 1f / (1f - cropVertical).coerceAtLeast(0.2f))
                     if (tool == "Máscara" && maskEnabled) {
                         AnimatedMaskCanvas(maskPoints, Modifier.fillMaxSize()) { point, isStart ->
                             maskPoints = if (isStart) listOf(point) else maskPoints + point
@@ -733,6 +741,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             FilterChip(selected = rotationDegrees == degrees, onClick = { rotationDegrees = degrees }, label = { Text(degrees.toString() + "°") })
                         }
                     }
+                    Text("Recorte horizontal: ${(cropHorizontal * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = cropHorizontal, onValueChange = { cropHorizontal = it }, valueRange = 0f..0.8f)
+                    Text("Recorte vertical: ${(cropVertical * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = cropVertical, onValueChange = { cropVertical = it }, valueRange = 0f..0.8f)
                     Text("Relación de aspecto", color = Color.LightGray, fontSize = 10.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("Original", "16:9", "9:16", "1:1").forEach { value ->
