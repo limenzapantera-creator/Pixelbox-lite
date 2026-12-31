@@ -50,6 +50,7 @@ import androidx.media3.effect.Brightness
 import androidx.media3.effect.Contrast
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.RgbFilter
+import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -142,6 +143,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     .put("brightness", brightness.toDouble()).put("contrast", contrast.toDouble())
                     .put("saturation", saturation.toDouble()).put("filter", filterMode)
                     .put("muteOriginal", muteOriginalAudio)
+                    .put("speed", speed.toDouble())
+                    .put("maskEnabled", maskEnabled)
+                    .put("maskPoints", org.json.JSONArray().also { a -> maskPoints.forEach { p -> a.put(org.json.JSONArray().put(p.x.toDouble()).put(p.y.toDouble())) } })
+                    .put("maskKeyframes", org.json.JSONArray().also { a -> maskKeyframes.forEach { k ->
+                        a.put(org.json.JSONObject().put("time", k.timeMs).put("points",
+                            org.json.JSONArray().also { pts -> k.points.forEach { p -> pts.put(org.json.JSONArray().put(p.x.toDouble()).put(p.y.toDouble())) } }))
+                    } })
                     .put("audioUri", backgroundAudioUri?.toString())
                 val clipArray = org.json.JSONArray()
                 clips.forEach { clip ->
@@ -188,6 +196,22 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 saturation = data.optDouble("saturation", 1.0).toFloat()
                 filterMode = data.optString("filter", "Normal")
                 muteOriginalAudio = data.optBoolean("muteOriginal", false)
+                speed = data.optDouble("speed", 1.0).toFloat().coerceIn(.25f, 3f)
+                player.setPlaybackSpeed(speed)
+                maskEnabled = data.optBoolean("maskEnabled", true)
+                maskPoints = data.optJSONArray("maskPoints")?.let { arr ->
+                    (0 until arr.length()).mapNotNull { i -> arr.optJSONArray(i)?.let { p -> if (p.length() >= 2) Offset(p.optDouble(0).toFloat(), p.optDouble(1).toFloat()) else null } }
+                } ?: emptyList()
+                maskKeyframes = data.optJSONArray("maskKeyframes")?.let { arr ->
+                    (0 until arr.length()).mapNotNull { i ->
+                        arr.optJSONObject(i)?.let { k ->
+                            val pts = k.optJSONArray("points") ?: org.json.JSONArray()
+                            MaskKeyframe(k.optLong("time"), (0 until pts.length()).mapNotNull { j ->
+                                pts.optJSONArray(j)?.let { p -> if (p.length() >= 2) Offset(p.optDouble(0).toFloat(), p.optDouble(1).toFloat()) else null }
+                            })
+                        }
+                    }
+                } ?: emptyList()
                 backgroundAudioUri = data.optString("audioUri").takeIf { it.isNotBlank() && it != "null" }?.let(Uri::parse)
                 backgroundAudioName = backgroundAudioUri?.lastPathSegment?.substringAfterLast('/')
                 if (clips.isNotEmpty()) {
@@ -210,6 +234,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     val videoEffects = buildList<androidx.media3.common.Effect> {
                         if (brightness != 0f) add(Brightness(brightness.coerceIn(-1f, 1f)))
                         if (contrast != 1f) add(Contrast((contrast - 1f).coerceIn(-1f, 1f)))
+                        if (saturation != 1f) add(HslAdjustment.Builder().adjustSaturation(((saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
                         when (filterMode) {
                             "Blanco y negro" -> add(RgbFilter.createGrayscaleFilter())
                             "Invertido" -> add(RgbFilter.createInvertedFilter())
