@@ -963,7 +963,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Surface(
                         color = if (index == selected) accent else Color(0xFF3A3E46),
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.width(((clip.segmentDurationMs / 2500f).coerceIn(76f, 210f) * timelineZoom).dp).height(55.dp).clickable {
+                        modifier = Modifier.width((((clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed / 2500f).coerceIn(76f, 210f)) * timelineZoom).dp).height(55.dp).clickable {
                             selected = index
                             speed = clip.speed
                             loadClipAdjustments(clip)
@@ -982,7 +982,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             Box(Modifier.fillMaxSize().background(Color(0x66000000)))
                             Column(Modifier.fillMaxSize().padding(7.dp), verticalArrangement = Arrangement.SpaceBetween) {
                                 Text(clip.name, color = Color.White, fontSize = 10.sp, maxLines = 1)
-                                Text(formatVideoTime(clip.segmentDurationMs), color = Color.White, fontSize = 9.sp)
+                                Text(formatVideoTime((clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong()), color = Color.White, fontSize = 9.sp)
                             }
                         }
                     }
@@ -1049,7 +1049,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 Text("Pista de vídeo · " + clips.size + " segmento(s)", color = Color.LightGray, fontSize = 9.sp)
                 Row(Modifier.fillMaxWidth().height(7.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     clips.forEachIndexed { index, clip ->
-                        Box(Modifier.weight(clip.segmentDurationMs.toFloat().coerceAtLeast(1f)).fillMaxHeight().background(if (index == selected) accent else Color(0xFF59616C), RoundedCornerShape(3.dp)))
+                        val outputDuration = (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).coerceAtLeast(1f)
+                        Box(Modifier.weight(outputDuration).fillMaxHeight().background(if (index == selected) accent else Color(0xFF59616C), RoundedCornerShape(3.dp)))
                     }
                 }
                 if (audioTracks.isNotEmpty()) {
