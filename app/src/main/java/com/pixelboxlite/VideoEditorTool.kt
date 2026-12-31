@@ -472,11 +472,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         EditedMediaItem.Builder(mediaBuilder.build()).setEffects(effects).setSpeed(speedProvider).build()
                     }
                     val sequences = mutableListOf(EditedMediaItemSequence.withAudioAndVideoFrom(videoItems))
+                    val projectDurationMs = clips.sumOf { video -> (video.segmentDurationMs.toFloat() * (video.trimEnd - video.trimStart).coerceAtLeast(0f) / video.speed).toLong() }
                     audioTracks.forEach { audio ->
                         val gain = GainProcessor(object : GainProcessor.GainProvider {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
                                 val timeMs = samplePosition * 1000f / sampleRate
-                                val durationMs = (audio.trimEndMs - audio.trimStartMs).coerceAtLeast(1L).toFloat()
+                                val durationMs = minOf((audio.trimEndMs - audio.trimStartMs).coerceAtLeast(1L), projectDurationMs.coerceAtLeast(1L)).toFloat()
                                 val fadeIn = minOf(if (musicFadeInMs > 0f) (timeMs / musicFadeInMs).coerceIn(0f, 1f) else 1f, if (audio.fadeInMs > 0f) (timeMs / audio.fadeInMs).coerceIn(0f, 1f) else 1f)
                                 val fadeOut = minOf(if (musicFadeOutMs > 0f) ((durationMs - timeMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f, if (audio.fadeOutMs > 0f) ((durationMs - timeMs) / audio.fadeOutMs).coerceIn(0f, 1f) else 1f)
                                 return (if (audio.muted) 0f else audio.gain * musicGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
@@ -487,7 +488,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         val audioItem = MediaItem.Builder().setUri(audio.uri).setClippingConfiguration(
                             MediaItem.ClippingConfiguration.Builder()
                                 .setStartPositionMs(audio.trimStartMs.coerceAtLeast(0L))
-                                .setEndPositionMs(audio.trimEndMs.coerceIn(audio.trimStartMs + 1L, audio.durationMs.coerceAtLeast(audio.trimStartMs + 1L)))
+                                .setEndPositionMs(minOf(audio.trimEndMs, audio.trimStartMs + projectDurationMs).coerceIn(audio.trimStartMs + 1L, audio.durationMs.coerceAtLeast(audio.trimStartMs + 1L)))
                                 .build()
                         ).build()
                         val background = EditedMediaItem.Builder(audioItem)
