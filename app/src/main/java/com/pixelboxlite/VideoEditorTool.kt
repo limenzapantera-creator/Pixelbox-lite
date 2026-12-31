@@ -777,9 +777,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             Text("Recortar clip seleccionado", color = Color.White, fontSize = 12.sp)
             if (current != null) {
                 Text("Inicio: ${formatVideoTime((current.segmentDurationMs * trimStart).toLong())}", color = Color.LightGray, fontSize = 10.sp)
-                Slider(value = trimStart, onValueChange = { value -> trimStart = value.coerceIn(0f, trimEnd - .01f); updateSelectedClip { clip -> clip.copy(trimStart = trimStart) }; playheadMs = (current.segmentDurationMs * trimStart).toLong(); player.seekTo(playheadMs) }, valueRange = 0f..1f)
+                Slider(value = trimStart, onValueChange = { value -> beginClipEdit(); trimStart = value.coerceIn(0f, trimEnd - .01f); updateSelectedClip { clip -> clip.copy(trimStart = trimStart) }; playheadMs = (current.segmentDurationMs * trimStart).toLong(); player.seekTo(playheadMs) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..1f)
                 Text("Final: ${formatVideoTime((current.segmentDurationMs * trimEnd).toLong())}", color = Color.LightGray, fontSize = 10.sp)
-                Slider(value = trimEnd, onValueChange = { value -> trimEnd = value.coerceIn(trimStart + .01f, 1f); updateSelectedClip { clip -> clip.copy(trimEnd = trimEnd) }; playheadMs = playheadMs.coerceAtMost((current.segmentDurationMs * trimEnd).toLong()); player.seekTo(playheadMs) }, valueRange = 0f..1f)
+                Slider(value = trimEnd, onValueChange = { value -> beginClipEdit(); trimEnd = value.coerceIn(trimStart + .01f, 1f); updateSelectedClip { clip -> clip.copy(trimEnd = trimEnd) }; playheadMs = playheadMs.coerceAtMost((current.segmentDurationMs * trimEnd).toLong()); player.seekTo(playheadMs) }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..1f)
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 listOf("Editar", "Máscara", "Audio", "Texto", "Filtros", "Velocidad", "Formato").forEach { name ->
@@ -996,9 +996,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Formato y resolución de salida", color = Color.White, fontSize = 12.sp)
                     Text("Resolución: " + outputHeight + "p", color = Color.LightGray, fontSize = 10.sp)
                     Text("Fundido de entrada del clip: " + videoFadeInMs.toInt() + " ms", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = videoFadeInMs, onValueChange = { value -> videoFadeInMs = value; updateSelectedClip { clip -> clip.copy(fadeInMs = value) } }, valueRange = 0f..5000f)
+                    Slider(value = videoFadeInMs, onValueChange = { value -> beginClipEdit(); videoFadeInMs = value; updateSelectedClip { clip -> clip.copy(fadeInMs = value) } }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..5000f)
                     Text("Fundido de salida del clip: " + videoFadeOutMs.toInt() + " ms", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = videoFadeOutMs, onValueChange = { value -> videoFadeOutMs = value; updateSelectedClip { clip -> clip.copy(fadeOutMs = value) } }, valueRange = 0f..5000f)
+                    Slider(value = videoFadeOutMs, onValueChange = { value -> beginClipEdit(); videoFadeOutMs = value; updateSelectedClip { clip -> clip.copy(fadeOutMs = value) } }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..5000f)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf(480, 720, 1080).forEach { value ->
                             FilterChip(selected = outputHeight == value, onClick = { outputHeight = value }, label = { Text(value.toString() + "p") })
@@ -1011,9 +1011,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                     }
                     Text("Recorte horizontal: ${(cropHorizontal * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = cropHorizontal, onValueChange = { value -> cropHorizontal = value; updateSelectedClip { clip -> clip.copy(cropH = value) } }, valueRange = 0f..0.8f)
+                    Slider(value = cropHorizontal, onValueChange = { value -> beginClipEdit(); cropHorizontal = value; updateSelectedClip { clip -> clip.copy(cropH = value) } }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..0.8f)
                     Text("Recorte vertical: ${(cropVertical * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = cropVertical, onValueChange = { value -> cropVertical = value; updateSelectedClip { clip -> clip.copy(cropV = value) } }, valueRange = 0f..0.8f)
+                    Slider(value = cropVertical, onValueChange = { value -> beginClipEdit(); cropVertical = value; updateSelectedClip { clip -> clip.copy(cropV = value) } }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..0.8f)
                     Text("Relación de aspecto", color = Color.LightGray, fontSize = 10.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("Original", "16:9", "9:16", "1:1").forEach { value ->
