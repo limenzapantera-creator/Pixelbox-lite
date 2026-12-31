@@ -997,7 +997,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     AndroidViewPlayer(player, Modifier.fillMaxSize())
                     if (maskEnabled && (maskPoints.size >= 2 || tool == "Máscara")) {
                         AnimatedMaskCanvas(maskPoints, maskOpacity, Modifier.fillMaxSize(), interactive = tool == "Máscara") { point, isStart ->
-                            maskPoints = if (isStart || maskShape == "Libre" && maskPoints.isEmpty()) listOf(point) else if (maskShape == "Libre") maskPoints + point else buildMaskShape(maskShape, maskPoints.firstOrNull() ?: point, point)
+                            if (isStart) checkpointTimeline(); maskPoints = if (isStart || maskShape == "Libre" && maskPoints.isEmpty()) listOf(point) else if (maskShape == "Libre") maskPoints + point else buildMaskShape(maskShape, maskPoints.firstOrNull() ?: point, point)
                         }
                     }
                     if (overlayText.isNotBlank()) {
