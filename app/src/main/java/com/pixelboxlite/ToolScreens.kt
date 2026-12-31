@@ -6081,3 +6081,154 @@ internal fun TrianglePerimeterTool() {
         else Text("Perímetro: ${formatNumber(sides.sum())}\nSemiperímetro: ${formatNumber(sides.sum()/2)}", color = Ink, fontSize = 18.sp)
     }
 }
+
+
+@Composable
+internal fun GradientTool() {
+    var first by remember { mutableStateOf("#718CA8") }
+    var second by remember { mutableStateOf("#D8A4A0") }
+    var angle by remember { mutableIntStateOf(135) }
+    val css = "background: linear-gradient(${angle}deg, $first, $second);"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Color inicial") })
+        OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("Color final") })
+        Text("Ángulo: $angle°", color = Ink)
+        Slider(value = angle.toFloat(), onValueChange = { angle = it.toInt() }, valueRange = 0f..360f)
+        Text(css, color = Ink, fontSize = 13.sp)
+        CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun BoxShadowTool() {
+    var x by remember { mutableIntStateOf(0) }
+    var y by remember { mutableIntStateOf(4) }
+    var blur by remember { mutableIntStateOf(12) }
+    var spread by remember { mutableIntStateOf(0) }
+    var color by remember { mutableStateOf("rgba(0,0,0,0.18)") }
+    var inset by remember { mutableStateOf(false) }
+    val css = "box-shadow: ${if (inset) "inset " else ""}${x}px ${y}px ${blur}px ${spread}px $color;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("X: $x px", color = Ink); Slider(value = x.toFloat(), onValueChange = { x = it.toInt() }, valueRange = -30f..30f)
+        Text("Y: $y px", color = Ink); Slider(value = y.toFloat(), onValueChange = { y = it.toInt() }, valueRange = -30f..30f)
+        Text("Blur: $blur px", color = Ink); Slider(value = blur.toFloat(), onValueChange = { blur = it.toInt() }, valueRange = 0f..50f)
+        Text("Spread: $spread px", color = Ink); Slider(value = spread.toFloat(), onValueChange = { spread = it.toInt() }, valueRange = -20f..20f)
+        OutlinedTextField(color, { color = it }, Modifier.fillMaxWidth(), label = { Text("Color CSS") })
+        FilterChip(selected = inset, onClick = { inset = !inset }, label = { Text("Inset") })
+        Text(css, color = Ink, fontSize = 12.sp); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun TextShadowTool() {
+    var x by remember { mutableIntStateOf(1) }
+    var y by remember { mutableIntStateOf(2) }
+    var blur by remember { mutableIntStateOf(3) }
+    var color by remember { mutableStateOf("#888888") }
+    val css = "text-shadow: ${x}px ${y}px ${blur}px $color;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("X: $x px", color = Ink); Slider(value = x.toFloat(), onValueChange = { x = it.toInt() }, valueRange = -20f..20f)
+        Text("Y: $y px", color = Ink); Slider(value = y.toFloat(), onValueChange = { y = it.toInt() }, valueRange = -20f..20f)
+        Text("Blur: $blur px", color = Ink); Slider(value = blur.toFloat(), onValueChange = { blur = it.toInt() }, valueRange = 0f..30f)
+        OutlinedTextField(color, { color = it }, Modifier.fillMaxWidth(), label = { Text("Color") })
+        Text(css, color = Ink); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun OutlineTool() {
+    var width by remember { mutableIntStateOf(2) }
+    var offset by remember { mutableIntStateOf(2) }
+    var style by remember { mutableStateOf("solid") }
+    var color by remember { mutableStateOf("#718CA8") }
+    val css = "outline: ${width}px $style $color;\noutline-offset: ${offset}px;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Grosor: $width px", color = Ink); Slider(value = width.toFloat(), onValueChange = { width = it.toInt() }, valueRange = 0f..16f)
+        Text("Separación: $offset px", color = Ink); Slider(value = offset.toFloat(), onValueChange = { offset = it.toInt() }, valueRange = -10f..20f)
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("solid", "dashed", "dotted", "double").forEach { item -> FilterChip(selected = style == item, onClick = { style = item }, label = { Text(item, fontSize = 10.sp) }) }
+        }
+        OutlinedTextField(color, { color = it }, Modifier.fillMaxWidth(), label = { Text("Color") })
+        Text(css, color = Ink, fontSize = 12.sp); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun CssFilterTool() {
+    var brightness by remember { mutableIntStateOf(100) }
+    var contrast by remember { mutableIntStateOf(100) }
+    var saturation by remember { mutableIntStateOf(100) }
+    var blur by remember { mutableIntStateOf(0) }
+    val css = "filter: brightness($brightness%) contrast($contrast%) saturate($saturation%) blur(${blur}px);"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Brillo: $brightness%", color = Ink); Slider(value = brightness.toFloat(), onValueChange = { brightness = it.toInt() }, valueRange = 0f..200f)
+        Text("Contraste: $contrast%", color = Ink); Slider(value = contrast.toFloat(), onValueChange = { contrast = it.toInt() }, valueRange = 0f..200f)
+        Text("Saturación: $saturation%", color = Ink); Slider(value = saturation.toFloat(), onValueChange = { saturation = it.toInt() }, valueRange = 0f..200f)
+        Text("Desenfoque: $blur px", color = Ink); Slider(value = blur.toFloat(), onValueChange = { blur = it.toInt() }, valueRange = 0f..20f)
+        Text(css, color = Ink, fontSize = 12.sp); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun AspectRatioTool() {
+    var width by remember { mutableStateOf("16") }
+    var height by remember { mutableStateOf("9") }
+    val w = width.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val h = height.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(width, { width = it }, Modifier.fillMaxWidth(), label = { Text("Ancho") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(height, { height = it }, Modifier.fillMaxWidth(), label = { Text("Alto") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (w != null && h != null) "Aspect ratio: ${formatNumber(w/h)}:1" else "Medidas no válidas.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun ObjectFitTool() {
+    var fit by remember { mutableStateOf("cover") }
+    val css = "object-fit: $fit;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("cover", "contain", "fill", "none", "scale-down").forEach { item ->
+            FilterChip(selected = fit == item, onClick = { fit = item }, label = { Text(item) })
+        }
+        Text(css, color = Ink); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun CssGapTool() {
+    var row by remember { mutableIntStateOf(12) }
+    var column by remember { mutableIntStateOf(12) }
+    val css = "row-gap: ${row}px;\ncolumn-gap: ${column}px;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Separación vertical: $row px", color = Ink); Slider(value = row.toFloat(), onValueChange = { row = it.toInt() }, valueRange = 0f..64f)
+        Text("Separación horizontal: $column px", color = Ink); Slider(value = column.toFloat(), onValueChange = { column = it.toInt() }, valueRange = 0f..64f)
+        Text(css, color = Ink); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun ZIndexTool() {
+    var index by remember { mutableIntStateOf(1) }
+    val css = "z-index: $index;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Nivel: $index", color = Ink, fontSize = 18.sp)
+        Slider(value = index.toFloat(), onValueChange = { index = it.toInt() }, valueRange = -100f..100f)
+        Text(css, color = Ink); CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun CssPositionTool() {
+    var position by remember { mutableStateOf("relative") }
+    var top by remember { mutableIntStateOf(0) }
+    var left by remember { mutableIntStateOf(0) }
+    val css = "position: $position;\ntop: ${top}px;\nleft: ${left}px;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("static", "relative", "absolute", "fixed", "sticky").forEach { item ->
+            FilterChip(selected = position == item, onClick = { position = item }, label = { Text(item) })
+        }
+        Text("Top: $top px", color = Ink); Slider(value = top.toFloat(), onValueChange = { top = it.toInt() }, valueRange = -100f..100f)
+        Text("Left: $left px", color = Ink); Slider(value = left.toFloat(), onValueChange = { left = it.toInt() }, valueRange = -100f..100f)
+        Text(css, color = Ink, fontSize = 12.sp); CopyTextButton(css)
+    }
+}
