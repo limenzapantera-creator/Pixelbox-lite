@@ -486,7 +486,7 @@ private fun decodeWavBytes(bytes: ByteArray): PcmAudio {
             bits == 24 -> {
                 var value24 = (bytes[offset].toInt() and 0xFF) or
                     ((bytes[offset + 1].toInt() and 0xFF) shl 8) or ((bytes[offset + 2].toInt() and 0xFF) shl 16)
-                if (value24 and 0x800000 != 0) value24 = value24 or -0x1000000
+                if ((value24 and 0x800000) != 0) value24 = value24 or -0x1000000
                 value24 shr 8
             }
             else -> buffer.getInt(offset) shr 16
@@ -512,15 +512,18 @@ private fun decodeWithMediaCodec(context: Context, uri: Uri): PcmAudio {
                 break
             }
         }
-        require(audioTrack >= 0 && inputFormat != null) { "Android no reconoce este formato. Prueba con WAV, MP3 o M4A." }
+        require(audioTrack >= 0) { "Android no reconoce este formato. Prueba con WAV, MP3 o M4A." }
+        val selectedFormat = inputFormat ?: error("No se encontró una pista de audio.")
         extractor.selectTrack(audioTrack)
-        val mime = inputFormat.getString(MediaFormat.KEY_MIME)!!
-        decoder = MediaCodec.createDecoderByType(mime)
-        decoder.configure(inputFormat, null, null, 0)
-        decoder.start()
+        val mime = selectedFormat.getString(MediaFormat.KEY_MIME)
+            ?: error("El archivo no declara un formato de audio válido.")
+        val codec = MediaCodec.createDecoderByType(mime)
+        decoder = codec
+        codec.configure(selectedFormat, null, null, 0)
+        codec.start()
 
-        var sampleRate = inputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-        var channels = inputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+        var sampleRate = selectedFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+        var channels = selectedFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
         var pcmEncoding = AudioFormat.ENCODING_PCM_16BIT
         var inputDone = false
         var outputDone = false
@@ -530,23 +533,23 @@ private fun decodeWithMediaCodec(context: Context, uri: Uri): PcmAudio {
 
         while (!outputDone && loopGuard++ < 120_000) {
             if (!inputDone) {
-                val inputIndex = decoder.dequeueInputBuffer(10_000)
+                val inputIndex = codec.dequeueInputBuffer(10_000)
                 if (inputIndex >= 0) {
-                    val inputBuffer = decoder.getInputBuffer(inputIndex)!!
+                    val inputBuffer = codec.getInputBuffer(inputIndex)!!
                     inputBuffer.clear()
                     val size = extractor.readSampleData(inputBuffer, 0)
                     if (size < 0) {
-                        decoder.queueInputBuffer(inputIndex, 0, 0, 0L, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                        codec.queueInputBuffer(inputIndex, 0, 0, 0L, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                         inputDone = true
                     } else {
-                        decoder.queueInputBuffer(inputIndex, 0, size, extractor.sampleTime, 0)
+                        codec.queueInputBuffer(inputIndex, 0, size, extractor.sampleTime, 0)
                         extractor.advance()
                     }
                 }
             }
-            when (val outputIndex = decoder.dequeueOutputBuffer(info, 10_000)) {
+            when (val outputIndex = codec.dequeueOutputBuffer(info, 10_000)) {
                 MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                    val outputFormat = decoder.outputFormat
+                    val outputFormat = codec.outputFormat
                     sampleRate = outputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                     channels = outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                     pcmEncoding = try { outputFormat.getInteger(MediaFormat.KEY_PCM_ENCODING) }
@@ -556,7 +559,7 @@ private fun decodeWithMediaCodec(context: Context, uri: Uri): PcmAudio {
                 MediaCodec.INFO_TRY_AGAIN_LATER -> Unit
                 else -> if (outputIndex >= 0) {
                     if (info.size > 0) {
-                        val outputBuffer = decoder.getOutputBuffer(outputIndex)!!
+                        val outputBuffer = codec.getOutputBuffer(outputIndex)!!
                         outputBuffer.position(info.offset)
                         outputBuffer.limit(info.offset + info.size)
                         val raw = ByteArray(info.size)
@@ -584,8 +587,8 @@ private fun decodeWithMediaCodec(context: Context, uri: Uri): PcmAudio {
                             "La pista supera el límite de cinco minutos o la memoria permitida."
                         }
                     }
-                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
-                    decoder.releaseOutputBuffer(outputIndex, false)
+                    if ((info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) outputDone = true
+                    codec.releaseOutputBuffer(outputIndex, false)
                 }
             }
         }
