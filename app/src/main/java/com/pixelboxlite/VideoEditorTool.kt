@@ -408,6 +408,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         selected = selected.coerceIn(0, (clips.size - 1).coerceAtLeast(0))
         val restored = clips.getOrNull(selected)
         if (restored != null) {
+            loadClipAdjustments(restored)
+            player.setVideoEffects(buildPreviewEffects(restored))
             player.setMediaItem(previewMediaItem(restored))
             player.prepare()
             speed = restored.speed
