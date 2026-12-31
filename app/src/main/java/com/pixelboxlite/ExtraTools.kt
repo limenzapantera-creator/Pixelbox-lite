@@ -23,9 +23,7 @@ import java.util.Base64
 import java.util.Locale
 import kotlin.math.*
 
-internal val extraToolCatalog = listOf(
-
-)
+internal val extraToolCatalog: List<Tool> = emptyList()
 
 @Composable
 internal fun ExtraToolScreen(tool: Tool) {
