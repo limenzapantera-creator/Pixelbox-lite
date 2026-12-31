@@ -43,6 +43,7 @@ import java.text.Normalizer
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import java.util.zip.ZipEntry
+import java.util.zip.CRC32
 import java.io.StringReader
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -155,6 +156,14 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "filesize" -> FileSizeTool()
             "aspect" -> AspectRatioTool()
             "palette" -> PaletteTool()
+            "cidr" -> CidrTool()
+            "csv" -> CsvToJsonTool()
+            "jwt" -> JwtDecoderTool()
+            "crc" -> Crc32Tool()
+            "sha512" -> Sha512Tool()
+            "cmyk" -> CmykTool()
+            "hsl" -> HslTool()
+            "shadow" -> CssShadowTool()
             "stats" -> StatisticsTool()
             "vector" -> VectorTool()
             "matrix" -> MatrixTool()
@@ -2523,5 +2532,231 @@ internal fun AesTool() {
             CopyTextButton(result)
         }
         Text("AES-GCM con derivación PBKDF2. Guarda la contraseña: sin ella no podrás recuperar el texto.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+internal fun CidrTool() {
+    var address by remember { mutableStateOf("192.168.1.10") }
+    var prefix by remember { mutableStateOf("24") }
+    val result = remember(address, prefix) {
+        val octets = address.split(".").map { it.toIntOrNull() }
+        val bits = prefix.toIntOrNull()
+        if (octets.size != 4 || octets.any { it == null || it !in 0..255 } || bits == null || bits !in 0..32) null
+        else {
+            val ip = octets.fold(0L) { acc, part -> (acc shl 8) or part!!.toLong() }
+            val mask = if (bits == 0) 0L else (0xFFFFFFFFL shl (32 - bits)) and 0xFFFFFFFFL
+            val network = ip and mask
+            val broadcast = network or (0xFFFFFFFFL xor mask)
+            val total = 1L shl (32 - bits)
+            val usable = when { bits <= 30 -> (total - 2).coerceAtLeast(0); bits == 31 -> 2; else -> 1 }
+            fun ipText(value: Long) = listOf(24, 16, 8, 0).joinToString(".") { ((value shr it) and 255).toString() }
+            listOf(
+                "Máscara" to ipText(mask),
+                "Red" to ipText(network),
+                "Broadcast" to ipText(broadcast),
+                "Direcciones totales" to total.toString(),
+                "Hosts utilizables (convención)" to usable.toString()
+            )
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(address, { address = it }, Modifier.fillMaxWidth(), label = { Text("Dirección IPv4") })
+        OutlinedTextField(prefix, { prefix = it }, Modifier.fillMaxWidth(), label = { Text("Prefijo CIDR (0–32)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (result == null) Text("Dirección o prefijo no válido.", color = Color(0xFFB04D45))
+        else result.forEach { (label, value) -> Text("$label: $value", color = Ink) }
+    }
+}
+
+private fun parseCsv(input: String): List<List<String>> {
+    val rows = mutableListOf<List<String>>()
+    var row = mutableListOf<String>()
+    val field = StringBuilder()
+    var quoted = false
+    var index = 0
+    while (index < input.length) {
+        val ch = input[index]
+        when {
+            ch == '"' && quoted && index + 1 < input.length && input[index + 1] == '"' -> { field.append('"'); index++ }
+            ch == '"' -> quoted = !quoted
+            ch == ',' && !quoted -> { row.add(field.toString()); field.setLength(0) }
+            (ch == '\n' || ch == '\r') && !quoted -> {
+                if (ch == '\r' && index + 1 < input.length && input[index + 1] == '\n') index++
+                row.add(field.toString()); field.setLength(0)
+                if (row.any { it.isNotEmpty() }) rows.add(row)
+                row = mutableListOf()
+            }
+            else -> field.append(ch)
+        }
+        index++
+    }
+    row.add(field.toString())
+    if (row.any { it.isNotEmpty() }) rows.add(row)
+    require(!quoted) { "Hay comillas sin cerrar." }
+    return rows
+}
+
+@Composable
+internal fun CsvToJsonTool() {
+    var input by remember { mutableStateOf("nombre,edad\nAna,12\nLuis,13") }
+    var result by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("CSV: primera fila como encabezados") }, minLines = 5)
+        Button(onClick = {
+            try {
+                val rows = parseCsv(input)
+                require(rows.isNotEmpty()) { "El CSV está vacío." }
+                val headers = rows.first()
+                require(headers.isNotEmpty() && headers.all { it.isNotBlank() } && headers.distinct().size == headers.size) { "Los encabezados deben ser únicos y no vacíos." }
+                val json = org.json.JSONArray()
+                rows.drop(1).forEach { row ->
+                    require(row.size == headers.size) { "Todas las filas deben tener el mismo número de columnas." }
+                    val objectRow = org.json.JSONObject()
+                    headers.forEachIndexed { i, header -> objectRow.put(header, row[i]) }
+                    json.put(objectRow)
+                }
+                result = json.toString(2)
+                error = ""
+            } catch (e: Exception) { result = ""; error = e.message ?: "CSV no válido." }
+        }) { Text("Convertir a JSON") }
+        if (error.isNotEmpty()) Text(error, color = Color(0xFFB04D45))
+        if (result.isNotEmpty()) { Text(result, color = Ink, fontSize = 12.sp); CopyTextButton(result) }
+    }
+}
+
+@Composable
+internal fun JwtDecoderTool() {
+    var token by remember { mutableStateOf("") }
+    var output by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(token, { token = it }, Modifier.fillMaxWidth(), label = { Text("JWT") }, minLines = 3)
+        Button(onClick = {
+            try {
+                val parts = token.trim().split(".")
+                require(parts.size == 3) { "Un JWT debe tener tres partes." }
+                fun decode(part: String): String {
+                    val bytes = Base64.decode(part, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+                    val raw = String(bytes, Charsets.UTF_8)
+                    return try {
+                        if (raw.trim().startsWith("{")) org.json.JSONObject(raw).toString(2) else raw
+                    } catch (_: Exception) { raw }
+                }
+                output = "HEADER\n${decode(parts[0])}\n\nPAYLOAD\n${decode(parts[1])}"
+                error = ""
+            } catch (e: Exception) { output = ""; error = e.message ?: "JWT no válido." }
+        }, enabled = token.isNotBlank()) { Text("Decodificar") }
+        if (error.isNotEmpty()) Text(error, color = Color(0xFFB04D45))
+        if (output.isNotEmpty()) {
+            Text(output, color = Ink, fontSize = 12.sp)
+            CopyTextButton(output)
+        }
+        Text("Solo decodifica el encabezado y el contenido. No verifica la firma ni autentica el token.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+@Composable
+internal fun Crc32Tool() {
+    var input by remember { mutableStateOf("") }
+    val checksum = remember(input) {
+        if (input.isEmpty()) "" else CRC32().apply { update(input.toByteArray(Charsets.UTF_8)) }.value.toString(16).uppercase().padStart(8, '0')
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto de entrada") }, minLines = 3)
+        Text("CRC32: ${checksum.ifEmpty { "—" }}", color = Ink, fontSize = 19.sp)
+        if (checksum.isNotEmpty()) CopyTextButton(checksum)
+    }
+}
+
+@Composable
+internal fun Sha512Tool() {
+    var input by remember { mutableStateOf("") }
+    val digest = remember(input) {
+        if (input.isEmpty()) "" else MessageDigest.getInstance("SHA-512").digest(input.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 3)
+        Text(digest.ifEmpty { "El hash aparecerá aquí." }, color = Ink, fontSize = 12.sp)
+        if (digest.isNotEmpty()) CopyTextButton(digest)
+    }
+}
+
+@Composable
+internal fun CmykTool() {
+    var hex by remember { mutableStateOf("#B8756E") }
+    val values = remember(hex) {
+        try {
+            val color = AndroidColor.parseColor(hex)
+            val r = (color shr 16 and 255) / 255.0
+            val g = (color shr 8 and 255) / 255.0
+            val b = (color and 255) / 255.0
+            val k = 1.0 - maxOf(r, g, b)
+            val c = if (k == 1.0) 0.0 else (1.0 - r - k) / (1.0 - k)
+            val m = if (k == 1.0) 0.0 else (1.0 - g - k) / (1.0 - k)
+            val y = if (k == 1.0) 0.0 else (1.0 - b - k) / (1.0 - k)
+            listOf(c, m, y, k).map { (it * 100).roundToInt() }
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(hex, { hex = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color RGB HEX") })
+        if (values == null) Text("Color no válido.", color = Color(0xFFB04D45))
+        else Text("C: ${values[0]}%   M: ${values[1]}%\nY: ${values[2]}%   K: ${values[3]}%", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun HslTool() {
+    var hue by remember { mutableFloatStateOf(210f) }
+    var saturation by remember { mutableFloatStateOf(35f) }
+    var lightness by remember { mutableFloatStateOf(85f) }
+    val rgb = remember(hue, saturation, lightness) { hslToRgb(hue.toDouble(), saturation / 100.0, lightness / 100.0) }
+    val hex = "#${String.format(Locale.US, "%02X%02X%02X", rgb[0], rgb[1], rgb[2])}"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Tono: ${hue.toInt()}°", color = Ink)
+        Slider(value = hue, onValueChange = { hue = it }, valueRange = 0f..360f)
+        Text("Saturación: ${saturation.toInt()}%", color = Ink)
+        Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..100f)
+        Text("Luminosidad: ${lightness.toInt()}%", color = Ink)
+        Slider(value = lightness, onValueChange = { lightness = it }, valueRange = 0f..100f)
+        Box(Modifier.fillMaxWidth().height(90.dp).background(Color(AndroidColor.rgb(rgb[0], rgb[1], rgb[2])), RoundedCornerShape(12.dp)))
+        Text(hex, color = Ink, fontSize = 18.sp)
+        CopyTextButton(hex)
+    }
+}
+
+private fun hslToRgb(hue: Double, saturation: Double, lightness: Double): List<Int> {
+    val chroma = (1 - abs(2 * lightness - 1)) * saturation
+    val x = chroma * (1 - abs((hue / 60) % 2 - 1))
+    val m = lightness - chroma / 2
+    val (r, g, b) = when {
+        hue < 60 -> Triple(chroma, x, 0.0)
+        hue < 120 -> Triple(x, chroma, 0.0)
+        hue < 180 -> Triple(0.0, chroma, x)
+        hue < 240 -> Triple(0.0, x, chroma)
+        hue < 300 -> Triple(x, 0.0, chroma)
+        else -> Triple(chroma, 0.0, x)
+    }
+    return listOf(((r + m) * 255).roundToInt(), ((g + m) * 255).roundToInt(), ((b + m) * 255).roundToInt())
+}
+
+@Composable
+internal fun CssShadowTool() {
+    var x by remember { mutableIntStateOf(0) }
+    var y by remember { mutableIntStateOf(4) }
+    var blur by remember { mutableIntStateOf(12) }
+    var spread by remember { mutableIntStateOf(0) }
+    var color by remember { mutableStateOf("#00000033") }
+    val css = "box-shadow: ${x}px ${y}px ${blur}px ${spread}px $color;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Desplazamiento X: $x px", color = Ink); Slider(value = x.toFloat(), onValueChange = { x = it.toInt() }, valueRange = -30f..30f)
+        Text("Desplazamiento Y: $y px", color = Ink); Slider(value = y.toFloat(), onValueChange = { y = it.toInt() }, valueRange = -30f..30f)
+        Text("Desenfoque: $blur px", color = Ink); Slider(value = blur.toFloat(), onValueChange = { blur = it.toInt() }, valueRange = 0f..60f)
+        Text("Expansión: $spread px", color = Ink); Slider(value = spread.toFloat(), onValueChange = { spread = it.toInt() }, valueRange = -20f..20f)
+        OutlinedTextField(color, { color = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color CSS") })
+        Text(css, color = Ink, fontSize = 14.sp)
+        CopyTextButton(css)
     }
 }
