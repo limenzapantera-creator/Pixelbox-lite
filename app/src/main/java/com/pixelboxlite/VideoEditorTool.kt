@@ -974,7 +974,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 val trimMax = current.segmentDurationMs * trimEnd
                 Slider(
                     value = playheadMs.toFloat().coerceIn(trimMin, trimMax.coerceAtLeast(trimMin + 1f)),
-                    onValueChange = { value -> playheadMs = value.toLong(); player.seekTo(playheadMs); projectPlayheadMs = clips.take(selected).sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() } + ((playheadMs - trimMin.toLong()).coerceAtLeast(0L) / current.speed).toLong() },
+                    onValueChange = { value -> if (player.isPlaying) player.pause(); playing = false; playheadMs = value.toLong(); player.seekTo(playheadMs); projectPlayheadMs = clips.take(selected).sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() } + ((playheadMs - trimMin.toLong()).coerceAtLeast(0L) / current.speed).toLong() },
                     valueRange = trimMin..trimMax.coerceAtLeast(trimMin + 1f)
                 )
             }
