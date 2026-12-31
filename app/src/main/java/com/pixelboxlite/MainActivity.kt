@@ -161,6 +161,7 @@ internal val catalog = listOf(
     Tool("matrix3", "Matrices 3×3", "Matemáticas", "3×3", true),
     Tool("html", "Ejecutor HTML/CSS/JS", "Desarrollo", "HT", true),
     Tool("files", "Explorador de archivos", "Archivos", "FM", true),
+    Tool("archive", "Gestor de archivos ZIP", "Archivos", "ZIP", true),
     Tool("pdf", "Visor PDF", "Archivos", "PDF", true),
     Tool("image", "Editor de imágenes", "Imágenes", "IMG", true),
     Tool("layers", "Dibujo por capas", "Imágenes", "LY", true),
