@@ -2191,7 +2191,7 @@ internal fun VectorTool() {
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Vector A; Vector B (x,y,z)") }, minLines = 2)
         if (values.size != 6) Text("Introduce seis valores: x,y,z; x,y,z.", color = Color.Gray)
         else {
-            val (ax, ay, az, bx, by, bz) = values
+            val ax = values[0]; val ay = values[1]; val az = values[2]; val bx = values[3]; val by = values[4]; val bz = values[5]
             Text("A · B = ${formatNumber(ax * bx + ay * by + az * bz)}", color = Ink)
             Text("A × B = (${formatNumber(ay * bz - az * by)}, ${formatNumber(az * bx - ax * bz)}, ${formatNumber(ax * by - ay * bx)})", color = Ink)
             Text("|A| = ${formatNumber(sqrt(ax * ax + ay * ay + az * az))}", color = Ink)
@@ -4197,7 +4197,7 @@ internal fun LinearSystemTool() {
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("a₁,b₁,c₁; a₂,b₂,c₂") }, minLines = 2)
         if (values.size != 6) Text("Introduce seis valores para a₁x+b₁y=c₁ y a₂x+b₂y=c₂.", color = Color.Gray)
         else {
-            val (a, b, c, d, e, f) = values
+            val a = values[0]; val b = values[1]; val c = values[2]; val d = values[3]; val e = values[4]; val f = values[5]
             val determinant = a * e - b * d
             if (abs(determinant) < 1e-12) Text("El sistema no tiene solución única.", color = Ink)
             else {
@@ -4968,7 +4968,7 @@ internal fun Distance3dTool() {
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Punto A (x,y,z); Punto B (x,y,z)") })
         if (values.size != 6) Text("Introduce seis coordenadas.", color = Color.Gray)
         else {
-            val (x1,y1,z1,x2,y2,z2) = values
+            val x1 = values[0]; val y1 = values[1]; val z1 = values[2]; val x2 = values[3]; val y2 = values[4]; val z2 = values[5]
             Text("Distancia: ${formatNumber(sqrt((x2-x1).pow(2)+(y2-y1).pow(2)+(z2-z1).pow(2)))}", color = Ink, fontSize = 19.sp)
         }
     }
@@ -6000,7 +6000,7 @@ internal fun CrossProductTool() {
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Vector A; Vector B (x,y,z)") })
         if (v.size != 6) Text("Introduce seis componentes.", color = Color.Gray)
         else {
-            val (a,b,c,d,e,f) = v
+            val a = v[0]; val b = v[1]; val c = v[2]; val d = v[3]; val e = v[4]; val f = v[5]
             Text("A × B = (${formatNumber(b*f-c*e)}, ${formatNumber(c*d-a*f)}, ${formatNumber(a*e-b*d)})", color = Ink, fontSize = 17.sp)
         }
     }
