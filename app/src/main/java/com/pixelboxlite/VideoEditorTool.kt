@@ -120,6 +120,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var imageOverlayY by remember { mutableFloatStateOf(0.75f) }
     var textSize by remember { mutableFloatStateOf(28f) }
     var overlayColor by remember { mutableIntStateOf(android.graphics.Color.WHITE) }
+    var textAlpha by remember { mutableFloatStateOf(1f) }
+    var textPositionX by remember { mutableFloatStateOf(0f) }
+    var textPositionY by remember { mutableFloatStateOf(-0.75f) }
     var brightness by remember { mutableFloatStateOf(0f) }
     var contrast by remember { mutableFloatStateOf(1f) }
     var saturation by remember { mutableFloatStateOf(1f) }
@@ -250,7 +253,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             val styledText = SpannableString(overlayText)
                             styledText.setSpan(AbsoluteSizeSpan(textSize.toInt(), true), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                             styledText.setSpan(ForegroundColorSpan(overlayColor), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                            overlays.add(TextOverlay.createStaticTextOverlay(styledText))
+                            overlays.add(TextOverlay.createStaticTextOverlay(styledText, StaticOverlaySettings.Builder().setAlphaScale(textAlpha).setBackgroundFrameAnchor(textPositionX, textPositionY).setOverlayFrameAnchor(0f, 0f).build()))
                         }
                         imageOverlayUri?.let { imageUri ->
                             overlays.add(BitmapOverlay.createStaticBitmapOverlay(context, imageUri, StaticOverlaySettings.Builder().setScale(imageOverlayScale, imageOverlayScale).setAlphaScale(imageOverlayAlpha).setBackgroundFrameAnchor(imageOverlayX, imageOverlayY).setOverlayFrameAnchor(0f, 0f).build()))
@@ -378,6 +381,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("imageOverlayY", imageOverlayY.toDouble())
             root.put("textSize", textSize.toDouble())
             root.put("overlayColor", overlayColor)
+            root.put("textAlpha", textAlpha.toDouble())
+            root.put("textPositionX", textPositionX.toDouble())
+            root.put("textPositionY", textPositionY.toDouble())
             root.put("musicGain", musicGain.toDouble())
             root.put("originalAudioGain", originalAudioGain.toDouble())
             root.put("musicFadeInMs", musicFadeInMs.toDouble())
@@ -447,6 +453,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     imageOverlayY = root.optDouble("imageOverlayY", 0.75).toFloat().coerceIn(-1f, 1f)
                     textSize = root.optDouble("textSize", 28.0).toFloat().coerceIn(12f, 72f)
                     overlayColor = root.optInt("overlayColor", android.graphics.Color.WHITE)
+                    textAlpha = root.optDouble("textAlpha", 1.0).toFloat().coerceIn(0f, 1f)
+                    textPositionX = root.optDouble("textPositionX", 0.0).toFloat().coerceIn(-1f, 1f)
+                    textPositionY = root.optDouble("textPositionY", -0.75).toFloat().coerceIn(-1f, 1f)
                     musicGain = root.optDouble("musicGain", 0.8).toFloat().coerceIn(0f, 1f)
                     originalAudioGain = root.optDouble("originalAudioGain", 1.0).toFloat().coerceIn(0f, 1f)
                     musicFadeInMs = root.optDouble("musicFadeInMs", 0.0).toFloat().coerceIn(0f, 10000f)
@@ -516,7 +525,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             text = overlayText,
                             color = Color(overlayColor),
                             fontSize = (textSize * 0.45f).sp,
-                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp)
+                            modifier = Modifier.align(Alignment.Center).offset(x = (textPositionX * 35f).dp, y = (-textPositionY * 35f).dp).alpha(textAlpha)
                         )
                     }
                     imageOverlayUri?.let { uri ->
@@ -732,6 +741,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Tamaño: ${textSize.toInt()}", color = Color.LightGray, fontSize = 10.sp)
 
                     Slider(value = textSize, onValueChange = { textSize = it }, valueRange = 12f..72f)
+                    Text("Opacidad del texto: ${(textAlpha * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = textAlpha, onValueChange = { textAlpha = it }, valueRange = 0f..1f)
+                    Text("Posición horizontal", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = textPositionX, onValueChange = { textPositionX = it }, valueRange = -1f..1f)
+                    Text("Posición vertical", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = textPositionY, onValueChange = { textPositionY = it }, valueRange = -1f..1f)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(if (imageOverlayUri == null) "Sin imagen superpuesta" else "Imagen superpuesta añadida", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
                         Button(onClick = { importOverlayImage.launch(arrayOf("image/*")) }) { Text("Añadir imagen") }
