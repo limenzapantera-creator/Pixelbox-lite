@@ -134,6 +134,12 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "contrast" -> ContrastTool()
             "jsonminify" -> JsonMinifyTool()
             "password" -> PasswordTool()
+            "morse" -> MorseTool()
+            "caesar" -> CaesarTool()
+            "charfreq" -> CharacterFrequencyTool()
+            "dedupe" -> DedupeLinesTool()
+            "textbinary" -> TextBinaryTool()
+            "binarytext" -> BinaryTextTool()
             "stats" -> StatisticsTool()
             "vector" -> VectorTool()
             "matrix" -> MatrixTool()
@@ -2179,5 +2185,122 @@ internal fun PasswordTool() {
             CopyTextButton(generated)
         }
         Text("No se guarda en la aplicación. Cópiala solo en un lugar seguro.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+private val morseAlphabet = mapOf(
+    'A' to ".-", 'B' to "-...", 'C' to "-.-.", 'D' to "-..", 'E' to ".", 'F' to "..-.",
+    'G' to "--.", 'H' to "....", 'I' to "..", 'J' to ".---", 'K' to "-.-", 'L' to ".-..",
+    'M' to "--", 'N' to "-.", 'O' to "---", 'P' to ".--.", 'Q' to "--.-", 'R' to ".-.",
+    'S' to "...", 'T' to "-", 'U' to "..-", 'V' to "...-", 'W' to ".--", 'X' to "-..-",
+    'Y' to "-.--", 'Z' to "--..", '0' to "-----", '1' to ".----", '2' to "..---",
+    '3' to "...--", '4' to "....-", '5' to ".....", '6' to "-....", '7' to "--...",
+    '8' to "---..", '9' to "----."
+)
+
+@Composable
+internal fun MorseTool() {
+    var input by remember { mutableStateOf("HOLA MUNDO") }
+    var decode by remember { mutableStateOf(false) }
+    val reverse = remember { morseAlphabet.entries.associate { it.value to it.key } }
+    val result = remember(input, decode) {
+        if (!decode) {
+            Normalizer.normalize(input.uppercase(), Normalizer.Form.NFD).filter { it.code !in 0x300..0x36F }
+                .map { char -> if (char == ' ') "/" else morseAlphabet[char] ?: "?" }.joinToString(" ")
+        } else {
+            input.trim().split(" ").joinToString("") { token ->
+                if (token == "/") " " else reverse[token]?.toString() ?: "?"
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !decode, onClick = { decode = false }, label = { Text("Texto a Morse") })
+            FilterChip(selected = decode, onClick = { decode = true }, label = { Text("Morse a texto") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entrada") }, minLines = 3)
+        Text(result, color = Ink, fontSize = 16.sp)
+        CopyTextButton(result)
+    }
+}
+
+@Composable
+internal fun CaesarTool() {
+    var input by remember { mutableStateOf("PIXELBOX LITE") }
+    var shift by remember { mutableIntStateOf(3) }
+    var decode by remember { mutableStateOf(false) }
+    val output = remember(input, shift, decode) {
+        val amount = if (decode) -shift else shift
+        input.map { ch ->
+            when {
+                ch in 'A'..'Z' -> 'A' + (ch - 'A' + amount).mod(26)
+                ch in 'a'..'z' -> 'a' + (ch - 'a' + amount).mod(26)
+                else -> ch
+            }
+        }.joinToString("")
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !decode, onClick = { decode = false }, label = { Text("Cifrar") })
+            FilterChip(selected = decode, onClick = { decode = true }, label = { Text("Descifrar") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 3)
+        Text("Desplazamiento: $shift", color = Ink)
+        Slider(value = shift.toFloat(), onValueChange = { shift = it.toInt() }, valueRange = 1f..25f, steps = 23)
+        Text(output, color = Ink, fontSize = 16.sp)
+        CopyTextButton(output)
+        Text("César es un cifrado educativo y no protege información sensible.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+@Composable
+internal fun CharacterFrequencyTool() {
+    var input by remember { mutableStateOf("") }
+    val counts = remember(input) { input.filterNot { it.isWhitespace() }.groupingBy { it.lowercaseChar() }.eachCount().entries.sortedByDescending { it.value }.take(40) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 4)
+        Text("Frecuencia de caracteres", color = Ink, fontWeight = FontWeight.SemiBold)
+        counts.forEach { Text("${it.key}: ${it.value}", color = Ink) }
+    }
+}
+
+@Composable
+internal fun DedupeLinesTool() {
+    var input by remember { mutableStateOf("") }
+    val output = remember(input) { input.lines().distinct().joinToString("\n") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto con líneas repetidas") }, minLines = 5)
+        Text("Resultado", color = Color.Gray, fontSize = 12.sp)
+        Text(output, color = Ink)
+        if (output.isNotEmpty()) CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun TextBinaryTool() {
+    var input by remember { mutableStateOf("Hola") }
+    val output = remember(input) { input.toByteArray(Charsets.UTF_8).joinToString(" ") { byte -> (byte.toInt() and 255).toString(2).padStart(8, '0') } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto UTF-8") }, minLines = 3)
+        Text(output, color = Ink, fontSize = 13.sp)
+        if (output.isNotEmpty()) CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun BinaryTextTool() {
+    var input by remember { mutableStateOf("01001000 01101111 01101100 01100001") }
+    val result = remember(input) {
+        try {
+            val tokens = input.trim().split(Regex("\\s+"))
+            require(tokens.all { it.length == 8 && it.all { bit -> bit == '0' || bit == '1' } })
+            String(tokens.map { it.toInt(2).toByte() }.toByteArray(), Charsets.UTF_8)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Bytes binarios separados por espacios") }, minLines = 3)
+        Text(result ?: "Entrada binaria no válida.", color = if (result == null) Color(0xFFB04D45) else Ink)
+        result?.let { CopyTextButton(it) }
     }
 }
