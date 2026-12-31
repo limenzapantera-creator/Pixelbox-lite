@@ -2293,8 +2293,8 @@ internal fun MorseTool() {
         if (!decode) {
             Normalizer.normalize(input.uppercase(), Normalizer.Form.NFD).filter { it.code !in 0x300..0x36F }
                 .map { char -> if (char == ' ') "/" else morseAlphabet[char] ?: "?" }.joinToString(" ")
-        } else {
-            input.trim().split(" ").joinToString("") { token ->
+        } else if (input.isBlank()) "" else {
+            input.trim().split(Regex("\\s+")).joinToString("") { token ->
                 if (token == "/") " " else reverse[token]?.toString() ?: "?"
             }
         }
@@ -2591,7 +2591,7 @@ internal fun CidrTool() {
     val result = remember(address, prefix) {
         val octets = address.split(".").map { it.toIntOrNull() }
         val bits = prefix.toIntOrNull()
-        if (octets.size != 4 || octets.any { it == null || it !in 0..255 } || bits == null || bits !in 0..32) null
+        if (octets.size != 4 || octets.any { part -> part == null || part < 0 || part > 255 } || bits == null || bits !in 0..32) null
         else {
             val ip = octets.fold(0L) { acc, part -> (acc shl 8) or part!!.toLong() }
             val mask = if (bits == 0) 0L else (0xFFFFFFFFL shl (32 - bits)) and 0xFFFFFFFFL
@@ -3051,7 +3051,8 @@ internal fun PrimeCheckTool() {
     var input by remember { mutableStateOf("97") }
     val n = input.toLongOrNull()
     val prime = remember(n) {
-        if (n == null || n < 2 || n > 1_000_000_000_000L) null
+        if (n == null || n < 1 || n > 1_000_000_000_000L) null
+        else if (n < 2) false
         else if (n == 2L) true
         else if (n % 2L == 0L) false
         else {
@@ -3141,7 +3142,7 @@ internal fun WeekdayTool() {
     val day = remember(date) {
         try {
             val format = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false; timeZone = TimeZone.getTimeZone("UTC") }
-            format.parse(date)?.let { SimpleDateFormat("EEEE", Locale("es", "ES")).format(it) }
+            format.parse(date)?.let { SimpleDateFormat("EEEE", Locale("es", "ES")).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(it) }
         } catch (_: Exception) { null }
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
