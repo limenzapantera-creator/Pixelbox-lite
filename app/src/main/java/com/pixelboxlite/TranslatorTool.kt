@@ -176,7 +176,7 @@ private fun TranslatorTool() {
         }
 
         Text(
-            "Los modelos se descargan bajo demanda. Después, la traducción compatible puede funcionar sin conexión. Google ML Kit ofrece modelos para español, inglés y portugués; English (UK) usa el modelo English con ajustes frecuentes de ortografía británica, no un modelo regional independiente.",
+            "Los modelos se descargan bajo demanda y después permiten traducir sin conexión. Cada paquete ocupa alrededor de 30 MB; se recomienda Wi-Fi. English (UK) usa el modelo English con ajustes frecuentes de ortografía británica, no un modelo regional independiente.",
             color = Color.Gray, fontSize = 11.sp
         )
     }
