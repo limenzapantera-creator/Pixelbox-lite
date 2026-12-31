@@ -53,6 +53,7 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import java.io.StringReader
 import java.io.ByteArrayOutputStream
+import java.io.OutputStream
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -674,6 +675,15 @@ internal fun CopyTextButton(value: String) {
 }
 
 
+private fun saveInUserDataFolder(context: Context, filename: String, mimeType: String, writer: (OutputStream) -> Unit): Boolean {
+    val folder = context.getSharedPreferences("pixelbox_preferences", 0).getString("data_folder_uri", null) ?: return false
+    val root = DocumentFile.fromTreeUri(context, Uri.parse(folder)) ?: return false
+    val file = root.createFile(mimeType, filename) ?: return false
+    val output = context.contentResolver.openOutputStream(file.uri) ?: return false
+    output.use(writer)
+    return true
+}
+
 @Composable
 internal fun NotesTool() {
     val context = LocalContext.current
@@ -695,11 +705,17 @@ internal fun NotesTool() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(text, { text = it; status = "" }, Modifier.fillMaxWidth().heightIn(min = 220.dp),
             label = { Text("Tu nota") }, placeholder = { Text("Escribe aquí...") })
-        Button(onClick = { saveLauncher.launch("Nota Pixelbox.txt") }, enabled = text.isNotBlank()) {
-            Text("Guardar como archivo")
+        Button(onClick = {
+            try {
+                if (saveInUserDataFolder(context, "Nota Pixelbox.txt", "text/plain") { it.write(text.toByteArray(Charsets.UTF_8)) }) {
+                    status = "Nota guardada en la carpeta de datos."
+                } else saveLauncher.launch("Nota Pixelbox.txt")
+            } catch (e: Exception) { status = "Error al guardar: " + (e.message ?: "desconocido") }
+        }, enabled = text.isNotBlank()) {
+            Text("Guardar nota")
         }
         if (status.isNotEmpty()) Text(status, color = Color.Gray, fontSize = 12.sp)
-        Text("El archivo se guarda en la ubicación que elijas en Android.", color = Color.Gray, fontSize = 12.sp)
+        Text("Si configuraste una carpeta de datos, la nota se guarda allí; si no, Android te pide la ubicación.", color = Color.Gray, fontSize = 12.sp)
     }
 }
 
