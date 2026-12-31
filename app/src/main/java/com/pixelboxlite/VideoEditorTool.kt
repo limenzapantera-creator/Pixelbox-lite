@@ -257,8 +257,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 }
                             })
                         }
-                        if (rotationDegrees != 0 || zoom != 1f) videoEffects.add(ScaleAndRotateTransformation.Builder().setRotationDegrees(rotationDegrees.toFloat()).setScale(zoom, zoom).build())
-                        if (cropHorizontal > 0f || cropVertical > 0f) videoEffects.add(Crop(-1f + cropHorizontal, 1f - cropHorizontal, -1f + cropVertical, 1f - cropVertical))
+                        if (video.rotation != 0 || video.zoom != 1f) videoEffects.add(ScaleAndRotateTransformation.Builder().setRotationDegrees(video.rotation.toFloat()).setScale(video.zoom, video.zoom).build())
+                        if (video.cropH > 0f || video.cropV > 0f) videoEffects.add(Crop(-1f + video.cropH, 1f - video.cropH, -1f + video.cropV, 1f - video.cropV))
                         val targetRatio = when (outputRatio) {
                             "16:9" -> 16f / 9f
                             "9:16" -> 9f / 16f
@@ -271,8 +271,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         } else {
                             videoEffects.add(Presentation.createForHeight(outputHeight))
                         }
-                        if (brightness != 0f) videoEffects.add(Brightness(brightness.coerceIn(-1f, 1f)))
-                        if (contrast != 1f) videoEffects.add(Contrast((contrast - 1f).coerceIn(-1f, 1f)))
+                        if (video.brightness != 0f) videoEffects.add(Brightness(video.brightness.coerceIn(-1f, 1f)))
+                        if (video.contrast != 1f) videoEffects.add(Contrast((video.contrast - 1f).coerceIn(-1f, 1f)))
                         if (saturation != 1f) {
                             videoEffects.add(HslAdjustment.Builder().adjustSaturation(((saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
                         }
