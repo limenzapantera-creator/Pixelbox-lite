@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id("org.jetbrains.kotlin.plugin.compose") }
 android { namespace = "com.pixelboxlite"; compileSdk = 35
  defaultConfig { applicationId = "com.pixelboxlite"; minSdk = 23; targetSdk = 35; versionCode = 1; versionName = "0.1.0" }
@@ -9,7 +11,7 @@ tasks.register("decodeLauncherIcon") {
     outputs.file(output)
     doLast {
         output.parentFile.mkdirs()
-        output.writeBytes(java.util.Base64.getDecoder().decode(source.readText().trim()))
+        output.writeBytes(Base64.getDecoder().decode(source.readText().trim()))
     }
 }
 tasks.named("preBuild").configure { dependsOn("decodeLauncherIcon") }
