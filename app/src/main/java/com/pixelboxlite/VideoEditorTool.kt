@@ -953,8 +953,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             } else {
                 Box(Modifier.fillMaxSize()) {
                     AndroidViewPlayer(player, Modifier.fillMaxSize())
-                    if (tool == "Máscara" && maskEnabled) {
-                        AnimatedMaskCanvas(maskPoints, maskOpacity, Modifier.fillMaxSize()) { point, isStart ->
+                    if (maskEnabled && maskPoints.size >= 2) {
+                        AnimatedMaskCanvas(maskPoints, maskOpacity, Modifier.fillMaxSize(), interactive = tool == "Máscara") { point, isStart ->
                             maskPoints = if (isStart || maskShape == "Libre" && maskPoints.isEmpty()) listOf(point) else if (maskShape == "Libre") maskPoints + point else buildMaskShape(maskShape, maskPoints.firstOrNull() ?: point, point)
                         }
                     }
@@ -1639,21 +1639,22 @@ private fun AndroidViewPlayer(player: ExoPlayer, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun AnimatedMaskCanvas(points: List<Offset>, opacity: Float, modifier: Modifier = Modifier, onPoint: (Offset, Boolean) -> Unit) {
+private fun AnimatedMaskCanvas(points: List<Offset>, opacity: Float, modifier: Modifier = Modifier, interactive: Boolean = true, onPoint: (Offset, Boolean) -> Unit) {
     Canvas(
-        modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.pointerInput(Unit) {
-            detectDragGestures(
-                onDragStart = { start ->
-                    // A new stroke begins at the user's touch position.
-                    val normalized = Offset(start.x / size.width, start.y / size.height)
-                    onPoint(normalized, true)
-                },
-                onDrag = { change, _ ->
-                    val normalized = Offset(change.position.x / size.width, change.position.y / size.height)
-                    onPoint(normalized, false)
-                    change.consume()
-                }
-            )
+        modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.pointerInput(interactive) {
+            if (interactive) {
+                detectDragGestures(
+                    onDragStart = { start ->
+                        val normalized = Offset(start.x / size.width, start.y / size.height)
+                        onPoint(normalized, true)
+                    },
+                    onDrag = { change, _ ->
+                        val normalized = Offset(change.position.x / size.width, change.position.y / size.height)
+                        onPoint(normalized, false)
+                        change.consume()
+                    }
+                )
+            }
         }
     ) {
         if (points.size >= 2) {
