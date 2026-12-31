@@ -771,7 +771,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         if (before != null && after != null && before != after && before.points.size == after.points.size && after.timeMs > before.timeMs) {
             val t = (playheadMs - before.timeMs).toFloat() / (after.timeMs - before.timeMs)
             maskPoints = before.points.zip(after.points).map { (a, b) -> Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) }
-        } else if (before != null) maskPoints = before.points
+        } else if (before != null) maskPoints = before.points else if (after != null) maskPoints = after.points
     }
 
     val current = clips.getOrNull(selected)
