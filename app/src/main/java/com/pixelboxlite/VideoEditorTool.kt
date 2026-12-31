@@ -99,6 +99,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var status by remember { mutableStateOf("Importa vídeos para comenzar") }
     var exporting by remember { mutableStateOf(false) }
     var exportProgress by remember { mutableIntStateOf(0) }
+    var activeTransformer by remember { mutableStateOf<Transformer?>(null) }
     var trimStart by remember { mutableFloatStateOf(0f) }
     var trimEnd by remember { mutableFloatStateOf(1f) }
     var tool by remember { mutableStateOf("Editar") }
@@ -297,6 +298,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                     val composition = Composition.Builder(sequences).build()
                     val transformer = Transformer.Builder(context).build()
+                    activeTransformer = transformer
                     val done = kotlinx.coroutines.CompletableDeferred<Boolean>()
                     transformer.addListener(object : Transformer.Listener {
                         override fun onCompleted(composition: androidx.media3.transformer.Composition, exportResult: ExportResult) {
@@ -326,6 +328,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     status = "Error al exportar: ${e.message ?: "formato no compatible"}"
                 } finally {
                     tempFile?.let { runCatching { it.delete() } }
+                    activeTransformer = null
                     exporting = false
                 }
             }
@@ -507,6 +510,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 OutlinedTextField(value = projectName, onValueChange = { projectName = it.take(48) }, modifier = Modifier.width(160.dp), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.LightGray, fontSize = 11.sp), placeholder = { Text("Nombre del proyecto", fontSize = 10.sp) })
             }
             TextButton(onClick = { saveDraft() }) { Text("Guardar", color = accent) }
+            if (exporting) TextButton(onClick = { activeTransformer?.cancel(); status = "Cancelando exportación..." }) { Text("Cancelar", color = Color(0xFFFFA69D)) }
             TextButton(onClick = { if (current != null && !exporting) createExport.launch("Pixelbox_video.mp4") }, enabled = current != null && !exporting) {
                 Icon(Icons.Filled.Save, null, tint = accent)
                 Text(" Exportar", color = accent)
