@@ -4842,3 +4842,208 @@ internal fun TriangleAltitudeTool() {
         }
     }
 }
+
+
+@Composable
+internal fun RegexReplaceTool() {
+    var input by remember { mutableStateOf("Pixelbox Lite") }
+    var pattern by remember { mutableStateOf("Lite") }
+    var replacement by remember { mutableStateOf("Pro") }
+    var output by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto") }, minLines = 3)
+        OutlinedTextField(pattern, { pattern = it }, Modifier.fillMaxWidth(), label = { Text("Patrón regex") })
+        OutlinedTextField(replacement, { replacement = it }, Modifier.fillMaxWidth(), label = { Text("Reemplazo") })
+        Button(onClick = {
+            try {
+                require(pattern.length <= 128 && input.length <= 10000) { "Entrada demasiado larga." }
+                output = Regex(pattern).replace(input, replacement)
+                error = ""
+            } catch (e: Exception) { output = ""; error = e.message ?: "Regex no válida." }
+        }) { Text("Reemplazar") }
+        if (error.isNotEmpty()) Text(error, color = Color(0xFFB04D45))
+        if (output.isNotEmpty()) { Text(output, color = Ink); CopyTextButton(output) }
+    }
+}
+
+@Composable
+internal fun HtmlEscapeTool() {
+    var input by remember { mutableStateOf("<h1>Pixelbox & Lite</h1>") }
+    var decode by remember { mutableStateOf(false) }
+    val output = remember(input, decode) {
+        try {
+            if (decode) Html.fromHtml(input, Html.FROM_HTML_MODE_LEGACY).toString()
+            else Html.escapeHtml(input)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !decode, onClick = { decode = false }, label = { Text("Codificar") })
+            FilterChip(selected = decode, onClick = { decode = true }, label = { Text("Decodificar") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("HTML") }, minLines = 4)
+        Text(output ?: "No se pudo convertir.", color = Ink, fontSize = 12.sp)
+        output?.let { CopyTextButton(it) }
+    }
+}
+
+@Composable
+internal fun JsonStringTool() {
+    var input by remember { mutableStateOf("Texto con \"comillas\" y salto\nde línea") }
+    var decode by remember { mutableStateOf(false) }
+    val output = remember(input, decode) {
+        try {
+            if (decode) org.json.JSONArray("[$input]").getString(0)
+            else org.json.JSONObject.quote(input)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !decode, onClick = { decode = false }, label = { Text("Escapar") })
+            FilterChip(selected = decode, onClick = { decode = true }, label = { Text("Desescapar") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Cadena JSON") }, minLines = 3)
+        Text(output ?: "Cadena JSON no válida.", color = Ink)
+        output?.let { CopyTextButton(it) }
+    }
+}
+
+@Composable
+internal fun QueryParseTool() {
+    var input by remember { mutableStateOf("https://example.com/search?q=pixelbox&page=2") }
+    val output = remember(input) {
+        try {
+            val uri = URI(input.trim())
+            val query = uri.rawQuery ?: ""
+            query.split("&").filter { it.isNotBlank() }.map { pair ->
+                val parts = pair.split("=", limit = 2)
+                URLDecoder.decode(parts[0], "UTF-8") + " = " + URLDecoder.decode(parts.getOrElse(1) { "" }, "UTF-8")
+            }.joinToString("\n").ifEmpty { "La URL no contiene parámetros." }
+        } catch (e: Exception) { "URL no válida: " + (e.message ?: "error") }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("URL completa") }, minLines = 2)
+        Text(output, color = Ink, fontSize = 13.sp)
+        if (!output.startsWith("URL no válida:")) CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun MarkdownPreviewTool() {
+    var markdown by remember { mutableStateOf("# Pixelbox Lite\n\n**Herramientas** sin conexión.\n\n- Matemáticas\n- Diseño\n- Desarrollo") }
+    val html = remember(markdown) {
+        var safe = Html.escapeHtml(markdown)
+        safe = safe.replace(Regex("^### (.+)$", RegexOption.MULTILINE), "<h3>$1</h3>")
+            .replace(Regex("^## (.+)$", RegexOption.MULTILINE), "<h2>$1</h2>")
+            .replace(Regex("^# (.+)$", RegexOption.MULTILINE), "<h1>$1</h1>")
+            .replace(Regex("\\*\\*(.+?)\\*\\*"), "<b>$1</b>")
+            .replace(Regex("\\*(.+?)\\*"), "<i>$1</i>")
+            .replace(Regex("^- (.+)$", RegexOption.MULTILINE), "• $1")
+            .replace("\n", "<br>")
+        "<html><meta name='viewport' content='width=device-width, initial-scale=1'><body style='font-family:sans-serif;color:#333;padding:12px'>$safe</body></html>"
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(markdown, { markdown = it }, Modifier.fillMaxWidth().heightIn(min = 150.dp), label = { Text("Markdown") }, minLines = 5)
+        AndroidView(
+            modifier = Modifier.fillMaxWidth().height(240.dp).background(Color.White, RoundedCornerShape(10.dp)),
+            factory = { viewContext -> WebView(viewContext).apply {
+                settings.javaScriptEnabled = false
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                settings.blockNetworkLoads = true
+            } },
+            update = { it.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null) }
+        )
+    }
+}
+
+@Composable
+internal fun MediaQueryTool() {
+    var minWidth by remember { mutableIntStateOf(600) }
+    var maxWidth by remember { mutableIntStateOf(900) }
+    val css = "@media screen and (min-width: ${minWidth}px) and (max-width: ${maxWidth}px) {\n  /* Tus estilos */\n}"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Ancho mínimo: $minWidth px", color = Ink)
+        Slider(value = minWidth.toFloat(), onValueChange = { minWidth = it.toInt().coerceAtMost(maxWidth) }, valueRange = 320f..1600f)
+        Text("Ancho máximo: $maxWidth px", color = Ink)
+        Slider(value = maxWidth.toFloat(), onValueChange = { maxWidth = it.toInt().coerceAtLeast(minWidth) }, valueRange = 320f..2000f)
+        Text(css, color = Ink, fontSize = 13.sp)
+        CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun FontStackTool() {
+    val stacks = listOf(
+        "System UI" to "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+        "Serif" to "Georgia, \"Times New Roman\", serif",
+        "Monospace" to "ui-monospace, SFMono-Regular, Consolas, monospace",
+        "Humanist" to "Verdana, Geneva, sans-serif",
+        "Rounded" to "\"Trebuchet MS\", Arial, sans-serif"
+    )
+    var selected by remember { mutableStateOf(stacks.first().first) }
+    val value = stacks.first { it.first == selected }.second
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        stacks.forEach { (name, _) -> FilterChip(selected = selected == name, onClick = { selected = name }, label = { Text(name) }) }
+        Text("font-family: $value;", color = Ink, fontSize = 13.sp)
+        CopyTextButton("font-family: $value;")
+    }
+}
+
+@Composable
+internal fun OpacityTool() {
+    var opacity by remember { mutableFloatStateOf(0.75f) }
+    val css = "opacity: ${String.format(Locale.US, "%.2f", opacity)};"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Opacidad: ${(opacity * 100).toInt()}%", color = Ink)
+        Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0f..1f)
+        Box(Modifier.fillMaxWidth().height(90.dp).background(Color(0xFF718CA8).copy(alpha = opacity), RoundedCornerShape(10.dp)))
+        Text(css, color = Ink)
+        CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun CssBorderTool() {
+    var width by remember { mutableIntStateOf(2) }
+    var style by remember { mutableStateOf("solid") }
+    var color by remember { mutableStateOf("#718CA8") }
+    val css = "border: ${width}px $style $color;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Grosor: $width px", color = Ink)
+        Slider(value = width.toFloat(), onValueChange = { width = it.toInt() }, valueRange = 0f..20f, steps = 19)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("solid", "dashed", "dotted", "double").forEach { item ->
+                FilterChip(selected = style == item, onClick = { style = item }, label = { Text(item, fontSize = 10.sp) })
+            }
+        }
+        OutlinedTextField(color, { color = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color") })
+        Text(css, color = Ink, fontSize = 13.sp)
+        CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun ColorConvertTool() {
+    var hex by remember { mutableStateOf("#718CA8") }
+    val values = remember(hex) {
+        try {
+            val color = AndroidColor.parseColor(hex)
+            val r = color shr 16 and 255
+            val g = color shr 8 and 255
+            val b = color and 255
+            Triple(r, g, b)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(hex, { hex = it.uppercase() }, Modifier.fillMaxWidth(), label = { Text("Color HEX") })
+        if (values == null) Text("Color no válido.", color = Color(0xFFB04D45))
+        else {
+            Box(Modifier.fillMaxWidth().height(90.dp).background(Color(AndroidColor.parseColor(hex)), RoundedCornerShape(10.dp)))
+            Text("R: ${values.first}   G: ${values.second}   B: ${values.third}", color = Ink)
+            Text("rgb(${values.first}, ${values.second}, ${values.third})", color = Ink)
+            CopyTextButton("rgb(${values.first}, ${values.second}, ${values.third})")
+        }
+    }
+}
