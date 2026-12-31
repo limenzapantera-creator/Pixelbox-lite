@@ -92,6 +92,16 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
     DisposableEffect(Unit) { onDispose { player.release() } }
+    LaunchedEffect(player) {
+        while (true) {
+            if (player.mediaItemCount > 0) {
+                val position = player.currentPosition.coerceAtLeast(0L)
+                if (position != playheadMs) playheadMs = position
+                playing = player.isPlaying
+            }
+            kotlinx.coroutines.delay(120)
+        }
+    }
 
     val importVideos = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         uris.forEach { uri ->
@@ -285,6 +295,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
             }
         }
+        if (current != null) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+                Slider(
+                    value = playheadMs.toFloat().coerceIn(0f, current.durationMs.toFloat().coerceAtLeast(1f)),
+                    onValueChange = { playheadMs = it.toLong(); player.seekTo(playheadMs) },
+                    valueRange = 0f..current.durationMs.toFloat().coerceAtLeast(1f)
+                )
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = {
                 if (current != null) {
@@ -312,7 +331,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Surface(
                         color = if (index == selected) accent else Color(0xFF3A3E46),
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.width(112.dp).height(55.dp).clickable {
+                        modifier = Modifier.width((clip.durationMs / 2500f).coerceIn(76f, 210f).dp).height(55.dp).clickable {
                             selected = index
                             player.setMediaItem(MediaItem.fromUri(clip.uri)); player.prepare(); player.setPlaybackSpeed(speed)
                             trimStart = 0f; trimEnd = 1f
