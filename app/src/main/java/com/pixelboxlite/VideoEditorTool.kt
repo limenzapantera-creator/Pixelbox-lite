@@ -379,6 +379,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     val trimIn = (timelineClip.segmentDurationMs * timelineClip.trimStart).toLong()
                     previousDuration + ((position - trimIn).coerceAtLeast(0L) / timelineClip.speed).toLong()
                 }
+                if (!isProjectScrubbing && projectPlayheadMs != projectPositionMs) projectPlayheadMs = projectPositionMs
                 audioTracks.forEachIndexed { index, track ->
                     val audioPlayer = audioPreviewPlayers.getOrNull(index) ?: return@forEachIndexed
                     val projectDuration = clips.sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }
