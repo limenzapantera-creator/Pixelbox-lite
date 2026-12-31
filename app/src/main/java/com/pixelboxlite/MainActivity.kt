@@ -185,6 +185,16 @@ internal val catalog = listOf(
     Tool("url", "Codificador URL", "Desarrollo", "%", true),
     Tool("color", "Selector de colores", "Diseño", "RGB", true),
     Tool("qr", "Generador QR", "Utilidades", "QR", true),
+    Tool("qrread", "Lector QR desde imagen", "Utilidades", "SCAN", true),
+    Tool("datauri", "Conversor Data URI", "Desarrollo", "DATA", true),
+    Tool("xml", "Validador XML", "Desarrollo", "XML", true),
+    Tool("textcompare", "Comparador de textos", "Texto", "DIFF", true),
+    Tool("gradient", "Generador CSS gradient", "Diseño", "GRAD", true),
+    Tool("mime", "Buscador MIME", "Desarrollo", "MIME", true),
+    Tool("gzip", "Compresor GZIP", "Archivos", "GZ", true),
+    Tool("colormix", "Mezclador de colores", "Diseño", "MIX", true),
+    Tool("radius", "Generador CSS radius", "Desarrollo", "R", true),
+    Tool("linenumber", "Numerador de líneas", "Texto", "123", true),
     Tool("notes", "Bloc de notas", "Productividad", "TXT", true)
 )
 
