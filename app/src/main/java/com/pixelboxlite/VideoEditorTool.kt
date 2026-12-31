@@ -86,7 +86,7 @@ import org.json.JSONObject
 import java.io.FileOutputStream
 import java.util.Locale
 
-private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
+private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs, val audioGain: Float = 1f, val audioMuted: Boolean = false) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
 private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long, val gain: Float = 0.8f, val muted: Boolean = false, val trimStartMs: Long = 0L, val trimEndMs: Long = durationMs)
 private data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
 
@@ -283,8 +283,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
-                            override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float = originalAudioGain
-                            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long = if (originalAudioGain >= 0.999f) C.TIME_END_OF_SOURCE else C.TIME_UNSET
+                            override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float = if (video.audioMuted) 0f else originalAudioGain * video.audioGain
+                            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long = if (!video.audioMuted && originalAudioGain * video.audioGain >= 0.999f) C.TIME_END_OF_SOURCE else C.TIME_UNSET
                         })
                         val effects = Effects(listOf(originalGain), videoEffects)
                         val speedProvider = object : SpeedProvider {
@@ -446,7 +446,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("savedAt", System.currentTimeMillis())
             val items = JSONArray()
             clips.forEach { clip ->
-                items.put(JSONObject().put("uri", clip.uri.toString()).put("name", clip.name).put("durationMs", clip.durationMs).put("speed", clip.speed.toDouble()).put("sourceStartMs", clip.sourceStartMs).put("sourceEndMs", clip.sourceEndMs))
+                items.put(JSONObject().put("uri", clip.uri.toString()).put("name", clip.name).put("durationMs", clip.durationMs).put("speed", clip.speed.toDouble()).put("sourceStartMs", clip.sourceStartMs).put("sourceEndMs", clip.sourceEndMs).put("audioGain", clip.audioGain.toDouble()).put("audioMuted", clip.audioMuted))
             }
             root.put("clips", items)
             val audioItems = JSONArray()
@@ -468,7 +468,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     for (i in 0 until savedClips.length()) {
                         val item = savedClips.getJSONObject(i)
                         val uri = Uri.parse(item.getString("uri"))
-                        restored.add(VideoClip(uri, item.optString("name", "Clip"), item.optLong("durationMs", 0L), item.optDouble("speed", 1.0).toFloat().coerceIn(.25f, 3f), item.optLong("sourceStartMs", 0L), item.optLong("sourceEndMs", item.optLong("durationMs", 0L))))
+                        restored.add(VideoClip(uri, item.optString("name", "Clip"), item.optLong("durationMs", 0L), item.optDouble("speed", 1.0).toFloat().coerceIn(.25f, 3f), item.optLong("sourceStartMs", 0L), item.optLong("sourceEndMs", item.optLong("durationMs", 0L)), item.optDouble("audioGain", 1.0).toFloat().coerceIn(0f, 1f), item.optBoolean("audioMuted", false)))
                     }
                     clips.addAll(restored)
                     val savedAudio = root.optJSONArray("audioTracks") ?: JSONArray()
@@ -744,6 +744,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     Text("Pistas de audio", color = Color.White, fontSize = 12.sp)
                     Text("Volumen del audio original: ${(originalAudioGain * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
                     Slider(value = originalAudioGain, onValueChange = { originalAudioGain = it }, valueRange = 0f..1f)
+                    if (current != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Audio del clip seleccionado", color = Color.White, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                            FilterChip(selected = current.audioMuted, onClick = { clips[selected] = current.copy(audioMuted = !current.audioMuted) }, label = { Text(if (current.audioMuted) "Silenciado" else "Activo") })
+                        }
+                        Text("Volumen del clip: ${(current.audioGain * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
+                        Slider(value = current.audioGain, onValueChange = { clips[selected] = current.copy(audioGain = it) }, valueRange = 0f..1f)
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Añade música o una pista sonora externa.", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
                         Button(onClick = { importAudio.launch(arrayOf("audio/*")) }) { Icon(Icons.Filled.MusicNote, null); Text(" Importar") }
