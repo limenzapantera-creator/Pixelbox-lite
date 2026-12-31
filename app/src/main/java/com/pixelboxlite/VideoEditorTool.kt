@@ -53,6 +53,7 @@ import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
+import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
@@ -89,6 +90,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var playing by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Importa vídeos para comenzar") }
     var exporting by remember { mutableStateOf(false) }
+    var exportProgress by remember { mutableIntStateOf(0) }
     var trimStart by remember { mutableFloatStateOf(0f) }
     var trimEnd by remember { mutableFloatStateOf(1f) }
     var tool by remember { mutableStateOf("Editar") }
@@ -173,10 +175,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         val clip = clips.getOrNull(selected)
         if (uri != null && clip != null) {
             exporting = true
-            status = "Preparando exportación…"
+            exportProgress = 0
+            status = "Preparando exportación..."
             scope.launch {
+                var tempFile: File? = null
                 try {
                     val temp = File(context.cacheDir, "pixelbox_export_${System.currentTimeMillis()}.mp4")
+                    tempFile = temp
                     val videoItems = clips.mapIndexed { index, video ->
                         val mediaBuilder = MediaItem.Builder().setUri(video.uri)
                         val segmentLength = video.segmentDurationMs
@@ -252,7 +257,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                     })
                     transformer.start(composition, temp.absolutePath)
+                    while (!done.isCompleted) {
+                        val progressHolder = ProgressHolder()
+                        if (transformer.getProgress(progressHolder) == Transformer.PROGRESS_STATE_AVAILABLE) {
+                            exportProgress = progressHolder.progress.coerceIn(0, 100)
+                        }
+                        kotlinx.coroutines.delay(250)
+                    }
                     done.await()
+                    exportProgress = 100
                     withContext(Dispatchers.IO) {
                         context.contentResolver.openOutputStream(uri)?.use { output -> temp.inputStream().use { it.copyTo(output) } }
                             ?: error("No se pudo escribir el archivo de destino")
@@ -261,7 +274,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     status = "Vídeo exportado correctamente"
                 } catch (e: Exception) {
                     status = "Error al exportar: ${e.message ?: "formato no compatible"}"
-                } finally { exporting = false }
+                } finally {
+                    tempFile?.let { runCatching { it.delete() } }
+                    exporting = false
+                }
             }
         }
     }
@@ -688,6 +704,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(5.dp))
+            if (exporting) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    LinearProgressIndicator(progress = { exportProgress / 100f }, modifier = Modifier.weight(1f))
+                    Text(" " + exportProgress + "%", color = Color.White, fontSize = 10.sp)
+                }
+            }
             Text(status, color = if (status.startsWith("Error")) Color(0xFFFF9A91) else Color.LightGray, fontSize = 10.sp, maxLines = 2)
         }
     }
