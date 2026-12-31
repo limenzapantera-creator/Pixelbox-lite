@@ -1,0 +1,30 @@
+package com.pixelboxlite
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class MathEngineTest {
+    @Test fun respectsOperatorPrecedence() {
+        assertEquals(14.0, ExpressionParser("2 + 3 * 4").parse(), 0.000001)
+    }
+
+    @Test fun handlesParenthesesAndPowers() {
+        assertEquals(25.0, ExpressionParser("(2 + 3)^2").parse(), 0.000001)
+    }
+
+    @Test fun supportsSquareRootAndPi() {
+        assertEquals(2.0, ExpressionParser("sqrt(π^2 - 5.869604401)").parse(), 0.00001)
+    }
+
+    @Test fun trigonometryUsesDegrees() {
+        assertEquals(1.0, ExpressionParser("sin(90)").parse(), 0.000001)
+    }
+
+    @Test fun convertsTemperature() {
+        assertEquals(32.0, convertUnits(0.0, "Temperatura", "Celsius", "Fahrenheit"), 0.000001)
+    }
+
+    @Test fun convertsKilometresToMetres() {
+        assertEquals(2500.0, convertUnits(2.5, "Longitud", "Kilómetro", "Metro"), 0.000001)
+    }
+}
