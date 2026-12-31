@@ -51,6 +51,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
@@ -245,6 +248,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         if (clip.contrast != 1f) effects.add(Contrast((clip.contrast - 1f).coerceIn(-1f, 1f)))
         if (clip.saturation != 1f) effects.add(HslAdjustment.Builder().adjustSaturation(((clip.saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
         return effects
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, isVoiceRecording) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP && isVoiceRecording) stopVoiceRecording() }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val latestVoiceRecorder by rememberUpdatedState(voiceRecorder)
     val latestVoiceFile by rememberUpdatedState(voiceRecordingFile)
