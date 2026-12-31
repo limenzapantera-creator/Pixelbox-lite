@@ -6192,19 +6192,6 @@ internal fun CssFilterTool() {
 }
 
 @Composable
-internal fun AspectRatioTool() {
-    var width by remember { mutableStateOf("16") }
-    var height by remember { mutableStateOf("9") }
-    val w = width.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
-    val h = height.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedTextField(width, { width = it }, Modifier.fillMaxWidth(), label = { Text("Ancho") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-        OutlinedTextField(height, { height = it }, Modifier.fillMaxWidth(), label = { Text("Alto") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-        Text(if (w != null && h != null) "Aspect ratio: ${formatNumber(w/h)}:1" else "Medidas no válidas.", color = Ink, fontSize = 18.sp)
-    }
-}
-
-@Composable
 internal fun ObjectFitTool() {
     var fit by remember { mutableStateOf("cover") }
     val css = "object-fit: $fit;"
