@@ -730,6 +730,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
 
     val importProjectBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
+            if (isVoiceRecording) stopVoiceRecording()
             importingProject = true
             scope.launch {
                 runCatching {
@@ -874,7 +875,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 OutlinedTextField(value = projectName, onValueChange = { projectName = it.take(48) }, modifier = Modifier.width(160.dp), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.LightGray, fontSize = 11.sp), placeholder = { Text("Nombre del proyecto", fontSize = 10.sp) })
             }
             TextButton(onClick = { saveDraft() }) { Text("Guardar", color = accent) }
-            TextButton(onClick = { importProjectBackup.launch(arrayOf("application/json")) }) { Text("Abrir copia", color = Color.LightGray) }
+            TextButton(onClick = { importProjectBackup.launch(arrayOf("application/json")) }, enabled = !exporting) { Text("Abrir copia", color = Color.LightGray) }
             TextButton(onClick = { exportProjectBackup.launch("Pixelbox_proyecto.json") }) { Text("Copia", color = Color.LightGray) }
             if (exporting) TextButton(onClick = { exportCancelled = true; activeTransformer?.cancel(); status = "Cancelando exportación..." }) { Text("Cancelar", color = Color(0xFFFFA69D)) }
             TextButton(onClick = { if (current != null && !exporting) createExport.launch("Pixelbox_video.mp4") }, enabled = current != null && !exporting) {
