@@ -634,7 +634,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
     var draftStatus by remember { mutableStateOf("Borrador local") }
-    fun saveDraft() {
+    fun saveDraft(showStatus: Boolean = true) {
         runCatching {
             val root = JSONObject()
             root.put("projectName", projectName)
@@ -704,18 +704,18 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("audioTracks", audioItems)
             File(context.filesDir, "pixelbox_video_project.json").writeText(root.toString())
             draftStatus = "Borrador guardado en el dispositivo"
-            status = draftStatus
-        }.onFailure { status = "No se pudo guardar el borrador: ${it.message}" }
+            if (showStatus) status = draftStatus
+        }.onFailure { if (showStatus) status = "No se pudo guardar el borrador: ${it.message}" }
     }
     LaunchedEffect(Unit) {
         while (true) {
             kotlinx.coroutines.delay(10000)
-            if (!importingProject) saveDraft()
+            if (!importingProject) saveDraft(showStatus = false)
         }
     }
     val exportProjectBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
-            saveDraft()
+            saveDraft(showStatus = false)
             scope.launch {
                 runCatching {
                     withContext(Dispatchers.IO) {
