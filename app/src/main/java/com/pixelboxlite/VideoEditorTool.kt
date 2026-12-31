@@ -482,7 +482,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 val fadeOut = if (video.audioFadeOutMs > 0f) ((durationMs - timeMs) / video.audioFadeOutMs).coerceIn(0f, 1f) else 1f
                                 return (originalAudioGain * video.audioGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
                             }
-                            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long = if (!video.audioMuted && originalAudioGain * video.audioGain >= 0.999f && video.audioFadeInMs <= 0f && video.audioFadeOutMs <= 0f) C.TIME_END_OF_SOURCE else C.TIME_UNSET
+                            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long {
+                                if (video.audioMuted || originalAudioGain * video.audioGain < 0.999f) return C.TIME_UNSET
+                                val durationMs = video.segmentDurationMs.toFloat() * (video.trimEnd - video.trimStart).coerceAtLeast(0f)
+                                val fadeOutStartMs = if (video.audioFadeOutMs > 0f) (durationMs - video.audioFadeOutMs).coerceAtLeast(0f) else Float.POSITIVE_INFINITY
+                                return if (fadeOutStartMs.isInfinite()) C.TIME_END_OF_SOURCE else (fadeOutStartMs * sampleRate / 1000f).toLong().coerceAtLeast(samplePosition + 1L)
+                            }
                         })
                         val effects = Effects(listOf(originalGain), videoEffects)
                         val speedProvider = object : SpeedProvider {
@@ -502,8 +507,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 val fadeOut = minOf(if (musicFadeOutMs > 0f) ((durationMs - timeMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f, if (audio.fadeOutMs > 0f) ((durationMs - timeMs) / audio.fadeOutMs).coerceIn(0f, 1f) else 1f)
                                 return (if (audio.muted) 0f else audio.gain * musicGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
                             }
-                            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long =
-                                if (!audio.muted && audio.gain * musicGain >= 0.999f && musicFadeInMs <= 0f && musicFadeOutMs <= 0f && audio.fadeInMs <= 0f && audio.fadeOutMs <= 0f) C.TIME_END_OF_SOURCE else C.TIME_UNSET
+                            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long {
+                                if (audio.muted || audio.gain * musicGain < 0.999f) return C.TIME_UNSET
+                                val durationMs = (audio.trimEndMs - audio.trimStartMs).coerceAtLeast(1L).toFloat()
+                                val globalFadeStart = if (musicFadeOutMs > 0f) (durationMs - musicFadeOutMs).coerceAtLeast(0f) else Float.POSITIVE_INFINITY
+                                val trackFadeStart = if (audio.fadeOutMs > 0f) (durationMs - audio.fadeOutMs).coerceAtLeast(0f) else Float.POSITIVE_INFINITY
+                                val fadeOutStartMs = minOf(globalFadeStart, trackFadeStart)
+                                return if (fadeOutStartMs.isInfinite()) C.TIME_END_OF_SOURCE else (fadeOutStartMs * sampleRate / 1000f).toLong().coerceAtLeast(samplePosition + 1L)
+                            }
                         })
                         val audioItem = MediaItem.Builder().setUri(audio.uri).setClippingConfiguration(
                             MediaItem.ClippingConfiguration.Builder()
