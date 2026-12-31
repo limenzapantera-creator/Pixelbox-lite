@@ -325,7 +325,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 val trimIn = (clip.segmentDurationMs * clip.trimStart).toLong()
                 val trimOut = (clip.segmentDurationMs * clip.trimEnd).toLong()
                 val localOutputMs = (target - elapsed).coerceIn(0L, outputDuration)
-                playheadMs = (trimIn + (localOutputMs * clip.speed).toLong()).coerceIn(trimIn, trimOut)
+                playheadMs = if (target >= totalDuration) trimOut else (trimIn + (localOutputMs * clip.speed).toLong()).coerceIn(trimIn, trimOut)
                 player.seekTo(playheadMs)
                 projectPlayheadMs = target
                 return
