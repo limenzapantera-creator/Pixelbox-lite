@@ -118,6 +118,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var overlayKeyframes by remember { mutableStateOf<List<OverlayKeyframe>>(emptyList()) }
     var maskEnabled by remember { mutableStateOf(true) }
     var maskShape by remember { mutableStateOf("Libre") }
+    var maskOpacity by remember { mutableFloatStateOf(0.25f) }
     var playheadMs by remember { mutableLongStateOf(0L) }
     var speed by remember { mutableFloatStateOf(1f) }
     var musicGain by remember { mutableFloatStateOf(0.8f) }
@@ -324,7 +325,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                         val overlays = mutableListOf<TextureOverlay>()
                         if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, textFontFamily, textRotation, overlayKeyframes, video.speed))
-                        if (maskEnabled && (maskKeyframes.isNotEmpty() || maskPoints.size >= 2)) overlays.add(AnimatedMaskOutlineOverlay(maskKeyframes.ifEmpty { listOf(MaskKeyframe(0L, maskPoints.toList())) }, video.speed))
+                        if (maskEnabled && (maskKeyframes.isNotEmpty() || maskPoints.size >= 2)) overlays.add(AnimatedMaskOutlineOverlay(maskKeyframes.ifEmpty { listOf(MaskKeyframe(0L, maskPoints.toList())) }, video.speed, maskOpacity))
                         loadedOverlayBitmap?.let { bitmap -> overlays.add(AnimatedBitmapOverlay(bitmap, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, imageOverlayRotation, overlayKeyframes, video.speed)) }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
@@ -512,6 +513,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("overlayKeyframes", overlayKeysJson)
             root.put("maskEnabled", maskEnabled)
             root.put("maskShape", maskShape)
+            root.put("maskOpacity", maskOpacity.toDouble())
             val currentMask = JSONArray()
             maskPoints.forEach { point -> currentMask.put(JSONArray().put(point.x.toDouble()).put(point.y.toDouble())) }
             root.put("maskPoints", currentMask)
@@ -606,6 +608,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     speed = root.optDouble("speed", 1.0).toFloat().coerceIn(0.25f, 3f)
                     maskEnabled = root.optBoolean("maskEnabled", true)
                     maskShape = root.optString("maskShape", "Libre").takeIf { it == "Libre" || it == "Rectángulo" || it == "Elipse" } ?: "Libre"
+                    maskOpacity = root.optDouble("maskOpacity", 0.25).toFloat().coerceIn(0f, 1f)
                     val savedPoints = root.optJSONArray("maskPoints") ?: JSONArray()
                     for (j in 0 until savedPoints.length()) { val p = savedPoints.getJSONArray(j); maskPoints = maskPoints + Offset(p.optDouble(0).toFloat(), p.optDouble(1).toFloat()) }
                     val savedKeys = root.optJSONArray("maskKeyframes") ?: JSONArray()
@@ -679,7 +682,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 Box(Modifier.fillMaxSize()) {
                     AndroidViewPlayer(player, Modifier.fillMaxSize())
                     if (tool == "Máscara" && maskEnabled) {
-                        AnimatedMaskCanvas(maskPoints, Modifier.fillMaxSize()) { point, isStart ->
+                        AnimatedMaskCanvas(maskPoints, maskOpacity, Modifier.fillMaxSize()) { point, isStart ->
                             maskPoints = if (isStart || maskShape == "Libre" && maskPoints.isEmpty()) listOf(point) else if (maskShape == "Libre") maskPoints + point else buildMaskShape(maskShape, maskPoints.firstOrNull() ?: point, point)
                         }
                     }
@@ -850,6 +853,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         )
                     }
                     Text("Forma de máscara", color = Color.LightGray, fontSize = 10.sp)
+                    Text("Opacidad de máscara: ${(maskOpacity * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
+                    Slider(value = maskOpacity, onValueChange = { maskOpacity = it }, valueRange = 0f..1f)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("Libre", "Rectángulo", "Elipse").forEach { shape -> FilterChip(selected = maskShape == shape, onClick = { maskShape = shape; maskPoints = emptyList() }, label = { Text(shape) }) }
                     }
@@ -1138,7 +1143,7 @@ private class AnimatedBitmapOverlay(
 }
 
 @UnstableApi
-private class AnimatedMaskOutlineOverlay(private val keyframes: List<MaskKeyframe>, private val timeScale: Float) : CanvasOverlay(true) {
+private class AnimatedMaskOutlineOverlay(private val keyframes: List<MaskKeyframe>, private val timeScale: Float, private val opacity: Float) : CanvasOverlay(true) {
     override fun onDraw(canvas: android.graphics.Canvas, presentationTimeUs: Long) {
         val timeMs = (presentationTimeUs / 1000f * timeScale).toLong()
         val ordered = keyframes.sortedBy { it.timeMs }
@@ -1154,8 +1159,8 @@ private class AnimatedMaskOutlineOverlay(private val keyframes: List<MaskKeyfram
             points.drop(1).forEach { lineTo(it.x * canvas.width, it.y * canvas.height) }
             close()
         }
-        canvas.drawPath(path, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(55, 255, 211, 106); style = android.graphics.Paint.Style.FILL })
-        canvas.drawPath(path, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(255, 211, 106); style = android.graphics.Paint.Style.STROKE; strokeWidth = 4f })
+        canvas.drawPath(path, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb((55 * opacity).toInt(), 255, 211, 106); style = android.graphics.Paint.Style.FILL })
+        canvas.drawPath(path, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb((255 * opacity).toInt(), 255, 211, 106); style = android.graphics.Paint.Style.STROKE; strokeWidth = 4f })
     }
 }
 
@@ -1256,7 +1261,7 @@ private fun AndroidViewPlayer(player: ExoPlayer, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun AnimatedMaskCanvas(points: List<Offset>, modifier: Modifier = Modifier, onPoint: (Offset, Boolean) -> Unit) {
+private fun AnimatedMaskCanvas(points: List<Offset>, opacity: Float, modifier: Modifier = Modifier, onPoint: (Offset, Boolean) -> Unit) {
     Canvas(
         modifier.pointerInput(Unit) {
             detectDragGestures(
@@ -1279,8 +1284,8 @@ private fun AnimatedMaskCanvas(points: List<Offset>, modifier: Modifier = Modifi
                 points.drop(1).forEach { lineTo(it.x * size.width, it.y * size.height) }
                 close()
             }
-            drawPath(path, Color(0x44FFD36A))
-            drawPath(path, Color(0xFFFFD36A), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(path, Color(0xFFFFD36A).copy(alpha = 0.25f * opacity))
+            drawPath(path, Color(0xFFFFD36A).copy(alpha = opacity), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
         }
     }
 }
