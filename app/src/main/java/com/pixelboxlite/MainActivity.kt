@@ -2,6 +2,10 @@ package com.pixelboxlite
 
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Base64
+import java.net.URLDecoder
+import java.net.URLEncoder
+import java.security.MessageDigest
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -50,8 +54,10 @@ private val catalog = listOf(
     Tool("svg", "Herramientas SVG", "Imágenes", "SVG", false),
     Tool("audio", "Herramientas de audio", "Audio y vídeo", "AU", false),
     Tool("network", "Diagnóstico de red", "Redes", "NET", false),
-    Tool("hash", "Comprobador SHA", "Seguridad", "#", false),
+    Tool("hash", "Hash SHA-256", "Seguridad", "#", true),
     Tool("json", "Formateador JSON", "Desarrollo", "{}", true),
+    Tool("base64", "Codificador Base64", "Desarrollo", "B64", true),
+    Tool("url", "Codificador URL", "Desarrollo", "%", true),
     Tool("color", "Selector de colores", "Diseño", "RGB", true),
     Tool("qr", "Generador QR", "Utilidades", "QR", false),
     Tool("notes", "Bloc de notas", "Productividad", "TXT", false)
@@ -514,4 +520,65 @@ private fun rgbToHsl(red: Int, green: Int, blue: Int): DoubleArray {
         else -> 60.0 * ((r - g) / delta + 4.0)
     }
     return doubleArrayOf((hue + 360.0) % 360.0, saturation * 100.0, lightness * 100.0)
+}
+
+
+@Composable
+private fun HashTool() {
+    var input by remember { mutableStateOf("") }
+    val digest = remember(input) {
+        if (input.isEmpty()) "" else MessageDigest.getInstance("SHA-256")
+            .digest(input.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto de entrada") }, minLines = 4)
+        Text("SHA-256", color = Color.Gray, fontSize = 12.sp)
+        if (digest.isNotEmpty()) Text(digest, color = Ink, fontSize = 13.sp)
+        else Text("El resultado aparecerá aquí.", color = Color.Gray)
+        OutlinedButton(onClick = { input = "" }, enabled = input.isNotEmpty()) { Text("Limpiar") }
+        Text("El cálculo se realiza localmente. SHA-256 genera una huella, no cifra el texto.", fontSize = 12.sp, color = Color.Gray)
+    }
+}
+
+@Composable
+private fun Base64Tool() {
+    var input by remember { mutableStateOf("") }
+    var mode by remember { mutableStateOf(true) }
+    val result = remember(input, mode) {
+        try {
+            if (mode) Base64.encodeToString(input.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            else String(Base64.decode(input, Base64.DEFAULT), Charsets.UTF_8)
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = mode, onClick = { mode = true }, label = { Text("Codificar") })
+            FilterChip(selected = !mode, onClick = { mode = false }, label = { Text("Decodificar") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Entrada") }, minLines = 4)
+        Text("Resultado", color = Color.Gray, fontSize = 12.sp)
+        Text(result ?: "Entrada Base64 inválida.", color = if (result == null) Color(0xFFB04D45) else Ink, fontSize = 13.sp)
+        Text("Base64 no es cifrado ni protege información.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun UrlTool() {
+    var input by remember { mutableStateOf("") }
+    var encode by remember { mutableStateOf(true) }
+    val result = remember(input, encode) {
+        try {
+            if (encode) URLEncoder.encode(input, "UTF-8")
+            else URLDecoder.decode(input, "UTF-8")
+        } catch (_: Exception) { null }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = encode, onClick = { encode = true }, label = { Text("Codificar") })
+            FilterChip(selected = !encode, onClick = { encode = false }, label = { Text("Decodificar") })
+        }
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto o URL") }, minLines = 3)
+        Text("Resultado", color = Color.Gray, fontSize = 12.sp)
+        Text(result ?: "No se pudo procesar la entrada.", color = Ink, fontSize = 13.sp)
+    }
 }
