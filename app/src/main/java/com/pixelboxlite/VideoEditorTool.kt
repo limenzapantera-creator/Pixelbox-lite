@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.C
 import androidx.media3.common.audio.SpeedProvider
+import androidx.media3.common.audio.GainProcessor
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.transformer.EditedMediaItem
@@ -91,6 +92,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var maskEnabled by remember { mutableStateOf(true) }
     var playheadMs by remember { mutableLongStateOf(0L) }
     var speed by remember { mutableFloatStateOf(1f) }
+    var musicGain by remember { mutableFloatStateOf(0.8f) }
     var overlayText by remember { mutableStateOf("Tu texto") }
     var textSize by remember { mutableFloatStateOf(28f) }
     var brightness by remember { mutableFloatStateOf(0f) }
@@ -187,7 +189,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                     val sequences = mutableListOf(EditedMediaItemSequence.withAudioAndVideoFrom(videoItems))
                     audioTracks.firstOrNull()?.let { audio ->
-                        val background = EditedMediaItem.Builder(MediaItem.fromUri(audio.uri)).build()
+                        val gain = GainProcessor(object : GainProcessor.GainProvider {
+                            override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float = musicGain
+                            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long =
+                                if (musicGain >= 0.999f) C.TIME_END_OF_SOURCE else C.TIME_UNSET
+                        })
+                        val background = EditedMediaItem.Builder(MediaItem.fromUri(audio.uri))
+                            .setEffects(Effects(listOf(gain), emptyList()))
+                            .build()
                         sequences.add(EditedMediaItemSequence.withAudioFrom(listOf(background)).buildUpon().setIsLooping(true).build())
                     }
                     val composition = Composition.Builder(sequences).build()
@@ -260,6 +269,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("projectName", projectName)
             root.put("overlayText", overlayText)
             root.put("textSize", textSize.toDouble())
+            root.put("musicGain", musicGain.toDouble())
             root.put("savedAt", System.currentTimeMillis())
             val items = JSONArray()
             clips.forEach { clip ->
@@ -293,6 +303,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     projectName = root.optString("projectName", "Mi proyecto")
                     overlayText = root.optString("overlayText", "Tu texto")
                     textSize = root.optDouble("textSize", 28.0).toFloat().coerceIn(12f, 72f)
+                    musicGain = root.optDouble("musicGain", 0.8).toFloat().coerceIn(0f, 1f)
                     if (clips.isNotEmpty()) { selected = 0; player.setMediaItem(MediaItem.fromUri(clips[0].uri)); player.prepare(); status = "Borrador recuperado" }
                 }
             }.onFailure { status = "No se pudo recuperar el borrador anterior" }
@@ -480,7 +491,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                     }
                     if (audioTracks.isEmpty()) Text("Todavía no hay pistas externas. El audio original del vídeo se conserva.", color = Color.LightGray, fontSize = 10.sp)
-                    else Text("La primera pista externa se mezcla como música de fondo y se repite hasta terminar el vídeo. La mezcla avanzada y el volumen por fotograma siguen pendientes.", color = Color(0xFFFFD18A), fontSize = 10.sp)
+                    else {
+                        Text("Volumen de música: ${(musicGain * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
+                        Slider(value = musicGain, onValueChange = { musicGain = it }, valueRange = 0f..1f)
+                        Text("La primera pista se mezcla como música de fondo y se repite hasta terminar el vídeo. El volumen se aplica durante la exportación.", color = Color.LightGray, fontSize = 10.sp)
+                    }
                 }
                 "Texto" -> {
                     Text("Capa de texto del proyecto", color = Color.White, fontSize = 12.sp)
