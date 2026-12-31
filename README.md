@@ -57,7 +57,7 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 - Diagnóstico de conectividad de Android.
 - Favoritos persistentes, búsqueda por nombre/categoría/etiquetas.
 - Ajuste de tamaño de texto y paletas predefinidas o HEX personalizadas.
-- Exportación/importación de ajustes, diagnóstico del dispositivo y borrado confirmado de favoritos y configuración.
+- Carpeta de datos elegida por el usuario para guardar notas, exportación/importación de ajustes, diagnóstico del dispositivo y borrado confirmado de favoritos y configuración.
 - Importación y exportación de configuración.
 - Diagnóstico del dispositivo y restablecimiento de ajustes/favoritos.
 
