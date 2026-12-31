@@ -1,6 +1,6 @@
 # Pixelbox Lite
 
-Catálogo actual: 78 herramientas nativas, cada una con un icono pixel-art propio.
+Catálogo actual: 79 herramientas nativas, cada una con un icono pixel-art propio.
 
 Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una web empaquetada; el visor HTML es una herramienta aislada para ejecutar proyectos locales. No requiere cuenta.
 
@@ -41,6 +41,7 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 
 ### Archivos, imágenes y multimedia
 - Explorador de carpetas con acceso limitado al directorio seleccionado.
+- Gestor ZIP: compresión de varios archivos y extracción segura en una carpeta elegida.
 - Visor PDF sin conexión con navegación por páginas.
 - Editor básico de imágenes: rotación, escala de grises y exportación PNG.
 - Dibujo multicapa con visibilidad, deshacer y exportación PNG.
