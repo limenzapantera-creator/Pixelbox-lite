@@ -501,7 +501,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = Color.White) }
             Column(Modifier.weight(1f)) {
                 Text("Pixelbox Studio", color = Color.White, fontSize = 17.sp)
-                Text(projectName, color = Color.LightGray, fontSize = 11.sp)
+                OutlinedTextField(value = projectName, onValueChange = { projectName = it.take(48) }, modifier = Modifier.width(160.dp), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.LightGray, fontSize = 11.sp), placeholder = { Text("Nombre del proyecto", fontSize = 10.sp) })
             }
             TextButton(onClick = { saveDraft() }) { Text("Guardar", color = accent) }
             TextButton(onClick = { if (current != null && !exporting) createExport.launch("Pixelbox_video.mp4") }, enabled = current != null && !exporting) {
@@ -708,6 +708,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 Text(audio.name, color = Color.White, fontSize = 11.sp, maxLines = 1)
                                 Text(formatVideoTime(audio.durationMs), color = Color.LightGray, fontSize = 9.sp)
                             }
+                            TextButton(onClick = { if (index > 0) { val item = audioTracks.removeAt(index); audioTracks.add(index - 1, item) } }, enabled = index > 0) { Text("↑", color = Color.White) }
+                            TextButton(onClick = { if (index < audioTracks.lastIndex) { val item = audioTracks.removeAt(index); audioTracks.add(index + 1, item) } }, enabled = index < audioTracks.lastIndex) { Text("↓", color = Color.White) }
                             FilterChip(selected = audio.muted, onClick = { audioTracks[index] = audio.copy(muted = !audio.muted) }, label = { Text(if (audio.muted) "Silenciada" else "Activa", fontSize = 9.sp) })
                             IconButton(onClick = { audioTracks.removeAt(index); status = "Pista de audio eliminada" }) { Icon(Icons.Filled.Delete, null, tint = Color(0xFFFFA69D)) }
                         }
