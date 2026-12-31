@@ -519,8 +519,24 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(6.dp))
-            when (tool) {
-                "Máscara" -> {
+            if (tool == "Editar" && clips.isNotEmpty()) {
+                Text("Pista de vídeo · " + clips.size + " segmento(s)", color = Color.LightGray, fontSize = 9.sp)
+                Row(Modifier.fillMaxWidth().height(7.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    clips.forEachIndexed { index, clip ->
+                        Box(Modifier.weight(clip.segmentDurationMs.toFloat().coerceAtLeast(1f)).fillMaxHeight().background(if (index == selected) accent else Color(0xFF59616C), RoundedCornerShape(3.dp)))
+                    }
+                }
+                if (audioTracks.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text("Pista de audio · " + audioTracks.size + " capa(s)", color = Color.LightGray, fontSize = 9.sp)
+                    Row(Modifier.fillMaxWidth().height(7.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        audioTracks.forEach { audio ->
+                            Box(Modifier.weight(audio.durationMs.toFloat().coerceAtLeast(1f)).fillMaxHeight().background(if (audio.muted) Color(0xFF5A4545) else Color(0xFF77A6A0), RoundedCornerShape(3.dp)))
+                        }
+                    }
+                }
+            }
+            when (tool) {                "Máscara" -> {
                     Text("Máscara animada · fotogramas clave", color = Color.White, fontSize = 12.sp)
                     Text("Posición: ${formatVideoTime(playheadMs)}", color = Color.LightGray, fontSize = 10.sp)
                     if (current != null) {
