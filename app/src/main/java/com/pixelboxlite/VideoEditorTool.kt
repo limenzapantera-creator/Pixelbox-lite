@@ -106,6 +106,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var overlayText by remember { mutableStateOf("Tu texto") }
     var imageOverlayUri by remember { mutableStateOf<Uri?>(null) }
     var textSize by remember { mutableFloatStateOf(28f) }
+    var overlayColor by remember { mutableIntStateOf(android.graphics.Color.WHITE) }
     var brightness by remember { mutableFloatStateOf(0f) }
     var contrast by remember { mutableFloatStateOf(1f) }
     var saturation by remember { mutableFloatStateOf(1f) }
@@ -197,7 +198,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         if (overlayText.isNotBlank()) {
                             val styledText = SpannableString(overlayText)
                             styledText.setSpan(AbsoluteSizeSpan(textSize.toInt(), true), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                            styledText.setSpan(ForegroundColorSpan(android.graphics.Color.WHITE), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            styledText.setSpan(ForegroundColorSpan(overlayColor), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                             overlays.add(TextOverlay.createStaticTextOverlay(styledText))
                         }
                         imageOverlayUri?.let { imageUri ->
@@ -304,6 +305,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("overlayText", overlayText)
             root.put("imageOverlayUri", imageOverlayUri?.toString() ?: "")
             root.put("textSize", textSize.toDouble())
+            root.put("overlayColor", overlayColor)
             root.put("musicGain", musicGain.toDouble())
             root.put("originalAudioGain", originalAudioGain.toDouble())
             root.put("musicFadeInMs", musicFadeInMs.toDouble())
@@ -356,6 +358,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     overlayText = root.optString("overlayText", "Tu texto")
                     imageOverlayUri = root.optString("imageOverlayUri", "").takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
                     textSize = root.optDouble("textSize", 28.0).toFloat().coerceIn(12f, 72f)
+                    overlayColor = root.optInt("overlayColor", android.graphics.Color.WHITE)
                     musicGain = root.optDouble("musicGain", 0.8).toFloat().coerceIn(0f, 1f)
                     originalAudioGain = root.optDouble("originalAudioGain", 1.0).toFloat().coerceIn(0f, 1f)
                     musicFadeInMs = root.optDouble("musicFadeInMs", 0.0).toFloat().coerceIn(0f, 10000f)
@@ -412,7 +415,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     if (overlayText.isNotBlank()) {
                         Text(
                             text = overlayText,
-                            color = Color.White,
+                            color = Color(overlayColor),
                             fontSize = (textSize * 0.45f).sp,
                             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp)
                         )
@@ -598,7 +601,14 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 "Texto" -> {
                     Text("Capas de texto e imagen", color = Color.White, fontSize = 12.sp)
                     OutlinedTextField(value = overlayText, onValueChange = { overlayText = it }, label = { Text("Contenido del texto") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Text("Color del texto", color = Color.LightGray, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        listOf(android.graphics.Color.WHITE, android.graphics.Color.BLACK, android.graphics.Color.YELLOW, android.graphics.Color.RED, android.graphics.Color.CYAN).forEach { colorValue ->
+                            Surface(color = Color(colorValue), shape = RoundedCornerShape(50), modifier = Modifier.size(30.dp).clickable { overlayColor = colorValue }, border = if (overlayColor == colorValue) androidx.compose.foundation.BorderStroke(3.dp, accent) else null) {}
+                        }
+                    }
                     Text("Tamaño: ${textSize.toInt()}", color = Color.LightGray, fontSize = 10.sp)
+
                     Slider(value = textSize, onValueChange = { textSize = it }, valueRange = 12f..72f)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(if (imageOverlayUri == null) "Sin imagen superpuesta" else "Imagen superpuesta añadida", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
