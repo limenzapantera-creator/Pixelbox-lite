@@ -536,10 +536,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
         if (current != null) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+                val trimMin = current.segmentDurationMs * trimStart
+                val trimMax = current.segmentDurationMs * trimEnd
                 Slider(
-                    value = playheadMs.toFloat().coerceIn(0f, current.segmentDurationMs.toFloat().coerceAtLeast(1f)),
+                    value = playheadMs.toFloat().coerceIn(trimMin, trimMax.coerceAtLeast(trimMin + 1f)),
                     onValueChange = { playheadMs = it.toLong(); player.seekTo(playheadMs) },
-                    valueRange = 0f..current.segmentDurationMs.toFloat().coerceAtLeast(1f)
+                    valueRange = trimMin..trimMax.coerceAtLeast(trimMin + 1f)
                 )
             }
         }
@@ -552,7 +554,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             }, enabled = current != null) { Icon(Icons.Filled.PlayArrow, null, tint = Color.White) }
             Text(if (current == null) "00:00" else formatVideoTime(playheadMs), color = Color.White, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
-            Text(if (current == null) "Sin clip" else formatVideoTime(current.durationMs), color = Color.LightGray, fontSize = 12.sp)
+            Text(if (current == null) "Sin clip" else formatVideoTime(current.segmentDurationMs), color = Color.LightGray, fontSize = 12.sp)
             IconButton(onClick = { importVideos.launch(arrayOf("video/*")) }) { Icon(Icons.Filled.Add, "Añadir vídeo", tint = accent) }
         }
         Column(Modifier.fillMaxWidth().weight(0.58f).background(panel, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).padding(12.dp)) {
@@ -621,9 +623,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             Text("Recortar clip seleccionado", color = Color.White, fontSize = 12.sp)
             if (current != null) {
                 Text("Inicio: ${formatVideoTime((current.segmentDurationMs * trimStart).toLong())}", color = Color.LightGray, fontSize = 10.sp)
-                Slider(value = trimStart, onValueChange = { trimStart = it.coerceIn(0f, trimEnd - .01f) }, valueRange = 0f..1f)
+                Slider(value = trimStart, onValueChange = { trimStart = it.coerceIn(0f, trimEnd - .01f); playheadMs = (current.segmentDurationMs * trimStart).toLong() }, valueRange = 0f..1f)
                 Text("Final: ${formatVideoTime((current.segmentDurationMs * trimEnd).toLong())}", color = Color.LightGray, fontSize = 10.sp)
-                Slider(value = trimEnd, onValueChange = { trimEnd = it.coerceIn(trimStart + .01f, 1f) }, valueRange = 0f..1f)
+                Slider(value = trimEnd, onValueChange = { trimEnd = it.coerceIn(trimStart + .01f, 1f); playheadMs = playheadMs.coerceAtMost((current.segmentDurationMs * trimEnd).toLong()) }, valueRange = 0f..1f)
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 listOf("Editar", "Máscara", "Audio", "Texto", "Filtros", "Velocidad", "Formato").forEach { name ->
