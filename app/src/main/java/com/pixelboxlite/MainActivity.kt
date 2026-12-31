@@ -491,7 +491,27 @@ private fun ColorTool() {
             val b = parsed and 255
             Text("HEX: #${String.format(Locale.US, "%02X%02X%02X", r, g, b)}", color = Ink)
             Text("RGB: $r, $g, $b", color = Ink)
-            Text("HSL: ${String.format(Locale.US, "%.1f°, %.1f%%, %.1f%%", Color(parsed).hue, Color(parsed).saturation * 100, Color(parsed).lightness * 100)}", color = Ink)
+            val hsl = rgbToHsl(r, g, b)
+            Text("HSL: ${String.format(Locale.US, "%.1f°, %.1f%%, %.1f%%", hsl[0], hsl[1], hsl[2])}", color = Ink)
         }
     }
+}
+
+
+private fun rgbToHsl(red: Int, green: Int, blue: Int): DoubleArray {
+    val r = red / 255.0
+    val g = green / 255.0
+    val b = blue / 255.0
+    val max = maxOf(r, g, b)
+    val min = minOf(r, g, b)
+    val delta = max - min
+    val lightness = (max + min) / 2.0
+    val saturation = if (delta == 0.0) 0.0 else delta / (1.0 - abs(2.0 * lightness - 1.0))
+    val hue = when {
+        delta == 0.0 -> 0.0
+        max == r -> 60.0 * (((g - b) / delta) % 6.0)
+        max == g -> 60.0 * ((b - r) / delta + 2.0)
+        else -> 60.0 * ((r - g) / delta + 4.0)
+    }
+    return doubleArrayOf((hue + 360.0) % 360.0, saturation * 100.0, lightness * 100.0)
 }
