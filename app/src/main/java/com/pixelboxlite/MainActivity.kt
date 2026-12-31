@@ -1489,6 +1489,14 @@ private val pixelPatterns = mapOf(
     "datediff" to listOf("11111", "10001", "10111", "10001", "11111"),
     "timestamp" to listOf("00100", "01110", "10101", "00100", "00100"),
     "transfer" to listOf("11000", "01100", "00110", "00011", "00001"),
+    "uuid" to listOf("11111", "10001", "10101", "10001", "11111"),
+    "random" to listOf("10101", "01110", "11111", "01110", "10101"),
+    "slug" to listOf("10000", "10000", "11110", "00010", "00010"),
+    "textsort" to listOf("11111", "00001", "01110", "00001", "11111"),
+    "regex" to listOf("11001", "00110", "01100", "00110", "11001"),
+    "contrast" to listOf("11111", "01010", "00100", "01010", "11111"),
+    "jsonminify" to listOf("01110", "01010", "01010", "01010", "01110"),
+    "password" to listOf("01110", "10001", "11111", "11011", "11111"),
     "stats" to listOf("11111", "10001", "11111", "10001", "11111"),
     "vector" to listOf("10001", "11011", "01110", "00100", "00100"),
     "matrix" to listOf("11111", "10101", "11011", "10101", "11111"),
@@ -2148,7 +2156,7 @@ private fun RandomNumberTool() {
         OutlinedTextField(minimum, { minimum = it; result = null }, Modifier.fillMaxWidth(), label = { Text("Mínimo") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         OutlinedTextField(maximum, { maximum = it; result = null }, Modifier.fillMaxWidth(), label = { Text("Máximo") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         Button(onClick = {
-            if (min != null && max != null && max >= min && min >= Int.MIN_VALUE && max <= Int.MAX_VALUE && max - min < Int.MAX_VALUE) {
+            if (min != null && max != null && max >= min && min >= Int.MIN_VALUE.toLong() && max <= Int.MAX_VALUE.toLong() && max - min < Int.MAX_VALUE) {
                 result = min + SecureRandom().nextInt((max - min + 1).toInt())
             }
         }, enabled = min != null && max != null && max >= min && max - min < Int.MAX_VALUE) { Text("Generar") }
