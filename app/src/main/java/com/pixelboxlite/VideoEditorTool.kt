@@ -356,7 +356,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         for (j in 0 until pointArray.length()) { val p = pointArray.getJSONArray(j); points.add(Offset(p.optDouble(0).toFloat(), p.optDouble(1).toFloat())) }
                         maskKeyframes.add(MaskKeyframe(key.optLong("timeMs", 0L), points))
                     }
-                    if (clips.isNotEmpty()) { selected = selected.coerceIn(0, clips.lastIndex); speed = clips[selected].speed; player.setMediaItem(MediaItem.fromUri(clips[selected].uri)); player.prepare(); player.setPlaybackSpeed(speed); status = "Borrador recuperado" }
+                    if (clips.isNotEmpty()) { selected = selected.coerceIn(0, clips.lastIndex); speed = clips[selected].speed; player.setMediaItem(previewMediaItem(clips[selected])); player.prepare(); player.setPlaybackSpeed(speed); status = "Borrador recuperado" }
                 }
             }.onFailure { status = "No se pudo recuperar el borrador anterior" }
         }
@@ -461,7 +461,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         if (selected > 0) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected - 1, item); selected--; speed = item.speed; player.setMediaItem(previewMediaItem(item)); player.prepare(); player.setPlaybackSpeed(item.speed); status = "Clip movido hacia la izquierda" }
                     }, enabled = selected > 0, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("← Mover", fontSize = 10.sp) }
                     OutlinedButton(onClick = {
-                        if (selected < clips.lastIndex) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected + 1, item); selected++; speed = item.speed; player.setMediaItem(MediaItem.fromUri(item.uri)); player.prepare(); player.setPlaybackSpeed(item.speed); status = "Clip movido hacia la derecha" }
+                        if (selected < clips.lastIndex) { checkpointTimeline(); val item = clips.removeAt(selected); clips.add(selected + 1, item); selected++; speed = item.speed; player.setMediaItem(previewMediaItem(item)); player.prepare(); player.setPlaybackSpeed(item.speed); status = "Clip movido hacia la derecha" }
                     }, enabled = selected < clips.lastIndex, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Mover →", fontSize = 10.sp) }
                     OutlinedButton(onClick = {
                         val cutAt = current.sourceStartMs + player.currentPosition.coerceAtLeast(0L)
