@@ -3871,3 +3871,210 @@ private fun decodeSampledBitmap(context: Context, uri: Uri, maxDimension: Int = 
     val options = BitmapFactory.Options().apply { inSampleSize = sample }
     return context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
 }
+
+
+@Composable
+internal fun GcdTool() {
+    var first by remember { mutableStateOf("48") }
+    var second by remember { mutableStateOf("18") }
+    val a = first.toLongOrNull()
+    val b = second.toLongOrNull()
+    val result = remember(a, b) {
+        if (a == null || b == null || a == Long.MIN_VALUE || b == Long.MIN_VALUE) null
+        else {
+            val gcd = gcdLong(abs(a), abs(b))
+            val lcm = if (gcd == 0L) 0L else try { Math.multiplyExact(abs(a) / gcd, abs(b)) } catch (_: Exception) { null }
+            gcd to lcm
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Primer entero") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(second, { second = it }, Modifier.fillMaxWidth(), label = { Text("Segundo entero") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (result == null) Text("Introduce enteros válidos.", color = Color.Gray)
+        else {
+            Text("MCD: ${result.first}", color = Ink, fontSize = 19.sp)
+            Text("MCM: ${result.second ?: "Fuera del rango Long"}", color = Ink, fontSize = 19.sp)
+        }
+    }
+}
+
+@Composable
+internal fun LinearSystemTool() {
+    var input by remember { mutableStateOf("2,1,5; 1,-1,1") }
+    val values = remember(input) { input.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } } }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("a₁,b₁,c₁; a₂,b₂,c₂") }, minLines = 2)
+        if (values.size != 6) Text("Introduce seis valores para a₁x+b₁y=c₁ y a₂x+b₂y=c₂.", color = Color.Gray)
+        else {
+            val (a, b, c, d, e, f) = values
+            val determinant = a * e - b * d
+            if (abs(determinant) < 1e-12) Text("El sistema no tiene solución única.", color = Ink)
+            else {
+                val x = (c * e - b * f) / determinant
+                val y = (a * f - c * d) / determinant
+                Text("x = ${formatNumber(x)}\ny = ${formatNumber(y)}", color = Ink, fontSize = 19.sp)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun LogarithmTool() {
+    var value by remember { mutableStateOf("1000") }
+    var base by remember { mutableStateOf("10") }
+    val x = value.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val b = base.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 && it != 1.0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(value, { value = it }, Modifier.fillMaxWidth(), label = { Text("Número") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(base, { base = it }, Modifier.fillMaxWidth(), label = { Text("Base (positiva y distinta de 1)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(if (x != null && b != null) "log base b = ${formatNumber(ln(x) / ln(b))}" else "Valores no válidos.", color = Ink, fontSize = 18.sp)
+    }
+}
+
+@Composable
+internal fun TrigTriangleTool() {
+    var angle by remember { mutableStateOf("30") }
+    var hypotenuse by remember { mutableStateOf("10") }
+    val degrees = angle.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..90.0 }
+    val hyp = hypotenuse.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(angle, { angle = it }, Modifier.fillMaxWidth(), label = { Text("Ángulo agudo (grados)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(hypotenuse, { hypotenuse = it }, Modifier.fillMaxWidth(), label = { Text("Hipotenusa") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (degrees == null || hyp == null) Text("Valores no válidos.", color = Color.Gray)
+        else {
+            val radians = Math.toRadians(degrees)
+            Text("Cateto opuesto: ${formatNumber(hyp * sin(radians))}", color = Ink)
+            Text("Cateto adyacente: ${formatNumber(hyp * cos(radians))}", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun PolynomialTool() {
+    var coefficients by remember { mutableStateOf("1, -2, 3") }
+    var xInput by remember { mutableStateOf("2") }
+    val result = remember(coefficients, xInput) {
+        val values = coefficients.split(",", ";", " ").mapNotNull { it.trim().toDoubleOrNull()?.takeIf { n -> n.isFinite() } }
+        val x = xInput.toDoubleOrNull()?.takeIf { it.isFinite() }
+        if (values.isEmpty() || x == null) null else values.fold(0.0) { acc, coefficient -> acc * x + coefficient }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(coefficients, { coefficients = it }, Modifier.fillMaxWidth(), label = { Text("Coeficientes desde el mayor grado") })
+        OutlinedTextField(xInput, { xInput = it }, Modifier.fillMaxWidth(), label = { Text("Valor de x") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        Text(result?.let { "P(x) = ${formatNumber(it)}" } ?: "Introduce coeficientes y x válidos.", color = Ink, fontSize = 19.sp)
+    }
+}
+
+@Composable
+internal fun ArithmeticSumTool() {
+    var first by remember { mutableStateOf("2") }
+    var difference by remember { mutableStateOf("3") }
+    var count by remember { mutableStateOf("10") }
+    val a = first.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val d = difference.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val n = count.toLongOrNull()?.takeIf { it in 1..1_000_000_000L }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("Primer término") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(difference, { difference = it }, Modifier.fillMaxWidth(), label = { Text("Diferencia común") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(count, { count = it }, Modifier.fillMaxWidth(), label = { Text("Cantidad de términos") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (a != null && d != null && n != null) {
+            val last = a + (n - 1) * d
+            Text("Último término: ${formatNumber(last)}", color = Ink)
+            Text("Suma: ${formatNumber(n * (a + last) / 2)}", color = Ink, fontSize = 19.sp)
+        } else Text("Valores no válidos.", color = Color.Gray)
+    }
+}
+
+@Composable
+internal fun FlexboxTool() {
+    var direction by remember { mutableStateOf("row") }
+    var justify by remember { mutableStateOf("center") }
+    var align by remember { mutableStateOf("center") }
+    var gap by remember { mutableIntStateOf(12) }
+    val css = "display: flex;\nflex-direction: $direction;\njustify-content: $justify;\nalign-items: $align;\ngap: ${gap}px;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Dirección", color = Ink)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("row", "column").forEach { FilterChip(selected = direction == it, onClick = { direction = it }, label = { Text(it) }) }
+        }
+        Text("Justificar", color = Ink)
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("start", "center", "end", "space-between").forEach { FilterChip(selected = justify == it, onClick = { justify = it }, label = { Text(it, fontSize = 10.sp) }) }
+        }
+        Text("Alinear", color = Ink)
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("start", "center", "end", "stretch").forEach { FilterChip(selected = align == it, onClick = { align = it }, label = { Text(it, fontSize = 10.sp) }) }
+        }
+        Text("Separación: $gap px", color = Ink)
+        Slider(value = gap.toFloat(), onValueChange = { gap = it.toInt() }, valueRange = 0f..48f)
+        Text(css, color = Ink, fontSize = 13.sp)
+        CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun CssGridTool() {
+    var columns by remember { mutableIntStateOf(3) }
+    var gap by remember { mutableIntStateOf(12) }
+    val css = "display: grid;\ngrid-template-columns: repeat($columns, minmax(0, 1fr));\ngap: ${gap}px;"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Columnas: $columns", color = Ink)
+        Slider(value = columns.toFloat(), onValueChange = { columns = it.toInt() }, valueRange = 1f..8f, steps = 6)
+        Text("Separación: $gap px", color = Ink)
+        Slider(value = gap.toFloat(), onValueChange = { gap = it.toInt() }, valueRange = 0f..48f)
+        Text(css, color = Ink, fontSize = 13.sp)
+        CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun CssTransformTool() {
+    var x by remember { mutableIntStateOf(0) }
+    var y by remember { mutableIntStateOf(0) }
+    var rotation by remember { mutableIntStateOf(0) }
+    var scale by remember { mutableFloatStateOf(1f) }
+    val css = "transform: translate(${x}px, ${y}px) rotate(${rotation}deg) scale(${String.format(Locale.US, "%.2f", scale)});"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Mover X: $x px", color = Ink); Slider(value = x.toFloat(), onValueChange = { x = it.toInt() }, valueRange = -100f..100f)
+        Text("Mover Y: $y px", color = Ink); Slider(value = y.toFloat(), onValueChange = { y = it.toInt() }, valueRange = -100f..100f)
+        Text("Rotación: $rotation°", color = Ink); Slider(value = rotation.toFloat(), onValueChange = { rotation = it.toInt() }, valueRange = -180f..180f)
+        Text("Escala: ${String.format(Locale.US, "%.2f", scale)}", color = Ink); Slider(value = scale, onValueChange = { scale = it }, valueRange = .1f..3f)
+        Text(css, color = Ink, fontSize = 13.sp)
+        CopyTextButton(css)
+    }
+}
+
+@Composable
+internal fun JsonPathTool() {
+    var json by remember { mutableStateOf("{\"user\":{\"name\":\"Pixelbox\",\"items\":[1,2,3]}}") }
+    var path by remember { mutableStateOf("user.name") }
+    val result = remember(json, path) {
+        try {
+            val root: Any = when (json.trim().firstOrNull()) {
+                '{' -> org.json.JSONObject(json)
+                '[' -> org.json.JSONArray(json)
+                else -> error("JSON debe comenzar con { o [.")
+            }
+            var current: Any? = root
+            val tokens = path.replace("[", ".").replace("]", "").split(".").filter { it.isNotBlank() }
+            tokens.forEach { token ->
+                current = when (val value = current) {
+                    is org.json.JSONObject -> value.get(token)
+                    is org.json.JSONArray -> value.get(token.toInt())
+                    else -> error("No se puede continuar en $token")
+                }
+            }
+            when (val value = current) {
+                is org.json.JSONObject -> value.toString(2)
+                is org.json.JSONArray -> value.toString(2)
+                else -> value?.toString() ?: "null"
+            }
+        } catch (e: Exception) { "Error: " + (e.message ?: "ruta no válida") }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(json, { json = it }, Modifier.fillMaxWidth(), label = { Text("JSON") }, minLines = 5)
+        OutlinedTextField(path, { path = it }, Modifier.fillMaxWidth(), label = { Text("Ruta, por ejemplo user.name o items[0]") })
+        Text(result, color = Ink, fontSize = 12.sp)
+        if (!result.startsWith("Error:")) CopyTextButton(result)
+    }
+}
