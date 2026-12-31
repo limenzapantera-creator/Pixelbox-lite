@@ -11,6 +11,7 @@ import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.BackgroundColorSpan
 import android.text.style.StyleSpan
+import android.text.style.AlignmentSpan
 import android.graphics.Typeface
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -130,6 +131,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var textBackground by remember { mutableStateOf(false) }
     var textBold by remember { mutableStateOf(false) }
     var textItalic by remember { mutableStateOf(false) }
+    var textAlignment by remember { mutableStateOf("Centro") }
     var brightness by remember { mutableFloatStateOf(0f) }
     var contrast by remember { mutableFloatStateOf(1f) }
     var saturation by remember { mutableFloatStateOf(1f) }
@@ -260,6 +262,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             styledText.setSpan(ForegroundColorSpan(overlayColor), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                             if (textBackground) styledText.setSpan(BackgroundColorSpan(android.graphics.Color.argb(190, 0, 0, 0)), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                             if (textBold || textItalic) styledText.setSpan(StyleSpan(if (textBold && textItalic) Typeface.BOLD_ITALIC else if (textBold) Typeface.BOLD else Typeface.ITALIC), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            styledText.setSpan(AlignmentSpan.Standard(when (textAlignment) { "Izquierda" -> android.text.Layout.Alignment.ALIGN_NORMAL; "Derecha" -> android.text.Layout.Alignment.ALIGN_OPPOSITE; else -> android.text.Layout.Alignment.ALIGN_CENTER }), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                             overlays.add(TextOverlay.createStaticTextOverlay(styledText, StaticOverlaySettings.Builder().setAlphaScale(textAlpha).setBackgroundFrameAnchor(textPositionX, textPositionY).setOverlayFrameAnchor(0f, 0f).build()))
                         }
                         imageOverlayUri?.let { imageUri ->
@@ -396,6 +399,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             root.put("textBackground", textBackground)
             root.put("textBold", textBold)
             root.put("textItalic", textItalic)
+            root.put("textAlignment", textAlignment)
             root.put("musicGain", musicGain.toDouble())
             root.put("originalAudioGain", originalAudioGain.toDouble())
             root.put("musicFadeInMs", musicFadeInMs.toDouble())
@@ -471,6 +475,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     textBackground = root.optBoolean("textBackground", false)
                     textBold = root.optBoolean("textBold", false)
                     textItalic = root.optBoolean("textItalic", false)
+                    textAlignment = root.optString("textAlignment", "Centro").takeIf { it == "Izquierda" || it == "Centro" || it == "Derecha" } ?: "Centro"
                     musicGain = root.optDouble("musicGain", 0.8).toFloat().coerceIn(0f, 1f)
                     originalAudioGain = root.optDouble("originalAudioGain", 1.0).toFloat().coerceIn(0f, 1f)
                     musicFadeInMs = root.optDouble("musicFadeInMs", 0.0).toFloat().coerceIn(0f, 10000f)
@@ -543,6 +548,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             fontSize = (textSize * 0.45f).sp,
                             fontWeight = if (textBold) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
                             fontStyle = if (textItalic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
+                            textAlign = when (textAlignment) { "Izquierda" -> androidx.compose.ui.text.style.TextAlign.Start; "Derecha" -> androidx.compose.ui.text.style.TextAlign.End; else -> androidx.compose.ui.text.style.TextAlign.Center },
                             modifier = Modifier.align(Alignment.Center).offset(x = (textPositionX * 35f).dp, y = (-textPositionY * 35f).dp).background(if (textBackground) Color(0xBB000000) else Color.Transparent, RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 2.dp).alpha(textAlpha)
                         )
                     }
@@ -756,6 +762,12 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     OutlinedTextField(value = overlayText, onValueChange = { overlayText = it }, label = { Text("Contenido del texto") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Text("Color del texto", color = Color.LightGray, fontSize = 10.sp)
                     FilterChip(selected = textBackground, onClick = { textBackground = !textBackground }, label = { Text("Fondo oscuro") })
+                    Text("Alineación", color = Color.LightGray, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf("Izquierda", "Centro", "Derecha").forEach { alignment ->
+                            FilterChip(selected = textAlignment == alignment, onClick = { textAlignment = alignment }, label = { Text(alignment) })
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterChip(selected = textBold, onClick = { textBold = !textBold }, label = { Text("Negrita") })
                         FilterChip(selected = textItalic, onClick = { textItalic = !textItalic }, label = { Text("Cursiva") })
