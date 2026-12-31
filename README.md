@@ -1,6 +1,6 @@
 # Pixelbox Lite
 
-Catálogo actual: 107 herramientas nativas, cada una con un icono pixel-art propio.
+Catálogo actual: 117 herramientas nativas, cada una con un icono pixel-art propio.
 
 Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una web empaquetada; el visor HTML es una herramienta aislada para ejecutar proyectos locales. No requiere cuenta.
 
@@ -13,7 +13,8 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 - Solucionador de ecuaciones cuadráticas con resultados complejos.
 - Geometría de círculos, rectángulos y triángulos.
 - Estadística descriptiva: media, mediana, extremos y desviación estándar.
-- Aritmética compleja, vectores 3D, matrices 2×2 y 3×3, y graficador de funciones.
+- Aritmética compleja, vectores 3D, matrices 2×2 y 3×3, graficador de funciones, MCD/MCM, sistemas lineales y polinomios.
+- Logaritmos, triángulos trigonométricos, progresiones y calculadora binaria.
 - Ley de Ohm, densidad, movimiento, energía cinética y presión.
 - Factoriales y sucesión de Fibonacci.
 - Derivadas numéricas e integrales aproximadas por Simpson.
@@ -35,7 +36,7 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 - Comparador y numerador de líneas, y buscador de tipos MIME.
 - Calculadora IPv4/CIDR, conversor CSV a JSON y analizador de URL.
 - Ángulos, Pitágoras, primalidad, divisores, aritmética binaria y calendario.
-- Formateador SQL, HMAC-SHA256 y Base32.
+- Formateador SQL, HMAC-SHA256, Base32, JSON Path y generadores CSS Flexbox/Grid/Transform.
 - Generador de contraseñas con SecureRandom.
 - Editor HTML/CSS/JavaScript con vista previa local y solicitudes de red bloqueadas.
 - Editor/validador SVG con exportación de archivos.
