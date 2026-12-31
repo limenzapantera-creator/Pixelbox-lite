@@ -457,6 +457,21 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             status = draftStatus
         }.onFailure { status = "No se pudo guardar el borrador: ${it.message}" }
     }
+    val exportProjectBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            saveDraft()
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        val saved = File(context.filesDir, "pixelbox_video_project.json")
+                        context.contentResolver.openOutputStream(uri)?.use { output -> saved.inputStream().use { it.copyTo(output) } } ?: error("No se pudo crear la copia")
+                    }
+                    status = "Copia del proyecto exportada"
+                }.onFailure { status = "No se pudo crear la copia del proyecto" }
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         if (clips.isEmpty()) {
             runCatching {
@@ -537,6 +552,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 OutlinedTextField(value = projectName, onValueChange = { projectName = it.take(48) }, modifier = Modifier.width(160.dp), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.LightGray, fontSize = 11.sp), placeholder = { Text("Nombre del proyecto", fontSize = 10.sp) })
             }
             TextButton(onClick = { saveDraft() }) { Text("Guardar", color = accent) }
+            TextButton(onClick = { exportProjectBackup.launch("Pixelbox_proyecto.json") }) { Text("Copia", color = Color.LightGray) }
             if (exporting) TextButton(onClick = { activeTransformer?.cancel(); status = "Cancelando exportación..." }) { Text("Cancelar", color = Color(0xFFFFA69D)) }
             TextButton(onClick = { if (current != null && !exporting) createExport.launch("Pixelbox_video.mp4") }, enabled = current != null && !exporting) {
                 Icon(Icons.Filled.Save, null, tint = accent)
