@@ -1175,7 +1175,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                     Text("Forma de máscara", color = Color.LightGray, fontSize = 10.sp)
                     Text("Opacidad del contorno: ${(maskOpacity * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = maskOpacity, onValueChange = { maskOpacity = it }, valueRange = 0f..1f)
+                    Slider(value = maskOpacity, onValueChange = { beginClipEdit(); maskOpacity = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..1f)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("Libre", "Rectángulo", "Elipse").forEach { shape -> FilterChip(selected = maskShape == shape, onClick = { checkpointTimeline(); maskShape = shape; maskPoints = emptyList() }, label = { Text(shape) }) }
                     }
@@ -1183,12 +1183,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         FilterChip(selected = maskEnabled, onClick = { checkpointTimeline(); maskEnabled = !maskEnabled }, label = { Text("Mostrar máscara") })
                         Button(onClick = {
                             if (maskPoints.size >= 2) {
+                                checkpointTimeline()
                                 maskKeyframes = (maskKeyframes.filterNot { it.timeMs == playheadMs } +
                                     MaskKeyframe(playheadMs, resampleMaskPoints(maskPoints))).sortedBy { it.timeMs }
                                 status = "Fotograma clave guardado en ${formatVideoTime(playheadMs)}"
                             } else status = "Dibuja primero una máscara sobre la vista previa"
                         }) { Text("◆ Añadir rombo") }
-                        OutlinedButton(onClick = { maskPoints = emptyList() }) { Text("Limpiar") }
+                        OutlinedButton(onClick = { checkpointTimeline(); maskPoints = emptyList() }) { Text("Limpiar") }
                     }
                     Text("El exterior de la forma se oscurece y el interior conserva el vídeo. El MP4 resultante usa negro fuera de la máscara; no guarda transparencia real.", color = Color.LightGray, fontSize = 10.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
