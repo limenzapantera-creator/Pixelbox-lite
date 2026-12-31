@@ -325,7 +325,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         }
                         val overlays = mutableListOf<TextureOverlay>()
                         if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, textFontFamily, textRotation, overlayKeyframes, video.speed))
-                        if (maskEnabled && (maskKeyframes.isNotEmpty() || maskPoints.size >= 2)) overlays.add(AnimatedMaskOutlineOverlay(maskKeyframes.ifEmpty { listOf(MaskKeyframe(0L, maskPoints.toList())) }, video.speed, maskOpacity))
+                        if (maskEnabled && (maskKeyframes.isNotEmpty() || maskPoints.size >= 2)) overlays.add(AnimatedMaskOutlineOverlay(maskKeyframes.ifEmpty { listOf(MaskKeyframe(0L, resampleMaskPoints(maskPoints))) }, video.speed, maskOpacity))
                         loadedOverlayBitmap?.let { bitmap -> overlays.add(AnimatedBitmapOverlay(bitmap, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, imageOverlayRotation, overlayKeyframes, video.speed)) }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
@@ -863,7 +863,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                         Button(onClick = {
                             if (maskPoints.size >= 2) {
                                 maskKeyframes = (maskKeyframes.filterNot { it.timeMs == playheadMs } +
-                                    MaskKeyframe(playheadMs, maskPoints.toList())).sortedBy { it.timeMs }
+                                    MaskKeyframe(playheadMs, resampleMaskPoints(maskPoints))).sortedBy { it.timeMs }
                                 status = "Fotograma clave guardado en ${formatVideoTime(playheadMs)}"
                             } else status = "Dibuja primero una máscara sobre la vista previa"
                         }) { Text("◆ Añadir rombo") }
@@ -1080,6 +1080,22 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             }
             Text(status, color = if (status.startsWith("Error")) Color(0xFFFF9A91) else Color.LightGray, fontSize = 10.sp, maxLines = 2)
         }
+    }
+}
+
+private fun resampleMaskPoints(points: List<Offset>, count: Int = 64): List<Offset> {
+    if (points.size < 2 || count < 2) return points
+    val closed = points + points.first()
+    val lengths = closed.zipWithNext().map { (a, b) -> kotlin.math.hypot((b.x - a.x).toDouble(), (b.y - a.y).toDouble()).toFloat() }
+    val total = lengths.sum()
+    if (total <= 0f) return List(count) { points.first() }
+    return (0 until count).map { index ->
+        var target = total * index / count
+        var segment = 0
+        while (segment < lengths.lastIndex && target > lengths[segment]) { target -= lengths[segment]; segment++ }
+        val a = closed[segment]; val b = closed[segment + 1]
+        val t = if (lengths[segment] <= 0f) 0f else (target / lengths[segment]).coerceIn(0f, 1f)
+        Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
     }
 }
 
