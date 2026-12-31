@@ -232,6 +232,8 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "circle" -> CircleTool()
             "rectdiag" -> RectangleDiagonalTool()
             "distancepointline" -> DistancePointLineTool()
+            "vectorangle2d" -> VectorAngle2dTool()
+            "triangleperimeter" -> TrianglePerimeterTool()
             "force" -> ForceTool()
             "work" -> WorkTool()
             "power" -> PowerTool()
@@ -1585,6 +1587,8 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "vectorangle2d" to listOf("10001", "01010", "00100", "01010", "10001"),
+    "triangleperimeter" to listOf("00100", "01110", "10101", "11111", "00100"),
     "dotproduct" to listOf("10001", "01010", "00100", "01010", "10001"),
     "crossproduct" to listOf("11111", "00000", "00010", "10011", "11111"),
     "vectornormalize" to listOf("11111", "00000", "00010", "10100", "11111"),
