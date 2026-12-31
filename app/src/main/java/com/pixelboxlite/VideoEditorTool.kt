@@ -1315,7 +1315,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
                 "Texto" -> {
                     Text("Capas de texto e imagen", color = Color.White, fontSize = 12.sp)
-                    OutlinedTextField(value = overlayText, onValueChange = { overlayText = it }, label = { Text("Contenido del texto") }, modifier = Modifier.fillMaxWidth(), singleLine = false, minLines = 1, maxLines = 4)
+                    OutlinedTextField(value = overlayText, onValueChange = { beginClipEdit(); overlayText = it }, label = { Text("Contenido del texto") }, modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) finishClipEdit() }, singleLine = false, minLines = 1, maxLines = 4)
                     Text("Color del texto", color = Color.LightGray, fontSize = 10.sp)
                     FilterChip(selected = textBackground, onClick = { textBackground = !textBackground }, label = { Text("Fondo oscuro") })
                     Text("Tipografía", color = Color.LightGray, fontSize = 10.sp)
@@ -1341,15 +1341,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                     Text("Tamaño: ${textSize.toInt()}", color = Color.LightGray, fontSize = 10.sp)
 
-                    Slider(value = textSize, onValueChange = { textSize = it }, valueRange = 12f..72f)
+                    Slider(value = textSize, onValueChange = { beginClipEdit(); textSize = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = 12f..72f)
                     Text("Opacidad del texto: ${(textAlpha * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = textAlpha, onValueChange = { textAlpha = it }, valueRange = 0f..1f)
+                    Slider(value = textAlpha, onValueChange = { beginClipEdit(); textAlpha = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..1f)
                     Text("Posición horizontal", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = textPositionX, onValueChange = { textPositionX = it }, valueRange = -1f..1f)
+                    Slider(value = textPositionX, onValueChange = { beginClipEdit(); textPositionX = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = -1f..1f)
                     Text("Posición vertical", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = textPositionY, onValueChange = { textPositionY = it }, valueRange = -1f..1f)
+                    Slider(value = textPositionY, onValueChange = { beginClipEdit(); textPositionY = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = -1f..1f)
                     Text("Rotación del texto: ${textRotation.toInt()}°", color = Color.LightGray, fontSize = 10.sp)
-                    Slider(value = textRotation, onValueChange = { textRotation = it }, valueRange = -180f..180f)
+                    Slider(value = textRotation, onValueChange = { beginClipEdit(); textRotation = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = -180f..180f)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(if (imageOverlayUri == null) "Sin imagen superpuesta" else "Imagen superpuesta añadida", color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.weight(1f))
                         Button(onClick = { importOverlayImage.launch(arrayOf("image/*")) }) { Text("Añadir imagen") }
@@ -1357,15 +1357,15 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     if (imageOverlayUri != null) OutlinedButton(onClick = { imageOverlayUri = null }) { Text("Quitar imagen") }
                     if (imageOverlayUri != null) {
                         Text("Tamaño de imagen: ${(imageOverlayScale * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
-                        Slider(value = imageOverlayScale, onValueChange = { imageOverlayScale = it }, valueRange = 0.1f..1f)
+                        Slider(value = imageOverlayScale, onValueChange = { beginClipEdit(); imageOverlayScale = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0.1f..1f)
                         Text("Opacidad: ${(imageOverlayAlpha * 100).toInt()}%", color = Color.LightGray, fontSize = 10.sp)
-                        Slider(value = imageOverlayAlpha, onValueChange = { imageOverlayAlpha = it }, valueRange = 0f..1f)
+                        Slider(value = imageOverlayAlpha, onValueChange = { beginClipEdit(); imageOverlayAlpha = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = 0f..1f)
                         Text("Posición horizontal", color = Color.LightGray, fontSize = 10.sp)
-                        Slider(value = imageOverlayX, onValueChange = { imageOverlayX = it }, valueRange = -1f..1f)
+                        Slider(value = imageOverlayX, onValueChange = { beginClipEdit(); imageOverlayX = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = -1f..1f)
                         Text("Posición vertical", color = Color.LightGray, fontSize = 10.sp)
-                        Slider(value = imageOverlayY, onValueChange = { imageOverlayY = it }, valueRange = -1f..1f)
+                        Slider(value = imageOverlayY, onValueChange = { beginClipEdit(); imageOverlayY = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = -1f..1f)
                         Text("Rotación de imagen: ${imageOverlayRotation.toInt()}°", color = Color.LightGray, fontSize = 10.sp)
-                        Slider(value = imageOverlayRotation, onValueChange = { imageOverlayRotation = it }, valueRange = -180f..180f)
+                        Slider(value = imageOverlayRotation, onValueChange = { beginClipEdit(); imageOverlayRotation = it }, onValueChangeFinished = { finishClipEdit() }, valueRange = -180f..180f)
                     }
                     Text("Animación de capas", color = Color.White, fontSize = 12.sp)
                     Button(onClick = {
