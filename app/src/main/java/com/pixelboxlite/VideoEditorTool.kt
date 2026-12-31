@@ -875,7 +875,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             loadClipAdjustments(clip)
                             player.setVideoEffects(buildPreviewEffects(clip))
                             player.setMediaItem(previewMediaItem(clip)); player.prepare(); player.setPlaybackSpeed(clip.speed)
-                            playheadMs = 0L
+                            playheadMs = (clip.segmentDurationMs * clip.trimStart).toLong()
+                            player.seekTo(playheadMs)
                         }
                     ) {
                         Box(Modifier.fillMaxSize()) {
