@@ -8,6 +8,13 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 
 
 ### Special
+### Editor de vídeo (en desarrollo)
+- Nueva entrada nativa «Editor de vídeo» integrada en la categoría Special.
+- Base de interfaz oscura inspirada en editores móviles de línea de tiempo: previsualización, lista horizontal de clips, selección de clip y controles de recorte de inicio/final.
+- Importación de varios vídeos mediante el selector de Android, reproducción local con Media3 y exportación MP4 del clip seleccionado con recorte aplicado.
+- La exportación inicial procesa un clip por operación; la composición multipista, música, títulos, filtros, transiciones, keyframes, velocidad y controles avanzados todavía no están implementados. No se presenta esta base como una réplica completa de VN.
+- Sin funciones de IA.
+
 - Calculadora científica, accesible desde la categoría Special.
 - Editor de audio local: importa WAV y formatos compatibles con el decodificador multimedia de Android; recorta, divide, une o mezcla pistas superpuestas, ajusta volumen, normaliza, aplica fundidos, invierte, cambia velocidad, añade eco, aplica filtros pasa bajos/pasa altos, reproduce una vista previa y exporta WAV PCM de 16 bits. La edición se limita para proteger la memoria del dispositivo.
 - Traductor con descarga bajo demanda de modelos de español, inglés y portugués. Los paquetes descargados permiten traducir sin conexión. English (UK) se ofrece como perfil separado de interfaz y aplica ajustes comunes de ortografía británica sobre el modelo inglés compartido; no es un modelo regional independiente.
