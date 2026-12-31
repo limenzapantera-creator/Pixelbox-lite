@@ -356,7 +356,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             player.play()
                         } else {
                             player.pause()
-                            position = trimIn
+                            position = trimLimit
                             player.seekTo(position)
                         }
                     } else if (position < trimIn) {
