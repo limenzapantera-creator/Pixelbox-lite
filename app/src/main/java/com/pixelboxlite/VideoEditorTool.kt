@@ -348,12 +348,13 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 audioTracks.forEachIndexed { index, track ->
                     val audioPlayer = audioPreviewPlayers.getOrNull(index) ?: return@forEachIndexed
                     val trackDuration = (track.trimEndMs - track.trimStartMs).coerceAtLeast(0L)
-                    if (player.isPlaying && projectPositionMs < trackDuration) {
-                        val targetPosition = track.trimStartMs + projectPositionMs
+                    val trackPositionMs = projectPositionMs - track.timelineStartMs
+                    if (player.isPlaying && trackPositionMs >= 0L && trackPositionMs < trackDuration) {
+                        val targetPosition = track.trimStartMs + trackPositionMs
                         if (audioPlayer.playbackState == Player.STATE_IDLE) audioPlayer.prepare()
                         if (kotlin.math.abs(audioPlayer.currentPosition - targetPosition) > 180L) audioPlayer.seekTo(targetPosition)
-                        val fadeIn = minOf(if (musicFadeInMs > 0f) (projectPositionMs / musicFadeInMs).coerceIn(0f, 1f) else 1f, if (track.fadeInMs > 0f) (projectPositionMs / track.fadeInMs).coerceIn(0f, 1f) else 1f)
-                        val fadeOut = minOf(if (musicFadeOutMs > 0f) ((trackDuration - projectPositionMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f, if (track.fadeOutMs > 0f) ((trackDuration - projectPositionMs) / track.fadeOutMs).coerceIn(0f, 1f) else 1f)
+                        val fadeIn = minOf(if (musicFadeInMs > 0f) (trackPositionMs / musicFadeInMs).coerceIn(0f, 1f) else 1f, if (track.fadeInMs > 0f) (trackPositionMs / track.fadeInMs).coerceIn(0f, 1f) else 1f)
+                        val fadeOut = minOf(if (musicFadeOutMs > 0f) ((trackDuration - trackPositionMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f, if (track.fadeOutMs > 0f) ((trackDuration - trackPositionMs) / track.fadeOutMs).coerceIn(0f, 1f) else 1f)
                         audioPlayer.volume = if (track.muted) 0f else (track.gain * musicGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
                         if (!audioPlayer.isPlaying) audioPlayer.play()
                     } else {
