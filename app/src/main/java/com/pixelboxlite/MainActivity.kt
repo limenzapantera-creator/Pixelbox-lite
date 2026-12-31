@@ -3,6 +3,11 @@ package com.pixelboxlite
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
+import android.graphics.pdf.PdfRenderer
+import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Base64
@@ -13,6 +18,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -32,12 +38,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.*
 
@@ -56,7 +65,7 @@ private val catalog = listOf(
     Tool("calc", "Calculadora científica", "Matemáticas", "∑", true),
     Tool("html", "Editor HTML/CSS/JS", "Desarrollo", "HT", false),
     Tool("files", "Explorador de archivos", "Archivos", "FM", false),
-    Tool("pdf", "Visor PDF", "Archivos", "PDF", false),
+    Tool("pdf", "Visor PDF", "Archivos", "PDF", true),
     Tool("image", "Editor de imágenes", "Imágenes", "IMG", false),
     Tool("layers", "Editor por capas", "Imágenes", "LY", false),
     Tool("svg", "Herramientas SVG", "Imágenes", "SVG", false),
@@ -211,6 +220,7 @@ private fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "base64" -> Base64Tool()
             "url" -> UrlTool()
             "notes" -> NotesTool()
+            "pdf" -> PdfViewerTool()
             else -> {
                 Text("Este módulo todavía no está implementado.", color = Ink)
                 Spacer(Modifier.height(8.dp))
@@ -672,5 +682,68 @@ private fun NotesTool() {
         }
         if (status.isNotEmpty()) Text(status, color = Color.Gray, fontSize = 12.sp)
         Text("El archivo se guarda en la ubicación que elijas en Android.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+private fun PdfViewerTool() {
+    val context = LocalContext.current
+    var uri by remember { mutableStateOf<Uri?>(null) }
+    var pageIndex by remember { mutableIntStateOf(0) }
+    var pageCount by remember { mutableIntStateOf(0) }
+    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var status by remember { mutableStateOf("Selecciona un documento PDF.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { selected ->
+        if (selected != null) {
+            uri = selected
+            pageIndex = 0
+            status = "Abriendo documento..."
+        }
+    }
+    LaunchedEffect(uri, pageIndex) {
+        val selected = uri ?: return@LaunchedEffect
+        try {
+            val result = withContext(Dispatchers.IO) {
+                context.contentResolver.openFileDescriptor(selected, "r")?.use { descriptor ->
+                    PdfRenderer(descriptor).use { renderer ->
+                        require(renderer.pageCount > 0) { "El PDF no contiene páginas." }
+                        val index = pageIndex.coerceIn(0, renderer.pageCount - 1)
+                        renderer.openPage(index).use { page ->
+                            val scale = minOf(2.0, 1500.0 / maxOf(page.width, page.height))
+                            val image = Bitmap.createBitmap(
+                                (page.width * scale).toInt().coerceAtLeast(1),
+                                (page.height * scale).toInt().coerceAtLeast(1),
+                                Bitmap.Config.ARGB_8888
+                            )
+                            image.eraseColor(AndroidColor.WHITE)
+                            page.render(image, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            Pair(renderer.pageCount, image)
+                        }
+                    }
+                } ?: error("No se pudo abrir el PDF.")
+            }
+            pageCount = result.first
+            bitmap = result.second
+            status = ""
+        } catch (e: Exception) {
+            bitmap = null
+            status = "No se pudo leer el PDF: " + (e.message ?: "archivo no compatible")
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("application/pdf")) }) { Text("Abrir PDF") }
+        if (pageCount > 0) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { if (pageIndex > 0) pageIndex-- }, enabled = pageIndex > 0) { Text("Anterior") }
+                Text("Página ${pageIndex + 1} de $pageCount", color = Ink, fontSize = 12.sp)
+                OutlinedButton(onClick = { if (pageIndex < pageCount - 1) pageIndex++ }, enabled = pageIndex < pageCount - 1) { Text("Siguiente") }
+            }
+        }
+        if (status.isNotEmpty()) Text(status, color = Color.Gray, fontSize = 12.sp)
+        bitmap?.let { page ->
+            Image(page.asImageBitmap(), contentDescription = "Página del documento PDF",
+                modifier = Modifier.fillMaxWidth().heightIn(max = 650.dp))
+        }
     }
 }
