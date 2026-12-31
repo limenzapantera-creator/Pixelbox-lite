@@ -855,11 +855,39 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     for (i in 0 until savedClips.length()) {
                         val item = savedClips.getJSONObject(i)
                         val uri = Uri.parse(item.getString("uri"))
-                        restored.add(VideoClip(uri, item.optString("name", "Clip"), item.optLong("durationMs", 0L), item.optDouble("speed", 1.0).toFloat().coerceIn(.25f, 3f), item.optLong("sourceStartMs", 0L), item.optLong("sourceEndMs", item.optLong("durationMs", 0L)), item.optDouble("audioGain", 1.0).toFloat().coerceIn(0f, 1f), item.optBoolean("audioMuted", false), item.optDouble("brightness", 0.0).toFloat().coerceIn(-1f, 1f), item.optDouble("contrast", 1.0).toFloat().coerceIn(0f, 2f), item.optDouble("saturation", 1.0).toFloat().coerceIn(0f, 2f), item.optInt("rotation", 0), item.optDouble("cropH", 0.0).toFloat().coerceIn(0f, 0.8f), item.optDouble("cropV", 0.0).toFloat().coerceIn(0f, 0.8f), item.optDouble("zoom", 1.0).toFloat().coerceIn(1f, 2.5f), item.optDouble("fadeInMs", 0.0).toFloat().coerceIn(0f, 5000f), item.optDouble("fadeOutMs", 0.0).toFloat().coerceIn(0f, 5000f), item.optDouble("trimStart", 0.0).toFloat().coerceIn(0f, 0.99f), item.optDouble("trimEnd", 1.0).toFloat().coerceIn(0.01f, 1f), item.optDouble("audioFadeInMs", 0.0).toFloat().coerceIn(0f, 5000f), item.optDouble("audioFadeOutMs", 0.0).toFloat().coerceIn(0f, 5000f)))
+                        val duration = item.optLong("durationMs", 1L).coerceAtLeast(1L)
+                        val sourceStart = item.optLong("sourceStartMs", 0L).coerceIn(0L, duration - 1L)
+                        val sourceEnd = item.optLong("sourceEndMs", duration).coerceIn(sourceStart + 1L, duration)
+                        val savedTrimStart = item.optDouble("trimStart", 0.0).toFloat().coerceIn(0f, 0.99f)
+                        val savedTrimEnd = item.optDouble("trimEnd", 1.0).toFloat().coerceIn(savedTrimStart + 0.01f, 1f)
+                        restored.add(VideoClip(
+                            uri = uri, name = item.optString("name", "Clip"), durationMs = duration,
+                            speed = item.optDouble("speed", 1.0).toFloat().coerceIn(.25f, 3f),
+                            sourceStartMs = sourceStart, sourceEndMs = sourceEnd,
+                            audioGain = item.optDouble("audioGain", 1.0).toFloat().coerceIn(0f, 1f), audioMuted = item.optBoolean("audioMuted", false),
+                            brightness = item.optDouble("brightness", 0.0).toFloat().coerceIn(-1f, 1f), contrast = item.optDouble("contrast", 1.0).toFloat().coerceIn(0f, 2f),
+                            saturation = item.optDouble("saturation", 1.0).toFloat().coerceIn(0f, 2f), rotation = item.optInt("rotation", 0),
+                            cropH = item.optDouble("cropH", 0.0).toFloat().coerceIn(0f, 0.8f), cropV = item.optDouble("cropV", 0.0).toFloat().coerceIn(0f, 0.8f),
+                            zoom = item.optDouble("zoom", 1.0).toFloat().coerceIn(1f, 2.5f),
+                            fadeInMs = item.optDouble("fadeInMs", 0.0).toFloat().coerceIn(0f, 5000f), fadeOutMs = item.optDouble("fadeOutMs", 0.0).toFloat().coerceIn(0f, 5000f),
+                            trimStart = savedTrimStart, trimEnd = savedTrimEnd,
+                            audioFadeInMs = item.optDouble("audioFadeInMs", 0.0).toFloat().coerceIn(0f, 5000f), audioFadeOutMs = item.optDouble("audioFadeOutMs", 0.0).toFloat().coerceIn(0f, 5000f)
+                        ))
                     }
                     clips.addAll(restored)
                     val savedAudio = root.optJSONArray("audioTracks") ?: JSONArray()
-                    for (i in 0 until savedAudio.length()) { val item = savedAudio.getJSONObject(i); audioTracks.add(AudioTrackClip(Uri.parse(item.getString("uri")), item.optString("name", "Audio"), item.optLong("durationMs", 0L), item.optDouble("gain", 0.8).toFloat().coerceIn(0f, 1f), item.optBoolean("muted", false), item.optLong("trimStartMs", 0L), item.optLong("trimEndMs", item.optLong("durationMs", 0L)), item.optDouble("fadeInMs", 0.0).toFloat().coerceIn(0f, 10000f), item.optDouble("fadeOutMs", 0.0).toFloat().coerceIn(0f, 10000f), item.optLong("timelineStartMs", 0L).coerceIn(0L, 3600000L))) }
+                    for (i in 0 until savedAudio.length()) {
+                        val item = savedAudio.getJSONObject(i)
+                        val duration = item.optLong("durationMs", 1L).coerceAtLeast(1L)
+                        val trimStart = item.optLong("trimStartMs", 0L).coerceIn(0L, duration - 1L)
+                        val trimEnd = item.optLong("trimEndMs", duration).coerceIn(trimStart + 1L, duration)
+                        audioTracks.add(AudioTrackClip(
+                            Uri.parse(item.getString("uri")), item.optString("name", "Audio"), duration,
+                            item.optDouble("gain", 0.8).toFloat().coerceIn(0f, 1f), item.optBoolean("muted", false),
+                            trimStart, trimEnd, item.optDouble("fadeInMs", 0.0).toFloat().coerceIn(0f, 10000f),
+                            item.optDouble("fadeOutMs", 0.0).toFloat().coerceIn(0f, 10000f), item.optLong("timelineStartMs", 0L).coerceIn(0L, 3600000L)
+                        ))
+                    }
                     projectName = root.optString("projectName", "Mi proyecto")
                     overlayText = root.optString("overlayText", "Tu texto")
                     imageOverlayUri = root.optString("imageOverlayUri", "").takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
