@@ -73,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -230,7 +231,7 @@ private fun PixelboxApp() {
         }
     } catch (_: Exception) { Color(0xFFB8756E) }
 
-    CompositionLocalProvider(LocalDensity provides density.copy(fontScale = fontScale)) {
+    CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
     MaterialTheme(colorScheme = lightColorScheme(
         primary = accent, secondary = Color(0xFF718CA8),
         background = Page, surface = Color.White, onSurface = Ink
