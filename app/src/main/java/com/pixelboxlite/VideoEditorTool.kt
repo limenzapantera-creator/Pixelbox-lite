@@ -1014,10 +1014,16 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 }
                 if (audioTracks.isNotEmpty()) {
                     Spacer(Modifier.height(4.dp))
-                    Text("Pista de audio · " + audioTracks.size + " capa(s)", color = Color.LightGray, fontSize = 9.sp)
-                    Row(Modifier.fillMaxWidth().height(7.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        audioTracks.forEach { audio ->
-                            Box(Modifier.weight(audio.durationMs.toFloat().coerceAtLeast(1f)).fillMaxHeight().background(if (audio.muted) Color(0xFF5A4545) else Color(0xFF77A6A0), RoundedCornerShape(3.dp)))
+                    Text("Pistas de audio · " + audioTracks.size + " capa(s)", color = Color.LightGray, fontSize = 9.sp)
+                    val timelineDurationMs = clips.sumOf { clip -> (clip.segmentDurationMs * (clip.trimEnd - clip.trimStart).coerceAtLeast(0f) / clip.speed).toLong() }.coerceAtLeast(1L)
+                    audioTracks.forEachIndexed { index, audio ->
+                        Row(Modifier.fillMaxWidth().height(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("A" + (index + 1), color = Color.LightGray, fontSize = 8.sp, modifier = Modifier.width(18.dp))
+                            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF343940), RoundedCornerShape(3.dp))) {
+                                val startFraction = (audio.timelineStartMs.toFloat() / timelineDurationMs).coerceIn(0f, 1f)
+                                val lengthFraction = ((audio.trimEndMs - audio.trimStartMs).coerceAtLeast(0L).toFloat() / timelineDurationMs).coerceIn(0f, 1f - startFraction)
+                                Box(Modifier.offset(x = maxWidth * startFraction).width(maxWidth * lengthFraction).fillMaxHeight().background(if (audio.muted) Color(0xFF5A4545) else Color(0xFF77A6A0), RoundedCornerShape(3.dp)))
+                            }
                         }
                     }
                 }
