@@ -274,6 +274,7 @@ internal fun ToolPage(tool: Tool, onBack: () -> Unit) {
             "cssgap" -> CssGapTool()
             "zindex" -> ZIndexTool()
             "cssposition" -> CssPositionTool()
+            "cssvariables" -> CssVariablesTool()
             "sortlines" -> SortLinesTool()
             "reverselines" -> ReverseLinesTool()
             "removeblank" -> RemoveBlankLinesTool()
@@ -1597,6 +1598,7 @@ private val pixelPatterns = mapOf(
     "svg" to listOf("11111", "10000", "11110", "00001", "11110"),
     "audio" to listOf("10001", "11011", "11111", "11011", "10001"),
     "video" to listOf("11110", "10011", "10101", "10011", "11110"),
+    "cssvariables" to listOf("11111", "10001", "10101", "10001", "11111"),
     "gradient" to listOf("11111", "10001", "01010", "00100", "11111"),
     "boxshadow" to listOf("11111", "00000", "00010", "11111", "11111"),
     "textshadow" to listOf("11111", "00000", "00011", "00000", "11111"),
@@ -6250,5 +6252,23 @@ internal fun CssPositionTool() {
         Text("Top: $top px", color = Ink); Slider(value = top.toFloat(), onValueChange = { top = it.toInt() }, valueRange = -100f..100f)
         Text("Left: $left px", color = Ink); Slider(value = left.toFloat(), onValueChange = { left = it.toInt() }, valueRange = -100f..100f)
         Text(css, color = Ink, fontSize = 12.sp); CopyTextButton(css)
+    }
+}
+
+
+@Composable
+internal fun CssVariablesTool() {
+    var primary by remember { mutableStateOf("#718CA8") }
+    var secondary by remember { mutableStateOf("#D8A4A0") }
+    var radius by remember { mutableIntStateOf(12) }
+    var spacing by remember { mutableIntStateOf(8) }
+    val css = ":root {\n  --color-primary: $primary;\n  --color-secondary: $secondary;\n  --radius: ${radius}px;\n  --spacing: ${spacing}px;\n}"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(primary, { primary = it }, Modifier.fillMaxWidth(), label = { Text("Color principal") })
+        OutlinedTextField(secondary, { secondary = it }, Modifier.fillMaxWidth(), label = { Text("Color secundario") })
+        Text("Radio: $radius px", color = Ink); Slider(value = radius.toFloat(), onValueChange = { radius = it.toInt() }, valueRange = 0f..32f)
+        Text("Espaciado: $spacing px", color = Ink); Slider(value = spacing.toFloat(), onValueChange = { spacing = it.toInt() }, valueRange = 0f..40f)
+        Text(css, color = Ink, fontSize = 12.sp)
+        CopyTextButton(css)
     }
 }
