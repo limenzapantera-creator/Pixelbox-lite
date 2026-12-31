@@ -5606,3 +5606,279 @@ internal fun UrlCodecTool() {
         output?.let { CopyTextButton(it) }
     }
 }
+
+
+@Composable
+internal fun ExtensionTool() {
+    var input by remember { mutableStateOf("/storage/emulated/0/Download/picture.final.png") }
+    val name = input.trim().substringAfterLast('/').substringAfterLast('\\')
+    val extension = name.substringAfterLast('.', "").lowercase()
+    val stem = if (extension.isEmpty()) name else name.removeSuffix(".$extension")
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Nombre o ruta de archivo") })
+        Text("Nombre: $name\nNombre base: $stem\nExtensión: ${extension.ifEmpty { "sin extensión" }}", color = Ink)
+    }
+}
+
+@Composable
+internal fun FilenameTool() {
+    var input by remember { mutableStateOf("Mi archivo: versión 1?.png") }
+    val output = remember(input) {
+        Normalizer.normalize(input, Normalizer.Form.NFKC)
+            .replace(Regex("[\\\\/:*?\\"<>|\\p{Cntrl}]"), "_")
+            .replace(Regex("\\s+"), "_")
+            .trim('_', '.')
+            .take(180)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Nombre de archivo") })
+        Text(output, color = Ink, fontSize = 16.sp)
+        CopyTextButton(output)
+    }
+}
+
+@Composable
+internal fun FileSizeUnitsTool() {
+    var input by remember { mutableStateOf("1048576") }
+    val bytes = input.toLongOrNull()?.takeIf { it >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Tamaño en bytes") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (bytes == null) Text("Tamaño no válido.", color = Color.Gray)
+        else {
+            Text("Bytes: $bytes B", color = Ink)
+            Text("KiB: ${formatNumber(bytes / 1024.0)}", color = Ink)
+            Text("MiB: ${formatNumber(bytes / (1024.0 * 1024.0))}", color = Ink)
+            Text("GiB: ${formatNumber(bytes / (1024.0 * 1024.0 * 1024.0))}", color = Ink)
+        }
+    }
+}
+
+@Composable
+internal fun FileMetaTool() {
+    val context = LocalContext.current
+    var info by remember { mutableStateOf("Selecciona un archivo.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            info = try {
+                val data = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) to cursor.getLong(1) else null
+                }
+                val mime = context.contentResolver.getType(uri) ?: "desconocido"
+                if (data == null) "No se pudo leer la información." else "Nombre: ${data.first}\nTamaño: ${data.second} bytes\nMIME: $mime\nURI: $uri"
+            } catch (e: Exception) { "Error: " + (e.message ?: "no disponible") }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Seleccionar archivo") }
+        Text(info, color = Ink, fontSize = 12.sp)
+        if (info.startsWith("Nombre:")) CopyTextButton(info)
+    }
+}
+
+@Composable
+internal fun TextViewerTool() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var content by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Selecciona un archivo de texto.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                status = "Leyendo archivo..."
+                val loaded = withContext(Dispatchers.IO) {
+                    try {
+                        context.contentResolver.openInputStream(uri)?.use { stream ->
+                            val bytes = stream.readBytes()
+                            require(bytes.size <= 2_000_000) { "El archivo supera 2 MB." }
+                            String(bytes, Charsets.UTF_8)
+                        } ?: error("No se pudo abrir el archivo.")
+                    } catch (e: Exception) { "ERROR: " + (e.message ?: "lectura fallida") }
+                }
+                if (loaded.startsWith("ERROR:")) { content = ""; status = loaded.removePrefix("ERROR: ") }
+                else { content = loaded; status = "Archivo cargado." }
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("text/*", "application/json", "application/xml")) }) { Text("Abrir archivo de texto") }
+        Text(status, color = Color.Gray, fontSize = 12.sp)
+        if (content.isNotEmpty()) {
+            OutlinedTextField(content, {}, Modifier.fillMaxWidth().heightIn(min = 180.dp), readOnly = true, label = { Text("Contenido UTF-8") })
+            CopyTextButton(content)
+        }
+    }
+}
+
+@Composable
+internal fun TextStatsFileTool() {
+    val context = LocalContext.current
+    var stats by remember { mutableStateOf("Selecciona un archivo de texto.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            stats = try {
+                val content = context.contentResolver.openInputStream(uri)?.use { stream ->
+                    val bytes = stream.readBytes()
+                    require(bytes.size <= 2_000_000) { "El archivo supera 2 MB." }
+                    String(bytes, Charsets.UTF_8)
+                } ?: error("No se pudo abrir.")
+                "Caracteres: ${content.length}\nBytes UTF-8: ${content.toByteArray(Charsets.UTF_8).size}\nPalabras: ${Regex("[\\p{L}\\p{N}]+").findAll(content).count()}\nLíneas: ${content.lines().size}"
+            } catch (e: Exception) { "Error: " + (e.message ?: "no se pudo leer") }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("text/*", "application/json", "application/xml")) }) { Text("Seleccionar texto") }
+        Text(stats, color = Ink)
+    }
+}
+
+@Composable
+internal fun ZipListTool() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var status by remember { mutableStateOf("Selecciona un archivo ZIP.") }
+    var entries by remember { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                status = "Leyendo ZIP..."
+                val result = withContext(Dispatchers.IO) {
+                    try {
+                        val list = mutableListOf<String>()
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            ZipInputStream(input).use { zip ->
+                                while (true) {
+                                    val entry = zip.nextEntry ?: break
+                                    list.add((if (entry.isDirectory) "[DIR] " else "") + entry.name + " — " + if (entry.size >= 0) "${entry.size} bytes" else "tamaño desconocido")
+                                    zip.closeEntry()
+                                }
+                            }
+                        } ?: error("No se pudo abrir el ZIP.")
+                        Pair(list.take(500).joinToString("\n"), "Entradas encontradas: ${list.size}")
+                    } catch (e: Exception) { Pair("", "Error: " + (e.message ?: "ZIP no válido")) }
+                }
+                entries = result.first
+                status = result.second
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream")) }) { Text("Abrir ZIP") }
+        Text(status, color = Color.Gray, fontSize = 12.sp)
+        if (entries.isNotEmpty()) { Text(entries, color = Ink, fontSize = 12.sp); CopyTextButton(entries) }
+    }
+}
+
+@Composable
+internal fun Base64FileTool() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var decode by remember { mutableStateOf(false) }
+    var input by remember { mutableStateOf("") }
+    var output by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                status = "Codificando archivo..."
+                val encoded = withContext(Dispatchers.IO) {
+                    try {
+                        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("No se pudo leer.")
+                        require(bytes.size <= 5_000_000) { "El archivo supera 5 MB." }
+                        Base64.encodeToString(bytes, Base64.NO_WRAP)
+                    } catch (e: Exception) { "ERROR: " + (e.message ?: "falló") }
+                }
+                if (encoded.startsWith("ERROR:")) { status = encoded; output = "" }
+                else { output = encoded; status = "Archivo codificado." }
+            }
+        }
+    }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) {
+            try {
+                val bytes = Base64.decode(input.trim(), Base64.DEFAULT)
+                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                status = "Archivo decodificado y guardado."
+            } catch (e: Exception) { status = "Error: " + (e.message ?: "Base64 no válido") }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !decode, onClick = { decode = false }, label = { Text("Archivo a Base64") })
+            FilterChip(selected = decode, onClick = { decode = true }, label = { Text("Base64 a archivo") })
+        }
+        if (!decode) Button(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Seleccionar archivo") }
+        else {
+            OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Base64") }, minLines = 4)
+            Button(onClick = { save.launch("Pixelbox-decodificado.bin") }, enabled = input.isNotBlank()) { Text("Decodificar y guardar") }
+        }
+        if (output.isNotEmpty()) { Text(output, color = Ink, fontSize = 11.sp); CopyTextButton(output) }
+        if (status.isNotEmpty()) Text(status, color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+@Composable
+internal fun TextFileCompareTool() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var result by remember { mutableStateOf("Selecciona dos archivos de texto.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.size == 2) {
+            scope.launch {
+                result = "Comparando..."
+                result = withContext(Dispatchers.IO) {
+                    try {
+                        val texts = uris.map { uri ->
+                            context.contentResolver.openInputStream(uri)?.use { stream ->
+                                val bytes = stream.readBytes()
+                                require(bytes.size <= 1_000_000) { "Cada archivo debe pesar como máximo 1 MB." }
+                                String(bytes, Charsets.UTF_8)
+                            } ?: error("No se pudo leer un archivo.")
+                        }
+                        val a = texts[0].lines()
+                        val b = texts[1].lines()
+                        val differences = maxOf(a.size, b.size)
+                        val lines = (0 until differences).mapNotNull { index ->
+                            val left = a.getOrNull(index); val right = b.getOrNull(index)
+                            if (left == right) null else "Línea ${index+1}:\nA: ${left ?: "(sin línea)"}\nB: ${right ?: "(sin línea)"}"
+                        }
+                        "Diferencias: ${lines.size}\n" + lines.take(100).joinToString("\n\n")
+                    } catch (e: Exception) { "Error: " + (e.message ?: "no se pudieron comparar") }
+                }
+            }
+        } else result = "Selecciona exactamente dos archivos."
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("text/*", "application/json", "application/xml")) }) { Text("Seleccionar dos archivos") }
+        Text(result, color = Ink, fontSize = 12.sp)
+        if (result.startsWith("Diferencias:")) CopyTextButton(result)
+    }
+}
+
+@Composable
+internal fun FileSignatureTool() {
+    val context = LocalContext.current
+    var result by remember { mutableStateOf("Selecciona un archivo.") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            result = try {
+                val bytes = context.contentResolver.openInputStream(uri)?.use { stream -> ByteArray(16).also { stream.read(it) } }
+                    ?: error("No se pudo leer.")
+                val hex = bytes.joinToString(" ") { "%02X".format(it) }
+                val type = when {
+                    bytes.size >= 8 && bytes.take(8).map { it.toInt() and 255 } == listOf(137,80,78,71,13,10,26,10) -> "PNG"
+                    bytes.size >= 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() -> "JPEG"
+                    bytes.size >= 4 && String(bytes, 0, 4, Charsets.US_ASCII) == "%PDF" -> "PDF"
+                    bytes.size >= 4 && String(bytes, 0, 2, Charsets.US_ASCII) == "PK" -> "ZIP"
+                    bytes.size >= 6 && (String(bytes, 0, 6, Charsets.US_ASCII) == "GIF87a" || String(bytes, 0, 6, Charsets.US_ASCII) == "GIF89a") -> "GIF"
+                    else -> "Desconocido"
+                }
+                "Firma: $type\nPrimeros bytes: $hex"
+            } catch (e: Exception) { "Error: " + (e.message ?: "no se pudo leer") }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Analizar archivo") }
+        Text(result, color = Ink, fontSize = 13.sp)
+        if (result.startsWith("Firma:")) CopyTextButton(result)
+    }
+}
