@@ -1,6 +1,6 @@
 # Pixelbox Lite
 
-Catálogo actual: 136 herramientas nativas, cada una con un icono pixel-art propio.
+Catálogo actual: 141 herramientas nativas, cada una con un icono pixel-art propio.
 
 Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una web empaquetada; el visor HTML es una herramienta aislada para ejecutar proyectos locales. No requiere cuenta.
 
@@ -14,7 +14,7 @@ Aplicación Android nativa en Kotlin + Jetpack Compose. La interfaz no es una we
 - Geometría de círculos, rectángulos y triángulos.
 - Estadística descriptiva: media, mediana, extremos y desviación estándar.
 - Aritmética compleja, vectores 3D, matrices 2×2 y 3×3, graficador de funciones, MCD/MCM, sistemas lineales y polinomios.
-- Logaritmos, triángulos trigonométricos, progresiones, combinatoria, potencias modulares, criba de primos y matrices inversas.
+- Logaritmos, triángulos trigonométricos, progresiones, combinatoria, potencias modulares, criba de primos, matrices inversas y geometría analítica 2D/3D.
 - Ley de Ohm, densidad, movimiento, energía cinética, presión, fuerza, trabajo, potencia, momento, ondas y calor específico.
 - Factoriales y sucesión de Fibonacci.
 - Derivadas numéricas e integrales aproximadas por Simpson.
