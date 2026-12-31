@@ -728,6 +728,35 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         }
     }
 
+    val importProjectBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            importingProject = true
+            scope.launch {
+                runCatching {
+                    val json = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("No se pudo leer la copia")
+                    }
+                    val parsed = JSONObject(json)
+                    require(parsed.has("clips") || parsed.has("audioTracks")) { "El archivo no parece una copia de Pixelbox Studio" }
+                    withContext(Dispatchers.IO) { File(context.filesDir, "pixelbox_video_project.json").writeText(json) }
+                    player.stop()
+                    player.clearMediaItems()
+                    clips.clear()
+                    audioTracks.clear()
+                    maskPoints = emptyList()
+                    maskKeyframes = emptyList()
+                    overlayKeyframes = emptyList()
+                    selected = 0
+                    restoreTrigger += 1
+                    status = "Copia importada; recuperando el proyecto..."
+                }.onFailure {
+                    importingProject = false
+                    status = "No se pudo importar la copia: ${it.message}"
+                }
+            }
+        }
+    }
+
     LaunchedEffect(restoreTrigger) {
         if (clips.isEmpty()) {
             runCatching {
@@ -845,6 +874,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 OutlinedTextField(value = projectName, onValueChange = { projectName = it.take(48) }, modifier = Modifier.width(160.dp), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.LightGray, fontSize = 11.sp), placeholder = { Text("Nombre del proyecto", fontSize = 10.sp) })
             }
             TextButton(onClick = { saveDraft() }) { Text("Guardar", color = accent) }
+            TextButton(onClick = { importProjectBackup.launch(arrayOf("application/json")) }) { Text("Abrir copia", color = Color.LightGray) }
             TextButton(onClick = { exportProjectBackup.launch("Pixelbox_proyecto.json") }) { Text("Copia", color = Color.LightGray) }
             if (exporting) TextButton(onClick = { exportCancelled = true; activeTransformer?.cancel(); status = "Cancelando exportación..." }) { Text("Cancelar", color = Color(0xFFFFA69D)) }
             TextButton(onClick = { if (current != null && !exporting) createExport.launch("Pixelbox_video.mp4") }, enabled = current != null && !exporting) {
