@@ -480,7 +480,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 return (if (audio.muted) 0f else audio.gain * musicGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
                             }
                             override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long =
-                                if (!audio.muted && audio.gain * musicGain >= 0.999f && musicFadeInMs <= 0f && musicFadeOutMs <= 0f) C.TIME_END_OF_SOURCE else C.TIME_UNSET
+                                if (!audio.muted && audio.gain * musicGain >= 0.999f && musicFadeInMs <= 0f && musicFadeOutMs <= 0f && audio.fadeInMs <= 0f && audio.fadeOutMs <= 0f) C.TIME_END_OF_SOURCE else C.TIME_UNSET
                         })
                         val audioItem = MediaItem.Builder().setUri(audio.uri).setClippingConfiguration(
                             MediaItem.ClippingConfiguration.Builder()
