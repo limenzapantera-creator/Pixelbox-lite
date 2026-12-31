@@ -106,6 +106,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var status by remember { mutableStateOf("Importa vídeos para comenzar") }
     var exporting by remember { mutableStateOf(false) }
     var exportProgress by remember { mutableIntStateOf(0) }
+    var exportOverlayBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var activeTransformer by remember { mutableStateOf<Transformer?>(null) }
     var trimStart by remember { mutableFloatStateOf(0f) }
     var trimEnd by remember { mutableFloatStateOf(1f) }
@@ -230,6 +231,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 try {
                     val temp = File(context.cacheDir, "pixelbox_export_${System.currentTimeMillis()}.mp4")
                     tempFile = temp
+                    val loadedOverlayBitmap = imageOverlayUri?.let { uri -> withContext(Dispatchers.IO) { loadEditorOverlayBitmap(context, uri) } }
+                    exportOverlayBitmap = loadedOverlayBitmap
                     val videoItems = clips.mapIndexed { index, video ->
                         val mediaBuilder = MediaItem.Builder().setUri(video.uri)
                         val segmentLength = video.segmentDurationMs
@@ -275,18 +278,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             videoEffects.add(HslAdjustment.Builder().adjustSaturation(((saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
                         }
                         val overlays = mutableListOf<TextureOverlay>()
-                        if (overlayText.isNotBlank()) {
-                            val styledText = SpannableString(overlayText)
-                            styledText.setSpan(AbsoluteSizeSpan(textSize.toInt(), true), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                            styledText.setSpan(ForegroundColorSpan(overlayColor), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                            if (textBackground) styledText.setSpan(BackgroundColorSpan(android.graphics.Color.argb(190, 0, 0, 0)), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                            if (textBold || textItalic) styledText.setSpan(StyleSpan(if (textBold && textItalic) Typeface.BOLD_ITALIC else if (textBold) Typeface.BOLD else Typeface.ITALIC), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                            styledText.setSpan(AlignmentSpan.Standard(when (textAlignment) { "Izquierda" -> android.text.Layout.Alignment.ALIGN_NORMAL; "Derecha" -> android.text.Layout.Alignment.ALIGN_OPPOSITE; else -> android.text.Layout.Alignment.ALIGN_CENTER }), 0, styledText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                            overlays.add(TextOverlay.createStaticTextOverlay(styledText, StaticOverlaySettings.Builder().setAlphaScale(textAlpha).setBackgroundFrameAnchor(textPositionX, textPositionY).setOverlayFrameAnchor(0f, 0f).build()))
-                        }
-                        imageOverlayUri?.let { imageUri ->
-                            overlays.add(BitmapOverlay.createStaticBitmapOverlay(context, imageUri, StaticOverlaySettings.Builder().setScale(imageOverlayScale, imageOverlayScale).setAlphaScale(imageOverlayAlpha).setBackgroundFrameAnchor(imageOverlayX, imageOverlayY).setOverlayFrameAnchor(0f, 0f).build()))
-                        }
+                        if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, overlayKeyframes))
+                        loadedOverlayBitmap?.let { bitmap -> overlays.add(AnimatedBitmapOverlay(bitmap, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, overlayKeyframes)) }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float = if (video.audioMuted) 0f else originalAudioGain * video.audioGain
@@ -356,6 +349,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 } finally {
                     tempFile?.let { runCatching { it.delete() } }
                     activeTransformer = null
+                    exportOverlayBitmap?.let { bitmap -> if (!bitmap.isRecycled) bitmap.recycle() }
+                    exportOverlayBitmap = null
                     exporting = false
                 }
             }
