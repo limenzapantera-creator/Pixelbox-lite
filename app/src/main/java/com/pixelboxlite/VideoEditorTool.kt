@@ -75,7 +75,7 @@ import java.io.FileOutputStream
 import java.util.Locale
 
 private data class VideoClip(val uri: Uri, val name: String, val durationMs: Long, val speed: Float = 1f, val sourceStartMs: Long = 0L, val sourceEndMs: Long = durationMs) { val segmentDurationMs: Long get() = (sourceEndMs - sourceStartMs).coerceAtLeast(0L) }
-private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long)
+private data class AudioTrackClip(val uri: Uri, val name: String, val durationMs: Long, val gain: Float = 0.8f, val muted: Boolean = false)
 private data class MaskKeyframe(val timeMs: Long, val points: List<Offset>)
 
 @OptIn(UnstableApi::class)
@@ -223,10 +223,10 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 val durationMs = audio.durationMs.toFloat()
                                 val fadeIn = if (musicFadeInMs > 0f) (timeMs / musicFadeInMs).coerceIn(0f, 1f) else 1f
                                 val fadeOut = if (musicFadeOutMs > 0f) ((durationMs - timeMs) / musicFadeOutMs).coerceIn(0f, 1f) else 1f
-                                return (musicGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
+                                return (if (audio.muted) 0f else audio.gain * musicGain * minOf(fadeIn, fadeOut)).coerceIn(0f, 1f)
                             }
                             override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long =
-                                if (musicGain >= 0.999f && musicFadeInMs <= 0f && musicFadeOutMs <= 0f) C.TIME_END_OF_SOURCE else C.TIME_UNSET
+                                if (!audio.muted && audio.gain * musicGain >= 0.999f && musicFadeInMs <= 0f && musicFadeOutMs <= 0f) C.TIME_END_OF_SOURCE else C.TIME_UNSET
                         })
                         val background = EditedMediaItem.Builder(MediaItem.fromUri(audio.uri))
                             .setEffects(Effects(listOf(gain), emptyList()))
@@ -329,7 +329,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             }
             root.put("clips", items)
             val audioItems = JSONArray()
-            audioTracks.forEach { audio -> audioItems.put(JSONObject().put("uri", audio.uri.toString()).put("name", audio.name).put("durationMs", audio.durationMs)) }
+            audioTracks.forEach { audio -> audioItems.put(JSONObject().put("uri", audio.uri.toString()).put("name", audio.name).put("durationMs", audio.durationMs).put("gain", audio.gain.toDouble()).put("muted", audio.muted)) }
             root.put("audioTracks", audioItems)
             File(context.filesDir, "pixelbox_video_project.json").writeText(root.toString())
             draftStatus = "Borrador guardado en el dispositivo"
@@ -351,7 +351,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     }
                     clips.addAll(restored)
                     val savedAudio = root.optJSONArray("audioTracks") ?: JSONArray()
-                    for (i in 0 until savedAudio.length()) { val item = savedAudio.getJSONObject(i); audioTracks.add(AudioTrackClip(Uri.parse(item.getString("uri")), item.optString("name", "Audio"), item.optLong("durationMs", 0L))) }
+                    for (i in 0 until savedAudio.length()) { val item = savedAudio.getJSONObject(i); audioTracks.add(AudioTrackClip(Uri.parse(item.getString("uri")), item.optString("name", "Audio"), item.optLong("durationMs", 0L), item.optDouble("gain", 0.8).toFloat().coerceIn(0f, 1f), item.optBoolean("muted", false))) }
                     projectName = root.optString("projectName", "Mi proyecto")
                     overlayText = root.optString("overlayText", "Tu texto")
                     imageOverlayUri = root.optString("imageOverlayUri", "").takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
@@ -577,8 +577,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                                 Text(audio.name, color = Color.White, fontSize = 11.sp, maxLines = 1)
                                 Text(formatVideoTime(audio.durationMs), color = Color.LightGray, fontSize = 9.sp)
                             }
+                            FilterChip(selected = audio.muted, onClick = { audioTracks[index] = audio.copy(muted = !audio.muted) }, label = { Text(if (audio.muted) "Silenciada" else "Activa", fontSize = 9.sp) })
                             IconButton(onClick = { audioTracks.removeAt(index); status = "Pista de audio eliminada" }) { Icon(Icons.Filled.Delete, null, tint = Color(0xFFFFA69D)) }
                         }
+                        Text("Volumen individual: " + (audio.gain * 100).toInt() + "%", color = Color.LightGray, fontSize = 9.sp)
+                        Slider(value = audio.gain, onValueChange = { audioTracks[index] = audio.copy(gain = it) }, valueRange = 0f..1f)
                     }
                     if (audioTracks.isEmpty()) Text("Todavía no hay pistas externas. El audio original del vídeo se conserva.", color = Color.LightGray, fontSize = 10.sp)
                     else {
@@ -623,11 +626,11 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             FilterChip(selected = speed == v, onClick = { speed = v; player.setPlaybackSpeed(v); current?.let { clip -> clips[selected] = clip.copy(speed = v) } }, label = { Text("${v}×") })
                         }
                     }
-                    Text("Controla la previsualización; falta aplicar velocidad variable al archivo exportado.", color = Color(0xFFFFD18A), fontSize = 10.sp)
+                    Text("La velocidad de este clip se aplica también durante la exportación.", color = Color(0xFFFFD18A), fontSize = 10.sp)
                 }
                 "Formato" -> {
                     Text("Exportación MP4", color = Color.White, fontSize = 12.sp)
-                    Text("La versión actual exporta el clip seleccionado y aplica los puntos de recorte. Resolución y códec se mantienen en el perfil compatible de Media3.", color = Color.LightGray, fontSize = 10.sp)
+                    Text("Exporta la secuencia completa de clips en orden. El perfil de salida usa la configuración compatible predeterminada de Media3.", color = Color.LightGray, fontSize = 10.sp)
                 }
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.ContentCut, null, tint = accent)
