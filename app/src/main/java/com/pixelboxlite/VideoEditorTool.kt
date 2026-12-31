@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -70,11 +69,6 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var maskPoints by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var maskKeyframes by remember { mutableStateOf<List<MaskKeyframe>>(emptyList()) }
     var maskEnabled by remember { mutableStateOf(true) }
-    SideEffect {
-        maskDrawingCallback = { point, isStart ->
-            maskPoints = if (isStart) listOf(point) else maskPoints + point
-        }
-    }
     var playheadMs by remember { mutableLongStateOf(0L) }
 
     val player = remember {
@@ -171,7 +165,9 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                 Box(Modifier.fillMaxSize()) {
                     AndroidViewPlayer(player, Modifier.fillMaxSize())
                     if (tool == "Máscara" && maskEnabled) {
-                        AnimatedMaskCanvas(maskPoints, Modifier.fillMaxSize())
+                        AnimatedMaskCanvas(maskPoints, Modifier.fillMaxSize()) { point, isStart ->
+                            maskPoints = if (isStart) listOf(point) else maskPoints + point
+                        }
                     }
                 }
             }
@@ -298,18 +294,18 @@ private fun AndroidViewPlayer(player: ExoPlayer, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun AnimatedMaskCanvas(points: List<Offset>, modifier: Modifier = Modifier) {
+private fun AnimatedMaskCanvas(points: List<Offset>, modifier: Modifier = Modifier, onPoint: (Offset, Boolean) -> Unit) {
     Canvas(
         modifier.pointerInput(points) {
             detectDragGestures(
                 onDragStart = { start ->
                     // A new stroke begins at the user's touch position.
                     val normalized = Offset(start.x / size.width, start.y / size.height)
-                    maskDrawingCallback?.invoke(normalized, true)
+                    onPoint(normalized, true)
                 },
                 onDrag = { change, _ ->
                     val normalized = Offset(change.position.x / size.width, change.position.y / size.height)
-                    maskDrawingCallback?.invoke(normalized, false)
+                    onPoint(normalized, false)
                     change.consume()
                 }
             )
@@ -325,7 +321,6 @@ private fun AnimatedMaskCanvas(points: List<Offset>, modifier: Modifier = Modifi
     }
 }
 
-private var maskDrawingCallback: ((Offset, Boolean) -> Unit)? = null
 
 private fun readVideoInfo(context: Context, uri: Uri): Pair<String, Long> {
     val retriever = MediaMetadataRetriever()
