@@ -962,31 +962,6 @@ internal fun ReverseTextTool() {
 }
 
 @Composable
-internal fun WordFrequencyTool() {
-    var input by remember { mutableStateOf("") }
-    val words = remember(input) {
-        input.lowercase().split(" ", "\n", "\t")
-            .map { it.trim().trim(',', '.', ';', ':', '!', '?', '(', ')', '"') }
-            .filter { it.isNotBlank() }
-            .groupingBy { it }.eachCount().entries
-            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
-            .take(30)
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Texto para analizar") }, minLines = 5)
-        Text("Frecuencia de palabras", color = Ink, fontWeight = FontWeight.SemiBold)
-        if (words.isEmpty()) Text("Todavía no hay palabras.", color = Color.Gray)
-        words.forEach { item ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(item.key, color = Ink)
-                Text(item.value.toString(), color = Color.Gray)
-            }
-        }
-    }
-}
-
-
-@Composable
 internal fun PercentageTool() {
     var first by remember { mutableStateOf("15") }
     var second by remember { mutableStateOf("200") }
@@ -2301,20 +2276,6 @@ internal fun EnergyTool() {
         Text(if (m != null && v != null) "Energía cinética: ${formatNumber(0.5 * m * v * v)} J" else "Introduce valores válidos.", color = Ink, fontSize = 19.sp)
     }
 }
-
-@Composable
-internal fun PressureTool() {
-    var force by remember { mutableStateOf("100") }
-    var area by remember { mutableStateOf("2") }
-    val f = force.toDoubleOrNull()?.takeIf { it.isFinite() }
-    val a = area.toDoubleOrNull()?.takeIf { it.isFinite() && it != 0.0 }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedTextField(force, { force = it }, Modifier.fillMaxWidth(), label = { Text("Fuerza (N)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-        OutlinedTextField(area, { area = it }, Modifier.fillMaxWidth(), label = { Text("Área (m²)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-        Text(if (f != null && a != null) "Presión: ${formatNumber(f / a)} Pa" else "Introduce valores válidos y un área distinta de cero.", color = Ink, fontSize = 19.sp)
-    }
-}
-
 
 @Composable
 internal fun CountdownTool() {
