@@ -277,8 +277,8 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                             videoEffects.add(HslAdjustment.Builder().adjustSaturation(((saturation - 1f) * 100f).coerceIn(-100f, 100f)).build())
                         }
                         val overlays = mutableListOf<TextureOverlay>()
-                        if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, overlayKeyframes))
-                        loadedOverlayBitmap?.let { bitmap -> overlays.add(AnimatedBitmapOverlay(bitmap, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, overlayKeyframes)) }
+                        if (overlayText.isNotBlank()) overlays.add(AnimatedTextCanvasOverlay(overlayText, overlayColor, textSize, textAlpha, textPositionX, textPositionY, textBackground, textBold, textItalic, textAlignment, overlayKeyframes, video.speed))
+                        loadedOverlayBitmap?.let { bitmap -> overlays.add(AnimatedBitmapOverlay(bitmap, imageOverlayScale, imageOverlayAlpha, imageOverlayX, imageOverlayY, overlayKeyframes, video.speed)) }
                         if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
                         val originalGain = GainProcessor(object : GainProcessor.GainProvider {
                             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float = if (video.audioMuted) 0f else originalAudioGain * video.audioGain
@@ -1019,11 +1019,12 @@ private class AnimatedBitmapOverlay(
     private val alpha: Float,
     private val x: Float,
     private val y: Float,
-    private val keyframes: List<OverlayKeyframe>
+    private val keyframes: List<OverlayKeyframe>,
+    private val timeScale: Float
 ) : BitmapOverlay() {
     override fun getBitmap(presentationTimeUs: Long): Bitmap = bitmap
     override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
-        val key = interpolateOverlayKeyframe(presentationTimeUs / 1000L, keyframes)
+        val key = interpolateOverlayKeyframe((presentationTimeUs / 1000f * timeScale).toLong(), keyframes)
         val actualScale = (key?.imageScale ?: scale).coerceIn(0.05f, 1f)
         val actualAlpha = (key?.imageAlpha ?: alpha).coerceIn(0f, 1f)
         return StaticOverlaySettings.Builder()
@@ -1047,7 +1048,8 @@ private class AnimatedTextCanvasOverlay(
     private val bold: Boolean,
     private val italic: Boolean,
     private val alignment: String,
-    private val keyframes: List<OverlayKeyframe>
+    private val keyframes: List<OverlayKeyframe>,
+    private val timeScale: Float
 ) : CanvasOverlay(true) {
     override fun onDraw(canvas: android.graphics.Canvas, presentationTimeUs: Long) {
         val key = interpolateOverlayKeyframe(presentationTimeUs / 1000L, keyframes)
