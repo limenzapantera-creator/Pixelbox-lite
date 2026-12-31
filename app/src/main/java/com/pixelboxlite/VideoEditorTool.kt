@@ -106,6 +106,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
     var status by remember { mutableStateOf("Importa vídeos para comenzar") }
     var exporting by remember { mutableStateOf(false) }
     var exportProgress by remember { mutableIntStateOf(0) }
+    var exportCancelled by remember { mutableStateOf(false) }
     var exportOverlayBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var activeTransformer by remember { mutableStateOf<Transformer?>(null) }
     var trimStart by remember { mutableFloatStateOf(0f) }
@@ -271,6 +272,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
         if (uri != null && clip != null) {
             exporting = true
             exportProgress = 0
+            exportCancelled = false
             status = "Preparando exportación..."
             scope.launch {
                 var tempFile: File? = null
@@ -406,6 +408,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
                     exportOverlayBitmap?.let { bitmap -> if (!bitmap.isRecycled) bitmap.recycle() }
                     exportOverlayBitmap = null
                     exporting = false
+                    exportCancelled = false
                 }
             }
         }
@@ -669,7 +672,7 @@ fun VideoEditorScreen(onBack: () -> Unit) {
             }
             TextButton(onClick = { saveDraft() }) { Text("Guardar", color = accent) }
             TextButton(onClick = { exportProjectBackup.launch("Pixelbox_proyecto.json") }) { Text("Copia", color = Color.LightGray) }
-            if (exporting) TextButton(onClick = { activeTransformer?.cancel(); status = "Cancelando exportación..." }) { Text("Cancelar", color = Color(0xFFFFA69D)) }
+            if (exporting) TextButton(onClick = { exportCancelled = true; activeTransformer?.cancel(); status = "Cancelando exportación..." }) { Text("Cancelar", color = Color(0xFFFFA69D)) }
             TextButton(onClick = { if (current != null && !exporting) createExport.launch("Pixelbox_video.mp4") }, enabled = current != null && !exporting) {
                 Icon(Icons.Filled.Save, null, tint = accent)
                 Text(" Exportar", color = accent)
