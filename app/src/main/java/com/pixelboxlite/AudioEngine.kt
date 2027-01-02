@@ -167,7 +167,7 @@ internal object AudioEngine {
     }
 
     fun echo(audio: PcmAudio, delaySeconds: Double = 0.25, decay: Double = 0.35): PcmAudio {
-        require(delaySeconds.isFinite() && delaySeconds in 0.05..2.0)
+        require(delaySeconds.isFinite() && delaySeconds > 0.0 && delaySeconds <= 2.0)
         require(decay.isFinite() && decay in 0.0..0.9)
         val delayFrames = (delaySeconds * audio.sampleRate).toInt().coerceAtLeast(1)
         val output = audio.samples.copyOf()
