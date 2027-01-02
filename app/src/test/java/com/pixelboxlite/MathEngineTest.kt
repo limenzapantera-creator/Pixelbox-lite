@@ -5,7 +5,7 @@ import org.junit.Test
 
 class MathEngineTest {
     @Test fun catalogHasUniqueToolIds() {
-        assertEquals(293, catalog.size)
+        org.junit.Assert.assertTrue("El catálogo debe incluir al menos 500 herramientas", catalog.size >= 500)
         assertEquals(catalog.size, catalog.map { it.id }.distinct().size)
     }
 
@@ -25,7 +25,7 @@ class MathEngineTest {
     }
 
     @Test fun evaluatesExpressionsWithVariables() {
-        assertEquals(7.0, ExpressionParser("x^2 + 3*x", mapOf("x" to 2.0)).parse(), 0.000001)
+        assertEquals(10.0, ExpressionParser("x^2 + 3*x", mapOf("x" to 2.0)).parse(), 0.000001)
     }
 
     @Test fun unaryMinusHasCorrectPrecedence() {
