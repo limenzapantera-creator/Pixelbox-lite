@@ -22,7 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private data class WikiArticle(val area:String,val title:String,val summary:String,val body:String,val example:String,val art:String)
+internal data class WikiArticle(val area:String,val title:String,val summary:String,val body:String,val example:String,val art:String)
 private val wikiArticles = listOf(
 WikiArticle("Matemáticas","Conjuntos numéricos","Los números se agrupan según sus propiedades.","Los naturales sirven para contar; los enteros incluyen cero y negativos. Los racionales pueden escribirse como fracción de enteros con denominador no nulo. Los irracionales tienen decimales infinitos no periódicos. Los reales reúnen racionales e irracionales; los complejos amplían los reales con i, donde i² = −1.","−3 es entero; 1/2 es racional; √2 es irracional; 4+2i es complejo.","line"),
 WikiArticle("Matemáticas","Fracciones","Una fracción representa partes iguales de una unidad.","El numerador indica cuántas partes se toman y el denominador en cuántas se divide la unidad. Para sumar se busca denominador común; para multiplicar se multiplican numeradores y denominadores. Para dividir se multiplica por el inverso de la segunda fracción. Simplificar es dividir ambos términos por un factor común.","1/4 + 2/4 = 3/4; 1/2 × 2/3 = 1/3.","fraction"),
@@ -204,7 +204,7 @@ WikiArticle("Lógica","Paradoja de la omnipotencia","Pregunta si un ser capaz de
 WikiArticle("Historia","Revolución científica","Entre los siglos XVI y XVII cambiaron métodos y modelos de estudio de la naturaleza.","La observación sistemática, experimentación, matemáticas e instrumentos transformaron astronomía y física. Copérnico, Galileo, Kepler y Newton contribuyeron a estos cambios. No fue un evento único ni sustituyó instantáneamente todas las ideas anteriores.","Las leyes de Newton unificaron fenómenos terrestres y celestes en un marco matemático.","graph")
 
 
-)
+) + wikiExpansionArticles
 
 @Composable
 internal fun WikiOfflineScreen(onBack:()->Unit) {
