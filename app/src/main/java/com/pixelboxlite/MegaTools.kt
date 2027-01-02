@@ -82,16 +82,7 @@ private fun megaFactorial(n: Int): BigInteger {
     return result
 }
 
-private fun megaPrime(n: Long): Boolean {
-    if (n < 2) return false
-    if (n % 2L == 0L) return n == 2L
-    var divisor = 3L
-    while (divisor <= n / divisor) {
-        if (n % divisor == 0L) return false
-        divisor += 2L
-    }
-    return true
-}
+private fun megaPrime(n: Long): Boolean = n >= 2 && BigInteger.valueOf(n).isProbablePrime(40)
 
 private fun megaChoose(n: Int, r: Int): BigInteger {
     require(n in 0..5000 && r in 0..n) { "Se necesita 0 ≤ r ≤ n ≤ 5000." }
@@ -298,10 +289,10 @@ private val megaSpecs: List<MegaSpec> = buildList {
     addSpec("math_combinations", "Combinaciones nCr", math, "nCr", "n,r. Ejemplo: 10,3") { megaChoose(megaInt(it,0),megaInt(it,1)).toString() }
     addSpec("math_permutations", "Permutaciones nPr", math, "nPr", "n,r. Ejemplo: 10,3") { val n=megaInt(it,0);val r=megaInt(it,1);require(n in 0..5000&&r in 0..n);(megaFactorial(n).divide(megaFactorial(n-r))).toString() }
     addSpec("math_prime", "Comprobador de números primos", math, "P?", "Un entero") { if(megaPrime(megaInteger(it)))"Es primo" else "No es primo" }
-    addSpec("math_divisors", "Lista de divisores positivos", math, "÷", "Entero entre 1 y 1000000") { raw -> val n=megaInteger(raw);require(n in 1..1000000);(1L..n).filter{n%it==0L}.joinToString(", ") }
+    addSpec("math_divisors", "Lista de divisores positivos", math, "÷", "Entero entre 1 y 1000000") { raw -> val n=megaInteger(raw);require(n in 1..1000000);buildList { var d=1L; while(d<=n/d){ if(n%d==0L){ add(d); if(d!=n/d) add(n/d) }; d++ } }.sorted().joinToString(", ") }
     addSpec("math_triangular", "Número triangular n", math, "△", "Índice entero n ≥ 0") { val n=megaInteger(it);require(n>=0);(BigInteger.valueOf(n).multiply(BigInteger.valueOf(n).add(BigInteger.ONE)).divide(BigInteger.valueOf(2))).toString() }
     addSpec("math_polygonangle", "Ángulo interior de polígono regular", math, "∠", "Número de lados n ≥ 3") { val n=megaNumber(it);require(n>=3&&n%1.0==0.0);megaFormat((n-2)*180/n)+"°" }
-    addSpec("math_polygondiag", "Diagonales de un polígono", math, "D", "Número de lados n ≥ 3") { val n=megaInteger(it);require(n>=3);(BigInteger.valueOf(n)*BigInteger.valueOf(n-3)/BigInteger.TWO).toString() }
+    addSpec("math_polygondiag", "Diagonales de un polígono", math, "D", "Número de lados n ≥ 3") { val n=megaInteger(it);require(n>=3);(BigInteger.valueOf(n).multiply(BigInteger.valueOf(n-3)).divide(BigInteger.valueOf(2))).toString() }
     addSpec("math_hypotenuse", "Hipotenusa", math, "c", "Cateto a, cateto b") { val n=megaNumbers(it);require(n.size>=2);megaFormat(hypot(n[0],n[1])) }
     addSpec("math_distance2d", "Distancia entre dos puntos 2D", math, "d", "x1,y1,x2,y2") { val n=megaNumbers(it);require(n.size>=4);megaFormat(hypot(n[2]-n[0],n[3]-n[1])) }
     addSpec("math_midpoint", "Punto medio 2D", math, "M", "x1,y1,x2,y2") { val n=megaNumbers(it);require(n.size>=4);"(${megaFormat((n[0]+n[2])/2)}, ${megaFormat((n[1]+n[3])/2)})" }
