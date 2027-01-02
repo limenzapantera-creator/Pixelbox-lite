@@ -61,6 +61,12 @@ private fun megaInteger(raw: String, index: Int = 0): Long {
     return token.toLongOrNull() ?: throw IllegalArgumentException("«$token» debe ser un número entero.")
 }
 
+private fun megaInt(raw: String, index: Int = 0): Int {
+    val value = megaInteger(raw, index)
+    require(value in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) { "El entero está fuera del rango permitido." }
+    return value.toInt()
+}
+
 private fun megaFormat(value: Double): String {
     require(value.isFinite()) { "El resultado queda fuera del rango numérico." }
     return String.format(Locale.US, "%.10g", value)
@@ -275,8 +281,8 @@ private val megaSpecs: List<MegaSpec> = buildList {
     addSpec("math_sqrt", "Raíz cuadrada", math, "√", "Un número mayor o igual a cero") { megaFormat(sqrt(megaNumber(it).also { n -> require(n >= 0) })) }
     addSpec("math_cuberoot", "Raíz cúbica", math, "∛", "Un número") { megaFormat(cbrt(megaNumber(it))) }
     addSpec("math_nthroot", "Raíz n-ésima", math, "ⁿ√", "Número, índice. Ejemplo: 81,4") { raw ->
-        val n = megaNumbers(raw); require(n.size >= 2 && n[1] != 0.0)
-        require(n[0] >= 0 || n[1] % 2.0 != 0.0) { "Una raíz par real no admite radicando negativo." }
+        val n = megaNumbers(raw); require(n.size >= 2 && n[1] % 1.0 == 0.0 && abs(n[1]) >= 1)
+        require(n[0] >= 0 || abs(n[1]) % 2.0 == 1.0) { "Una raíz par real no admite radicando negativo." }
         megaFormat(if (n[0] < 0) -((-n[0]).pow(1.0 / n[1])) else n[0].pow(1.0 / n[1]))
     }
     addSpec("math_percentof", "Porcentaje de una cantidad", math, "%", "Porcentaje, cantidad. Ejemplo: 15,200") { raw -> val n=megaNumbers(raw); require(n.size>=2); megaFormat(n[0]*n[1]/100) }
@@ -288,12 +294,12 @@ private val megaSpecs: List<MegaSpec> = buildList {
     addSpec("math_range", "Rango estadístico", math, "↕", "Lista de números separados por comas") { raw -> val n=megaNumbers(raw); megaFormat(n.max()-n.min()) }
     addSpec("math_gcd", "Máximo común divisor", math, "MCD", "Dos enteros") { raw -> megaGcd(megaInteger(raw,0),megaInteger(raw,1)).toString() }
     addSpec("math_lcm", "Mínimo común múltiplo", math, "MCM", "Dos enteros") { raw -> val a=BigInteger.valueOf(megaInteger(raw,0));val b=BigInteger.valueOf(megaInteger(raw,1));if(a==BigInteger.ZERO||b==BigInteger.ZERO)"0" else a.divide(a.gcd(b)).multiply(b).abs().toString() }
-    addSpec("math_factorial", "Factorial", math, "n!", "Entero entre 0 y 5000") { megaFactorial(megaInteger(it).toInt()).toString() }
-    addSpec("math_combinations", "Combinaciones nCr", math, "nCr", "n,r. Ejemplo: 10,3") { megaChoose(megaInteger(it,0).toInt(),megaInteger(it,1).toInt()).toString() }
-    addSpec("math_permutations", "Permutaciones nPr", math, "nPr", "n,r. Ejemplo: 10,3") { val n=megaInteger(it,0).toInt();val r=megaInteger(it,1).toInt();require(n in 0..5000&&r in 0..n);(megaFactorial(n).divide(megaFactorial(n-r))).toString() }
+    addSpec("math_factorial", "Factorial", math, "n!", "Entero entre 0 y 5000") { megaFactorial(megaInt(it)).toString() }
+    addSpec("math_combinations", "Combinaciones nCr", math, "nCr", "n,r. Ejemplo: 10,3") { megaChoose(megaInt(it,0),megaInt(it,1)).toString() }
+    addSpec("math_permutations", "Permutaciones nPr", math, "nPr", "n,r. Ejemplo: 10,3") { val n=megaInt(it,0);val r=megaInt(it,1);require(n in 0..5000&&r in 0..n);(megaFactorial(n).divide(megaFactorial(n-r))).toString() }
     addSpec("math_prime", "Comprobador de números primos", math, "P?", "Un entero") { if(megaPrime(megaInteger(it)))"Es primo" else "No es primo" }
     addSpec("math_divisors", "Lista de divisores positivos", math, "÷", "Entero entre 1 y 1000000") { raw -> val n=megaInteger(raw);require(n in 1..1000000);(1L..n).filter{n%it==0L}.joinToString(", ") }
-    addSpec("math_triangular", "Número triangular n", math, "△", "Índice entero n ≥ 0") { val n=megaInteger(it);require(n>=0);(BigInteger.valueOf(n)*BigInteger.valueOf(n+1)/BigInteger.TWO).toString() }
+    addSpec("math_triangular", "Número triangular n", math, "△", "Índice entero n ≥ 0") { val n=megaInteger(it);require(n>=0);(BigInteger.valueOf(n).multiply(BigInteger.valueOf(n).add(BigInteger.ONE)).divide(BigInteger.valueOf(2))).toString() }
     addSpec("math_polygonangle", "Ángulo interior de polígono regular", math, "∠", "Número de lados n ≥ 3") { val n=megaNumber(it);require(n>=3&&n%1.0==0.0);megaFormat((n-2)*180/n)+"°" }
     addSpec("math_polygondiag", "Diagonales de un polígono", math, "D", "Número de lados n ≥ 3") { val n=megaInteger(it);require(n>=3);(BigInteger.valueOf(n)*BigInteger.valueOf(n-3)/BigInteger.TWO).toString() }
     addSpec("math_hypotenuse", "Hipotenusa", math, "c", "Cateto a, cateto b") { val n=megaNumbers(it);require(n.size>=2);megaFormat(hypot(n[0],n[1])) }
