@@ -16,8 +16,8 @@ internal fun decodePixelboxBitmap(
     maxDimension: Int = 2048,
     maxPixels: Long = 4_194_304L
 ): Bitmap? {
-    require(maxDimension in 256..4096)
-    require(maxPixels in 65_536L..16_777_216L)
+    require(maxDimension in 32..4096)
+    require(maxPixels in 1_024L..16_777_216L)
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     context.contentResolver.openInputStream(uri)?.use {
         BitmapFactory.decodeStream(it, null, bounds)
