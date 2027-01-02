@@ -390,7 +390,7 @@ internal val catalog = listOf(
     Tool("radius", "Generador CSS radius", "Desarrollo", "R", true),
     Tool("linenumber", "Numerador de líneas", "Texto", "123", true),
     Tool("notes", "Bloc de notas", "Productividad", "TXT", true)
-) + extraToolCatalog + megaToolCatalog
+) + extraToolCatalog + megaToolCatalog + conversionToolCatalog
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -450,6 +450,7 @@ private fun PixelboxApp() {
                     else -> when {
                         opened!!.id.startsWith("x_") -> ExtraToolScreen(opened!!)
                         opened!!.id.startsWith("m_") -> MegaToolScreen(opened!!) { opened = null }
+                        opened!!.id.startsWith("c_") -> ConversionToolScreen(opened!!) { opened = null }
                         else -> ToolPage(tool = opened!!, onBack = { opened = null })
                     }
                 }
