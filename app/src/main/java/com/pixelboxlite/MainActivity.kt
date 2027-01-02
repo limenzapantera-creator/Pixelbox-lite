@@ -411,6 +411,7 @@ private fun PixelboxApp() {
     var favoritesOnly by remember { mutableStateOf(false) }
     var opened by remember { mutableStateOf<Tool?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var wikiOpen by remember { mutableStateOf(false) }
     var fontScale by remember { mutableFloatStateOf(prefs.getFloat("font_scale", 1f)) }
     var palette by remember { mutableStateOf(prefs.getString("palette", "soft") ?: "soft") }
     var dataFolder by remember { mutableStateOf(prefs.getString("data_folder_uri", null)) }
@@ -454,6 +455,8 @@ private fun PixelboxApp() {
                         else -> ToolPage(tool = opened!!, onBack = { opened = null })
                     }
                 }
+            } else if (wikiOpen) {
+                WikiOfflineScreen(onBack = { wikiOpen = false })
             } else if (settingsOpen) {
                 SettingsPage(
                     fontScale = fontScale,
@@ -509,6 +512,12 @@ private fun PixelboxApp() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val allCategories = listOf("Todas") + categories
+                        Surface(
+                            modifier = Modifier.clickable { wikiOpen = true; category = null; favoritesOnly = false; query = "" },
+                            color = SoftBlue, shape = RoundedCornerShape(18.dp)
+                        ) {
+                            Text("Wiki offline", Modifier.padding(horizontal = 13.dp, vertical = 9.dp), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                        }
                         allCategories.forEachIndexed { index, name ->
                             val selected = if (name == "Todas") category == null && !favoritesOnly else category == name
                             Surface(
