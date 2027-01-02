@@ -4066,7 +4066,7 @@ internal fun ImageFlipTool() {
     var image by remember { mutableStateOf<Bitmap?>(null) }
     var flipHorizontal by remember { mutableStateOf(true) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) image = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+        if (uri != null) image = decodePixelboxBitmap(context, uri)
     }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
         if (uri != null) image?.let { bitmap ->
@@ -4103,7 +4103,7 @@ internal fun ImageCropTool() {
     var result by remember { mutableStateOf<Bitmap?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            image = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            image = decodePixelboxBitmap(context, uri)
             image?.let { width = it.width.toString(); height = it.height.toString() }
             result = null
         }
@@ -4147,7 +4147,7 @@ internal fun BackgroundRemovalTool() {
     var output by remember { mutableStateOf<Bitmap?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            image = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            image = decodePixelboxBitmap(context, uri)
             output = null
         }
     }
