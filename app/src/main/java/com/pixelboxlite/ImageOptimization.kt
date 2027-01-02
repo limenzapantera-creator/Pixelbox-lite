@@ -35,7 +35,7 @@ internal fun decodePixelboxBitmap(
 
     val options = BitmapFactory.Options().apply {
         inSampleSize = sample
-        inPreferredConfig = Bitmap.Config.RGB_565
+        inPreferredConfig = Bitmap.Config.ARGB_8888
         inDither = true
     }
     return context.contentResolver.openInputStream(uri)?.use {
