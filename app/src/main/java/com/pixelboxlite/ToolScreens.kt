@@ -4030,7 +4030,7 @@ internal fun PixelateTool() {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             try {
-                source = decodeSampledBitmap(context, uri)
+                source = decodePixelboxBitmap(context, uri)
                 output = null
             } catch (_: Exception) { source = null }
         }
@@ -4233,16 +4233,6 @@ internal fun PdfInfoTool() {
     }
 }
 
-
-private fun decodeSampledBitmap(context: Context, uri: Uri, maxDimension: Int = 1800): Bitmap? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-    var sample = 1
-    while (bounds.outWidth / sample > maxDimension || bounds.outHeight / sample > maxDimension) sample *= 2
-    val options = BitmapFactory.Options().apply { inSampleSize = sample }
-    return context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-}
 
 
 @Composable
