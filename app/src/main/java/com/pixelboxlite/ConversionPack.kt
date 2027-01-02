@@ -20,10 +20,10 @@ private data class ConversionSpec(
     val category: String,
     val from: String,
     val to: String,
-    val fromFactor: Double,
-    val toFactor: Double,
-    val fromOffset: Double = 0.0,
-    val toOffset: Double = 0.0
+    val fromFactor: Number,
+    val toFactor: Number,
+    val fromOffset: Number = 0.0,
+    val toOffset: Number = 0.0
 )
 
 private val conversionSpecs = listOf(
@@ -564,8 +564,8 @@ internal fun ConversionToolScreen(tool: Tool, onBack: () -> Unit) {
                 output = null
                 error = "Introduce un número válido."
             } else {
-                val baseValue = (value + spec.fromOffset) * spec.fromFactor
-                val converted = baseValue / spec.toFactor - spec.toOffset
+                val baseValue = (value + spec.fromOffset.toDouble()) * spec.fromFactor.toDouble()
+                val converted = baseValue / spec.toFactor.toDouble() - spec.toOffset.toDouble()
                 if (!converted.isFinite()) {
                     output = null
                     error = "El resultado queda fuera del rango numérico."
