@@ -217,7 +217,7 @@ internal fun WikiOfflineScreen(onBack:()->Unit) {
   TextButton(onClick={if(selected!=null) selected=null else onBack()}) { Text(if(selected!=null) "← Wiki offline" else "← Categorías") }
   if(selected==null) {
    Text("Wiki offline",fontSize=26.sp,fontWeight=FontWeight.Bold,color=Ink)
-   Text("Biblioteca local · 11 áreas de conocimiento",fontSize=12.sp,color=Color.Gray)
+   Text("Biblioteca local · 14 áreas de conocimiento",fontSize=12.sp,color=Color.Gray)
    Spacer(Modifier.height(12.dp))
    OutlinedTextField(value=search,onValueChange={search=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Buscar un tema...")},shape=RoundedCornerShape(14.dp))
    Spacer(Modifier.height(9.dp))
