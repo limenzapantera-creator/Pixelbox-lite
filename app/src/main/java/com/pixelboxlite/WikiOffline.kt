@@ -92,6 +92,8 @@ internal fun WikiOfflineScreen(onBack:()->Unit) {
    }
    Spacer(Modifier.height(8.dp))
    Text(filtered.size.toString()+" artículos disponibles sin conexión",fontSize=11.sp,color=Color.Gray)
+   Text("Referencias de consulta: OpenStax (biología, licencia CC BY 4.0), Khan Academy (temario matemático) y FAO (suelos, cultivos y manejo integrado). Los textos y esquemas de esta biblioteca fueron redactados o dibujados para Pixelbox Lite.",fontSize=10.sp,color=Color.Gray,lineHeight=14.sp)
+   Spacer(Modifier.height(8.dp))
    LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=20.dp)) {
     items(filtered) { a -> Surface(Modifier.fillMaxWidth().clickable{selected=a},color=Color.White,shape=RoundedCornerShape(14.dp),tonalElevation=1.dp) {
      Column(Modifier.padding(13.dp)) {
