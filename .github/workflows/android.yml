@@ -1,9 +1,8 @@
 name: Android APK
-run-name: Build Pixelbox dwtex APK (retry)
+run-name: Build Pixelbox dwtex APK (manual)
+
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 permissions:
   contents: read
 jobs:
