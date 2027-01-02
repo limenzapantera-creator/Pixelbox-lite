@@ -4823,7 +4823,7 @@ internal fun RasterToSvgTool() {
         if (uri != null) {
             scope.launch {
                 status = "Cargando imagen..."
-                image = withContext(Dispatchers.IO) { decodeSampledBitmap(context, uri, 64) }
+                image = withContext(Dispatchers.IO) { decodePixelboxBitmap(context, uri, maxDimension = 64, maxPixels = 4_096L) }
                 svg = ""
                 status = if (image == null) "No se pudo abrir la imagen." else "Imagen cargada. Ajusta el umbral y genera el SVG."
             }
